@@ -88,7 +88,7 @@ export function ProviderTool(props: { op: Op; cost: number; balance: number; pro
   return (
     <div className="mt-4 grid gap-6">
       {op === "product_scene" ? (
-        <p className="rounded-xl bg-amber-tint px-4 py-3 text-small text-ink">
+        <p className="rounded-xl bg-risk-mid-tint px-4 py-3 text-small text-ink">
           Yalnızca arka plan değişir. Ürünün rengini, etiketini, şeklini, boyutunu ya da içeriğini değiştiren bir görsel tüketiciyi yanıltabilir; bu, Ticari Reklam ve Haksız Ticari Uygulamalar Yönetmeliği açısından risktir. Sonuçları yayımlamadan önce ürünün gerçeğiyle karşılaştır.
         </p>
       ) : null}
@@ -160,13 +160,13 @@ export function ProviderTool(props: { op: Op; cost: number; balance: number; pro
           {pending ? ACTION[op].busy : `${ACTION[op].button} · ${cost} kredi`}
         </button>
         {noCredit ? (
-          <p className="text-small text-coral-deep">
+          <p className="text-small text-risk-high">
             Bu işlem {cost} kredi; bakiyen {balance}. <Link href="/panel/krediler">Krediler</Link> sayfasından paket alabilirsin.
           </p>
         ) : (
           <p className="text-meta text-muted">Kredi yalnızca sonuçların tamamı hazır olunca düşer.</p>
         )}
-        {error ? <p role="alert" className="rounded-xl bg-coral-tint px-4 py-3 text-body font-medium text-coral-deep">{error}</p> : null}
+        {error ? <p role="alert" className="rounded-xl bg-risk-high-tint px-4 py-3 text-body font-medium text-risk-high">{error}</p> : null}
       </form>
 
       {results.length ? (

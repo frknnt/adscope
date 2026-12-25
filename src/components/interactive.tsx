@@ -4,29 +4,24 @@ import { createContext, useCallback, useContext, useEffect, useId, useRef, useSt
 
 /* ---------- Tabs: WAI-ARIA tabs with roving focus (arrow keys, Home, End). ---------- */
 
-export function Tabs({ label, tabs, initial = 0 }: { label: string; tabs: { title: string; content: ReactNode; /** Opens this tab when the URL hash equals it, or contains an element with that id. */ hash?: string }[]; initial?: number }) {
+export function Tabs({ label, tabs, initial = 0, listClassName = "" }: { label: string; tabs: { title: string; content: ReactNode }[]; initial?: number; /** Position and background of the tab strip (sticky in the report). */ listClassName?: string }) {
   const [active, setActive] = useState(initial);
   const id = useId();
   const refs = useRef<(HTMLButtonElement | null)[]>([]);
-  const hashes = tabs.map((t) => t.hash ?? "").join("|");
 
+  // A link to anything inside a tab (#itiraz, #bulgu-…) opens that tab first, then scrolls to it.
   useEffect(() => {
-    if (!hashes.replace(/\|/g, "")) return;
     const sync = () => {
       const h = decodeURIComponent(window.location.hash.slice(1));
-      if (!h) return;
-      const list = hashes.split("|");
-      const i = list.findIndex((x) => x && x === h);
-      if (i >= 0) {
-        // Opening the tab that holds the linked section (e.g. #itiraz after an appeal is saved).
-        setActive(i);
-        requestAnimationFrame(() => document.getElementById(h)?.scrollIntoView({ block: "start" }));
-      }
+      const panel = h ? document.getElementById(h)?.closest('[role="tabpanel"]') : null;
+      if (!panel?.id.startsWith(`${id}-p`)) return;
+      setActive(Number(panel.id.slice(`${id}-p`.length)));
+      requestAnimationFrame(() => requestAnimationFrame(() => document.getElementById(h)?.scrollIntoView({ block: "start" })));
     };
     sync();
     window.addEventListener("hashchange", sync);
     return () => window.removeEventListener("hashchange", sync);
-  }, [hashes]);
+  }, [id]);
 
   function onKey(e: KeyboardEvent) {
     const last = tabs.length - 1;
@@ -39,7 +34,7 @@ export function Tabs({ label, tabs, initial = 0 }: { label: string; tabs: { titl
 
   return (
     <div>
-      <div role="tablist" aria-label={label} className="flex gap-1 overflow-x-auto border-b border-line" onKeyDown={onKey}>
+      <div role="tablist" aria-label={label} className={`flex gap-1 overflow-x-auto border-b border-line ${listClassName}`} onKeyDown={onKey}>
         {tabs.map((t, i) => (
           <button
             key={t.title}
@@ -53,7 +48,7 @@ export function Tabs({ label, tabs, initial = 0 }: { label: string; tabs: { titl
             aria-controls={`${id}-p${i}`}
             tabIndex={i === active ? 0 : -1}
             onClick={() => setActive(i)}
-            className={`-mb-px min-h-11 whitespace-nowrap border-b-2 px-4 py-2.5 text-small font-semibold transition-colors ${i === active ? "border-blue text-ink" : "border-transparent text-muted hover:text-ink"}`}
+            className={`-mb-px min-h-11 whitespace-nowrap border-b-2 px-4 py-2.5 text-small font-semibold transition-colors ${i === active ? "border-accent text-ink" : "border-transparent text-muted hover:text-ink"}`}
           >
             {t.title}
           </button>
@@ -87,10 +82,10 @@ export function Dialog({ open, onClose, title, children, footer, wide = false }:
       onClick={(e) => {
         if (e.target === ref.current) onClose();
       }}
-      className={`m-auto ${wide ? "w-[min(46rem,calc(100vw-2rem))]" : "w-[min(32rem,calc(100vw-2rem))]"} rounded-2xl border border-line bg-card p-0 text-ink shadow-float backdrop:bg-[rgb(var(--shadow-color)/0.45)]`}
+      className={`m-auto ${wide ? "w-[min(46rem,calc(100vw-2rem))]" : "w-[min(32rem,calc(100vw-2rem))]"} rounded-2xl border border-line bg-card p-0 text-ink shadow-float backdrop:bg-[var(--scrim)]`}
     >
       <div className="p-6">
-        <h2 id={titleId} className="font-display text-2xl font-semibold">
+        <h2 id={titleId} className="font-display text-xl">
           {title}
         </h2>
         <div className="mt-3 text-ink-soft">{children}</div>
@@ -111,8 +106,8 @@ export function useToast() {
 
 const TONE: Record<Toast["tone"], string> = {
   info: "bg-ink text-paper",
-  success: "bg-green-tint text-green border border-green/30",
-  error: "bg-coral-tint text-coral-deep border border-coral/30",
+  success: "bg-risk-low-tint text-risk-low border border-risk-low/30",
+  error: "bg-risk-high-tint text-risk-high border border-risk-high/30",
 };
 
 export function ToastProvider({ children }: { children: ReactNode }) {

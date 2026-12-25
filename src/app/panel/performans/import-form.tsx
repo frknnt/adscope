@@ -50,7 +50,7 @@ export function ImportForm() {
         <p className="text-meta text-muted">En fazla 5 MB ve 20.000 satır. Dosya saklanmaz; yalnızca reklam başına toplamlar kaydedilir. Formül hücreleri hesaplanmaz, metin olarak okunur.</p>
       </div>
       {inspecting ? <p className="text-small text-ink-soft">Dosya okunuyor…</p> : null}
-      {inspectState.error ? <p role="alert" className="rounded-xl bg-coral-tint px-4 py-3 text-body font-medium text-coral-deep">{inspectState.error}</p> : null}
+      {inspectState.error ? <p role="alert" className="rounded-xl bg-risk-high-tint px-4 py-3 text-body font-medium text-risk-high">{inspectState.error}</p> : null}
 
       {insp && file ? (
         <form
@@ -64,14 +64,14 @@ export function ImportForm() {
           <p className="text-small text-ink-soft">
             {insp.dataRows.toLocaleString("tr-TR")} satır okundu{insp.truncated ? " (ilk 20.000 satır kullanılacak)" : ""}. Sütunları kontrol et; bulamadıklarımızı sen seç.
           </p>
-          {missing.length ? <p className="rounded-xl bg-amber-tint px-4 py-3 text-small text-ink">Eşleşmeyen zorunlu sütun: {missing.map((f) => FIELD_LABEL[f]).join(", ")}. Aşağıdan dosyadaki karşılığını seç.</p> : null}
+          {missing.length ? <p className="rounded-xl bg-risk-mid-tint px-4 py-3 text-small text-ink">Eşleşmeyen zorunlu sütun: {missing.map((f) => FIELD_LABEL[f]).join(", ")}. Aşağıdan dosyadaki karşılığını seç.</p> : null}
           <fieldset className="grid gap-3 sm:grid-cols-2">
             <legend className="sr-only">Sütun eşleştirme</legend>
             {PERF_FIELDS.map((f) => (
               <div key={f} className="grid gap-1">
                 <label htmlFor={`map-${f}`} className="text-small font-semibold text-ink">
                   {FIELD_LABEL[f]}
-                  {REQUIRED_FIELDS.includes(f) ? <span className="text-coral-deep"> (zorunlu)</span> : null}
+                  {REQUIRED_FIELDS.includes(f) ? <span className="text-risk-high"> (zorunlu)</span> : null}
                 </label>
                 <select
                   id={`map-${f}`}
@@ -100,7 +100,7 @@ export function ImportForm() {
             <Button type="submit" variant="accent" disabled={importing || missing.length > 0}>{importing ? "İçe aktarılıyor…" : "Raporu içe aktar"}</Button>
             <button type="button" onClick={() => { setFile(null); if (fileRef.current) fileRef.current.value = ""; }} className="min-h-11 rounded-xl px-3 text-small font-semibold text-ink-soft hover:text-ink">Vazgeç</button>
           </div>
-          {importState.error ? <p role="alert" className="rounded-xl bg-coral-tint px-4 py-3 text-body font-medium text-coral-deep">{importState.error}</p> : null}
+          {importState.error ? <p role="alert" className="rounded-xl bg-risk-high-tint px-4 py-3 text-body font-medium text-risk-high">{importState.error}</p> : null}
         </form>
       ) : null}
     </div>

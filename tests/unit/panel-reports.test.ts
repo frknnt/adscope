@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import type { AnalysisSummary } from "@/lib/data/types";
 import { toCsv } from "@/lib/export/csv";
-import { dashboardStats, filterReports, parseReportFilters, REPORT_CSV_HEADER, reportRows, worstLevel } from "@/lib/panel/reports";
+import { filterReports, highRiskCount, parseReportFilters, REPORT_CSV_HEADER, reportRows, worstLevel } from "@/lib/panel/reports";
+import { readStartInput } from "@/lib/panel/start-input";
 
 const BRAND = "11111111-1111-4111-8111-111111111111";
 
@@ -54,16 +55,22 @@ describe("report filters", () => {
   });
 });
 
-describe("dashboard stats", () => {
-  it("counts this Istanbul month, averages the last completed risks and counts high risk", () => {
-    const s = dashboardStats(items, new Date("2026-11-17T09:00:00Z"));
-    expect(s).toEqual({ thisMonth: 1, avgRisk: 50, highRisk: 1 });
-    expect(dashboardStats([], new Date())).toEqual({ thisMonth: 0, avgRisk: null, highRisk: 0 });
+describe("home page helpers", () => {
+  it("counts completed reports with a high Meta or legal level", () => {
+    expect(highRiskCount(items)).toBe(1);
+    expect(highRiskCount([a({ legalRiskLevel: "high" }), a({ metaRiskLevel: "high", status: "processing" })])).toBe(1);
+    expect(highRiskCount([])).toBe(0);
   });
 
-  it("uses the Istanbul calendar month, not UTC", () => {
-    const late = a({ createdAt: "2026-10-31T22:30:00Z" }); // 1 Kasım 01:30 in Istanbul
-    expect(dashboardStats([late], new Date("2026-11-05T09:00:00Z")).thisMonth).toBe(1);
+  it("start box: tells an address from an ad text", () => {
+    expect(readStartInput("  ornek.com/urun?id=1 ")).toEqual({ kind: "url", url: "https://ornek.com/urun?id=1" });
+    expect(readStartInput("http://localhost.test:3000/a")).toMatchObject({ kind: "url" });
+    expect(readStartInput("çınar.com")).toMatchObject({ kind: "url" });
+    expect(readStartInput("Son gün. ornek.com adresinde yüzde 50 indirim")).toMatchObject({ kind: "text" });
+    expect(readStartInput("Kesin zayıflatır!\n\n\nHemen al.")).toEqual({ kind: "text", text: "Kesin zayıflatır!\nHemen al." });
+    expect(readStartInput("kısa")).toEqual({ kind: "short" });
+    expect(readStartInput("   ")).toEqual({ kind: "empty" });
+    expect(readStartInput("javascript:alert(1)//aaaaaa")).toMatchObject({ kind: "text" });
   });
 });
 

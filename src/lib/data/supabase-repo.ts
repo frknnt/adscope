@@ -1171,8 +1171,11 @@ export class SupabaseRepo implements DataRepo {
   async addWatch(term: string, country: string) {
     const u = await this.requireUser();
     const db = await this.db();
-    const { count } = await db.from("competitor_watches").select("id", { count: "exact", head: true }).eq("user_id", u.id);
-    if ((count ?? 0) >= WATCH_LIMIT) return "limit" as const;
+    const { data: mine } = await db.from("competitor_watches").select("term,country").eq("user_id", u.id).limit(WATCH_LIMIT);
+    // The unique constraint is case sensitive; "Örnek" and "örnek" are the same search for the user.
+    const same = term.toLocaleLowerCase("tr-TR");
+    if ((mine ?? []).some((w) => w.country === country && (w.term as string).toLocaleLowerCase("tr-TR") === same)) return "exists" as const;
+    if ((mine ?? []).length >= WATCH_LIMIT) return "limit" as const;
     const { error } = await db.from("competitor_watches").insert({ user_id: u.id, term, country });
     if (error?.code === "23505") return "exists" as const;
     return error ? ("error" as const) : ("ok" as const);

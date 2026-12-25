@@ -6,6 +6,7 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { getAdminRepo, getCurrentUser, getRepo } from "@/lib/data";
 import { WORKSPACE_COOKIE } from "@/lib/data/workspace";
+import { ACTIVE_BRAND_COOKIE } from "@/lib/panel/prefs-shared";
 import { TEAM_ROLES } from "@/lib/data/types";
 import { APPROVAL_MAX_DAYS, approvalItems } from "@/lib/approval";
 import { emailConfigured, getEmailProvider } from "@/lib/email/provider";
@@ -152,6 +153,19 @@ export async function suggestBrandFromSiteAction(url: string): Promise<SiteSugge
   const page = await fetchHtml(website);
   if (!page.ok) return { error: page.status === "invalid_url" || page.status === "blocked" ? "Bu adres taranamıyor. Herkese açık bir web sitesi adresi yaz." : "Sayfa okunamadı. Adresi kontrol et ya da alanları elle doldur." };
   return { error: null, suggestion: { ...extractSiteSuggestion(page.html, page.finalUrl), website } };
+}
+
+/** Brand switcher in the side menu: remembers the brand for this browser. An empty id means "all brands". */
+export async function selectBrandAction(id: string) {
+  await requireUser();
+  const jar = await cookies();
+  const brands = await getRepo().listBrands();
+  if (typeof id === "string" && brands.some((b) => b.id === id)) {
+    jar.set(ACTIVE_BRAND_COOKIE, id, { httpOnly: true, sameSite: "lax", secure: siteUrl().startsWith("https:"), path: "/panel", maxAge: 60 * 60 * 24 * 90 });
+  } else {
+    jar.set(ACTIVE_BRAND_COOKIE, "", { path: "/panel", maxAge: 0 });
+  }
+  revalidatePath("/panel", "layout");
 }
 
 export async function deleteBrandAction(form: FormData) {

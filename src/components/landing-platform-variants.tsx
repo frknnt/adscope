@@ -18,7 +18,7 @@ export function LandingPlatformVariants() {
     <section aria-labelledby="platform-varyant" className="border-y border-line bg-paper-2 py-20 lg:py-28">
       <div className={`${WRAP} grid gap-10 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] lg:items-center`}>
         <div className="max-w-2xl">
-          <p className="inline-flex rounded-full bg-blue-tint px-3 py-1 text-fine font-bold uppercase tracking-[0.08em] text-blue">Platform araçlarıyla birlikte</p>
+          <p className="inline-flex rounded-full bg-accent-tint px-3 py-1 text-fine font-bold uppercase tracking-[0.08em] text-accent">Platform araçlarıyla birlikte</p>
           <h2 id="platform-varyant" className="mt-4 font-display text-[1.9rem] leading-[1.1] text-ink sm:text-[2.6rem]">
             Platformun yazdığı metni yayından önce Türk mevzuatına göre kontrol et.
           </h2>

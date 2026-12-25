@@ -12,7 +12,7 @@ export default async function AdminRules() {
   return (
     <div className="grid gap-6">
       <div>
-        <h1 className="font-display text-3xl font-semibold">Kural kartları</h1>
+        <h1 className="font-display text-title">Kural kartları</h1>
         <p className="mt-1 max-w-3xl text-small text-ink-soft">En eski doğrulanan kart en üstte. 180 günden eski doğrulamalar işaretlenir. Kart durumu ve kaynakları kod deposundaki katalogdan gelir; değişiklik inceleme akışıyla yapılır.</p>
       </div>
       <div className="overflow-x-auto rounded-2xl border border-line bg-card" tabIndex={0} role="region" aria-label="Kural kartları">
@@ -31,7 +31,7 @@ export default async function AdminRules() {
                 </th>
                 <td className="px-3 py-2.5">{r.sector}</td>
                 <td className="px-3 py-2.5"><RuleStatusPill status={r.status} /></td>
-                <td className={`px-3 py-2.5 tabular ${!r.lastVerifiedAt || Date.parse(r.lastVerifiedAt) < stale ? "font-bold text-coral-deep" : ""}`}>{r.lastVerifiedAt ? formatDateTr(r.lastVerifiedAt) : "Yok"}</td>
+                <td className={`px-3 py-2.5 tabular ${!r.lastVerifiedAt || Date.parse(r.lastVerifiedAt) < stale ? "font-bold text-risk-high" : ""}`}>{r.lastVerifiedAt ? formatDateTr(r.lastVerifiedAt) : "Yok"}</td>
                 <td className="max-w-[16rem] truncate px-3 py-2.5">{r.sourceOrg}</td>
               </tr>
             ))}

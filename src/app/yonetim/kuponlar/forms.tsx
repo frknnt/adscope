@@ -5,8 +5,8 @@ import { inputClass, selectClass } from "@/components/ui";
 import { createCouponAction, grantPartnerAction, type GrowthState } from "../actions";
 
 function Msg({ state }: { state: GrowthState }) {
-  if (state.error) return <p role="alert" className="text-small font-medium text-coral-deep sm:col-span-2">{state.error}</p>;
-  if (state.ok) return <p role="status" className="text-small font-medium text-green sm:col-span-2">{state.ok}</p>;
+  if (state.error) return <p role="alert" className="text-small font-medium text-risk-high sm:col-span-2">{state.error}</p>;
+  if (state.ok) return <p role="status" className="text-small font-medium text-risk-low sm:col-span-2">{state.ok}</p>;
   return null;
 }
 
@@ -57,7 +57,7 @@ export function CouponCreateForm({ packages }: { packages: { id: string; name: s
         <div className="flex flex-wrap gap-4">
           {packages.map((p) => (
             <label key={p.id} className="flex min-h-11 items-center gap-2 text-body">
-              <input type="checkbox" name="packageIds" value={p.id} className="size-5 accent-[var(--color-blue)]" /> {p.name}
+              <input type="checkbox" name="packageIds" value={p.id} className="size-5 accent-[var(--color-accent)]" /> {p.name}
             </label>
           ))}
         </div>

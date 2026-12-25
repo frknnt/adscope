@@ -36,7 +36,7 @@ const WRAP = "mx-auto max-w-[75rem] px-5 sm:px-6";
 function Eyebrow({ children, tone = "blue" }: { children: ReactNode; tone?: "blue" | "light" }) {
   return (
     <p
-      className={`inline-flex rounded-full px-3 py-1 text-fine font-bold uppercase tracking-[0.08em] ${tone === "blue" ? "bg-blue-tint text-blue" : "bg-paper/10 text-paper"}`}
+      className={`inline-flex rounded-full px-3 py-1 text-fine font-bold uppercase tracking-[0.08em] ${tone === "blue" ? "bg-accent-tint text-accent" : "bg-paper/10 text-paper"}`}
     >
       {children}
     </p>
@@ -56,7 +56,7 @@ function SectionHead({ eyebrow, title, lead, center = false }: { eyebrow: string
 function Check({ children }: { children: ReactNode }) {
   return (
     <li className="flex gap-3">
-      <span className="mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-full bg-blue-tint text-blue">
+      <span className="mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-full bg-accent-tint text-accent">
         <IconCheck width={14} height={14} strokeWidth={2.5} />
       </span>
       <span className="text-ink-soft">{children}</span>
@@ -86,7 +86,7 @@ type Ad = { brand: string; title: string; cta: string; bg: string; product: stri
 
 function AdCard({ ad, className = "", style, children }: { ad: Ad; className?: string; style?: React.CSSProperties; children?: ReactNode }) {
   return (
-    <div className={`absolute overflow-hidden rounded-2xl shadow-raised ring-1 ring-black/5 ${className}`} style={{ aspectRatio: ad.ratio, background: ad.bg, ...style }}>
+    <div className={`absolute overflow-hidden rounded-2xl shadow-raised ring-1 ring-line ${className}`} style={{ aspectRatio: ad.ratio, background: ad.bg, ...style }}>
       <div className="flex h-full flex-col p-3.5 text-left">
         <p className="text-fine font-bold uppercase tracking-[0.08em] text-ink/70">{ad.brand}</p>
         <p className="mt-1 text-[0.95rem] font-extrabold leading-tight text-ink">{ad.title}</p>
@@ -101,8 +101,8 @@ function AdCard({ ad, className = "", style, children }: { ad: Ad; className?: s
 }
 
 function Chip({ children, className = "", tone = "white" }: { children: ReactNode; className?: string; tone?: "white" | "red" | "green" }) {
-  const t = tone === "red" ? "bg-coral-tint text-coral-deep" : tone === "green" ? "bg-green-tint text-green" : "bg-card text-ink";
-  return <span className={`float-chip absolute z-10 inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-3 py-1.5 text-meta font-bold shadow-raised ring-1 ring-black/5 ${t} ${className}`}>{children}</span>;
+  const t = tone === "red" ? "bg-risk-high-tint text-risk-high" : tone === "green" ? "bg-risk-low-tint text-risk-low" : "bg-card text-ink";
+  return <span className={`float-chip absolute z-10 inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-3 py-1.5 text-meta font-bold shadow-raised ring-1 ring-line ${t} ${className}`}>{children}</span>;
 }
 
 const ADS: Ad[] = [
@@ -115,13 +115,13 @@ const ADS: Ad[] = [
 function HeroCollage({ report }: { report: Report }) {
   return (
     <div className="relative mx-auto h-[25rem] w-full max-w-[34rem] sm:h-[32rem]" aria-hidden>
-      <div className="absolute inset-[6%] rounded-[2.5rem] bg-tint" />
+      <div className="absolute inset-[6%] rounded-[2.5rem] bg-paper-2" />
       <AdCard ad={ADS[2]} className="left-[1%] top-[3%] w-[27%] -rotate-3" />
       <AdCard ad={ADS[1]} className="right-[2%] top-[1%] w-[31%] rotate-2" />
       <AdCard ad={ADS[3]} className="bottom-0 left-[4%] w-[28%] rotate-1" />
       <AdCard ad={ADS[0]} className="bottom-0 right-[4%] w-[27%] -rotate-2" />
       {/* The risky sample ad, the one the engine actually scored */}
-      <div className="absolute left-1/2 top-[46%] z-10 w-[64%] -translate-x-1/2 -translate-y-1/2 sm:w-[50%] rounded-2xl bg-card p-4 shadow-float ring-1 ring-black/5">
+      <div className="absolute left-1/2 top-[46%] z-10 w-[64%] -translate-x-1/2 -translate-y-1/2 sm:w-[50%] rounded-2xl bg-card p-4 shadow-float ring-1 ring-line">
         <p className="text-fine font-bold uppercase tracking-[0.08em] text-muted">Örnek reklam · takviye gıda</p>
         <p className="mt-2 text-small font-semibold leading-snug text-ink">
           <HighlightedText text={SAMPLE_AD.primaryText} marks={report.findings.map((f) => ({ text: f.matched_text, severity: f.severity }))} />
@@ -185,7 +185,7 @@ function FindingsList({ report, limit = 3 }: { report: Report; limit?: number })
     <ul className="mt-4 divide-y divide-line rounded-xl border border-line">
       {report.findings.slice(0, limit).map((f, i) => (
         <li key={i} className="flex items-start gap-3 px-4 py-3">
-          <span className={`mt-1.5 size-2.5 shrink-0 rounded-full ${f.severity === "red" ? "bg-coral" : f.severity === "yellow" ? "bg-caution" : "bg-blue"}`} aria-hidden />
+          <span className={`mt-1.5 size-2.5 shrink-0 rounded-full ${f.severity === "red" ? "bg-risk-high" : f.severity === "yellow" ? "bg-risk-mid" : "bg-accent"}`} aria-hidden />
           <span className="text-small">
             <strong className="font-bold text-ink">“{f.matched_text}”</strong>
             <span className="text-ink-soft"> · {f.title}</span>
@@ -224,8 +224,8 @@ function UploadMock() {
             <p className="text-meta font-semibold text-ink">Ana metin</p>
             <p className="mt-1.5 rounded-xl border border-line-strong px-3 py-2 text-small text-ink-soft">{SAMPLE_AD.primaryText}</p>
           </div>
-          <div className="flex items-center gap-2 rounded-xl bg-blue-tint px-3 py-2 text-meta font-semibold text-blue">
-            <span className="size-2 rounded-full bg-blue motion-safe:animate-pulse" /> {ruleTrustStats(RULE_CATALOG).total} kural kartıyla taranıyor
+          <div className="flex items-center gap-2 rounded-xl bg-accent-tint px-3 py-2 text-meta font-semibold text-accent">
+            <span className="size-2 rounded-full bg-accent motion-safe:animate-pulse" /> {ruleTrustStats(RULE_CATALOG).total} kural kartıyla taranıyor
           </div>
         </div>
       </div>
@@ -238,14 +238,14 @@ function SafeTextMock({ report }: { report: Report }) {
   const safe = report.variants.find((v) => v.kind === "safe");
   return (
     <Frame label="Güvenli metin ve varyantlar">
-      <p className="text-fine font-bold uppercase tracking-[0.08em] text-coral-deep">Önce</p>
+      <p className="text-fine font-bold uppercase tracking-[0.08em] text-risk-high">Önce</p>
       <p className="mt-1.5 rounded-xl bg-paper-2 p-3 text-small leading-relaxed text-ink">
         <HighlightedText text={SAMPLE_AD.primaryText} marks={report.findings.map((f) => ({ text: f.matched_text, severity: f.severity }))} />
       </p>
-      <p className="mt-4 text-fine font-bold uppercase tracking-[0.08em] text-green">Sonra</p>
-      <p className="mt-1.5 rounded-xl border border-green/25 bg-green-tint p-3 text-small leading-relaxed text-ink">{report.safe_text}</p>
+      <p className="mt-4 text-fine font-bold uppercase tracking-[0.08em] text-risk-low">Sonra</p>
+      <p className="mt-1.5 rounded-xl border border-risk-low/25 bg-risk-low-tint p-3 text-small leading-relaxed text-ink">{report.safe_text}</p>
       {safe ? (
-        <p className="mt-2 flex items-center gap-1.5 text-meta font-semibold text-green">
+        <p className="mt-2 flex items-center gap-1.5 text-meta font-semibold text-risk-low">
           <IconCheck width={14} height={14} /> Aynı kurallarla yeniden tarandı: {safe.recheck_red} kırmızı, {safe.recheck_yellow} sarı bayrak
         </p>
       ) : null}
@@ -279,10 +279,10 @@ function VideoMock() {
         ))}
       </div>
       <ul className="mt-4 grid gap-2 text-small">
-        <li className="flex items-center justify-between rounded-xl bg-green-tint px-3 py-2 font-semibold text-green">
+        <li className="flex items-center justify-between rounded-xl bg-risk-low-tint px-3 py-2 font-semibold text-risk-low">
           Altyazı güvenli alanda <IconCheck width={16} height={16} />
         </li>
-        <li className="flex items-center justify-between rounded-xl bg-amber-tint px-3 py-2 font-semibold text-amber">
+        <li className="flex items-center justify-between rounded-xl bg-risk-mid-tint px-3 py-2 font-semibold text-risk-mid">
           İlk 3 saniyede marka görünmüyor <IconAlert width={16} height={16} />
         </li>
         <li className="flex items-center justify-between rounded-xl bg-paper-2 px-3 py-2 font-semibold text-ink">
@@ -342,7 +342,7 @@ function ReportMock({ report }: { report: Report }) {
               <p className="text-small font-bold text-ink">Bulgular</p>
               <FindingsList report={report} limit={4} />
             </div>
-            <div className="rounded-xl border border-blue/20 bg-blue-tint p-4">
+            <div className="rounded-xl border border-accent/20 bg-accent-tint p-4">
               <p className="text-small font-bold text-ink">Önce bunu düzelt</p>
               <p className="mt-2 text-small leading-relaxed text-ink-soft">{report.safe_text}</p>
             </div>
@@ -403,7 +403,7 @@ const FAQ: [string, ReactNode][] = [
     "Bulgular neye dayanıyor?",
     <>
       Her bulgu sürümlü bir kural kartına bağlıdır: kaynak kurum, resmî bağlantı, yürürlük ve son doğrulama tarihi. Resmî kaynaktan doğrulanamayan kartlar yalnızca bilgilendirme olarak gösterilir.{" "}
-      <Link href="/kurallar" className="font-semibold text-blue">Kural kartlarını gör</Link>
+      <Link href="/kurallar" className="font-semibold text-accent">Kural kartlarını gör</Link>
     </>,
   ],
   [
@@ -434,7 +434,7 @@ export default async function HomePage() {
       <section className="relative overflow-hidden">
         <div className="pointer-events-none absolute inset-x-0 top-0 h-[36rem] bg-[radial-gradient(60rem_28rem_at_70%_-10%,var(--blue-tint),transparent_70%)]" aria-hidden />
         <div className={`${WRAP} relative grid items-center gap-12 pb-16 pt-12 sm:pt-16 lg:grid-cols-[1.05fr_1fr] lg:pb-24 lg:pt-20`}>
-          <div className="reveal">
+          <div className="">
             <Eyebrow>Türkiye&apos;ye özel reklam ön kontrolü</Eyebrow>
             <h1 className="mt-5 font-display text-[2.4rem] leading-[1.04] text-ink sm:text-[3.4rem] lg:text-[3.75rem]">
               Reklamını yayınlamadan önce <span className="text-gradient">riskini gör.</span>
@@ -462,7 +462,7 @@ export default async function HomePage() {
               </ul>
             </div>
           </div>
-          <div className="reveal" style={{ animationDelay: "120ms" }}>
+          <div className="" style={{ animationDelay: "120ms" }}>
             <HeroCollage report={report} />
           </div>
         </div>
@@ -505,7 +505,7 @@ export default async function HomePage() {
               content: (
                 <div className="grid gap-6 pt-6 lg:grid-cols-2">
                   <div>
-                    <h3 className="text-small font-bold uppercase tracking-[0.06em] text-coral-deep">Riskli ifadeler</h3>
+                    <h3 className="text-small font-bold uppercase tracking-[0.06em] text-risk-high">Riskli ifadeler</h3>
                     <ul className="mt-3 grid gap-2">
                       {g.risky.map((r) => (
                         <li key={r.text} className="rounded-xl border border-line bg-card px-4 py-3 text-body text-ink">
@@ -515,7 +515,7 @@ export default async function HomePage() {
                     </ul>
                   </div>
                   <div>
-                    <h3 className="text-small font-bold uppercase tracking-[0.06em] text-green">Daha güvenli yazım</h3>
+                    <h3 className="text-small font-bold uppercase tracking-[0.06em] text-risk-low">Daha güvenli yazım</h3>
                     <ul className="mt-3 grid gap-2">
                       {g.safe.map((r) => (
                         <li key={r.from} className="rounded-xl border border-line bg-card px-4 py-3 text-body">
@@ -524,7 +524,7 @@ export default async function HomePage() {
                         </li>
                       ))}
                     </ul>
-                    <Link href={`/rehber/${g.slug}`} className="mt-4 inline-flex min-h-11 items-center font-semibold text-blue">
+                    <Link href={`/rehber/${g.slug}`} className="mt-4 inline-flex min-h-11 items-center font-semibold text-accent">
                       {g.label} rehberinin tamamı
                     </Link>
                   </div>
@@ -558,8 +558,8 @@ export default async function HomePage() {
                       {n.cta.label}
                     </ButtonLink>
                   </div>
-                  <div className="rounded-2xl bg-tint p-5">
-                    <p className="text-fine font-bold uppercase tracking-[0.08em] text-navy-700">Elinde ne olur?</p>
+                  <div className="rounded-2xl bg-paper-2 p-5">
+                    <p className="text-fine font-bold uppercase tracking-[0.08em] text-ink-soft">Elinde ne olur?</p>
                     <ul className="mt-3 space-y-2">
                       {n.get.map((g) => (
                         <li key={g} className="rounded-xl bg-card px-3.5 py-2.5 text-small font-semibold text-ink shadow-card">
@@ -620,7 +620,7 @@ export default async function HomePage() {
                     <Check key={p}>{p}</Check>
                   ))}
                 </ul>
-                <Link href="/kayit" className="mt-7 inline-flex min-h-11 items-center gap-1.5 text-body font-bold text-blue no-underline hover:underline">
+                <Link href="/kayit" className="mt-7 inline-flex min-h-11 items-center gap-1.5 text-body font-bold text-accent no-underline hover:underline">
                   Ücretsiz dene <span aria-hidden>→</span>
                 </Link>
               </div>
@@ -676,10 +676,10 @@ export default async function HomePage() {
               return (
                 <li key={t as string} className="rounded-2xl border border-line bg-card p-6 shadow-card">
                   <div className="flex items-center justify-between">
-                    <span className="flex size-11 items-center justify-center rounded-xl bg-tint text-navy-700">
+                    <span className="flex size-11 items-center justify-center rounded-xl bg-paper-2 text-ink-soft">
                       <Icon />
                     </span>
-                    <span className="text-3xl font-extrabold tabular text-blue/80" aria-hidden>0{i + 1}</span>
+                    <span className="text-3xl font-extrabold tabular text-accent/80" aria-hidden>0{i + 1}</span>
                   </div>
                   <h3 className="mt-5 text-xl font-extrabold text-ink">{t as string}</h3>
                   <p className="mt-2 leading-relaxed text-ink-soft">{d as string}</p>
@@ -696,7 +696,7 @@ export default async function HomePage() {
                 </li>
               ))}
             </ul>
-            <Link href="/kurallar" className="mt-5 inline-flex min-h-11 items-center text-small font-bold text-blue">
+            <Link href="/kurallar" className="mt-5 inline-flex min-h-11 items-center text-small font-bold text-accent">
               Tüm kural kartları ve resmî bağlantılar →
             </Link>
           </div>
@@ -709,19 +709,19 @@ export default async function HomePage() {
         <ul className="mt-12 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
           {ALL.map(({ Icon, title, desc, isNew }) => (
             <li key={title} className="group rounded-2xl border border-line bg-card p-6 shadow-card transition-[transform,box-shadow] duration-200 hover:-translate-y-0.5 hover:shadow-raised">
-              <span className="flex size-11 items-center justify-center rounded-xl bg-tint text-navy-700">
+              <span className="flex size-11 items-center justify-center rounded-xl bg-paper-2 text-ink-soft">
                 <Icon />
               </span>
               <h3 className="mt-5 flex items-center gap-2 text-lg font-extrabold text-ink">
                 {title}
-                {isNew ? <span className="rounded-full bg-blue-tint px-2 py-0.5 text-fine font-bold text-blue">Yeni</span> : null}
+                {isNew ? <span className="rounded-full bg-accent-tint px-2 py-0.5 text-fine font-bold text-accent">Yeni</span> : null}
               </h3>
               <p className="mt-2 leading-relaxed text-ink-soft">{desc}</p>
             </li>
           ))}
         </ul>
 
-        <div id="ajans" className="mt-16 grid scroll-mt-24 gap-8 rounded-3xl border border-line bg-tint p-7 sm:p-10 lg:grid-cols-[1.3fr_1fr] lg:items-center">
+        <div id="ajans" className="mt-16 grid scroll-mt-24 gap-8 rounded-3xl border border-line bg-paper-2 p-7 sm:p-10 lg:grid-cols-[1.3fr_1fr] lg:items-center">
           <div>
             <Eyebrow>Ajanslar için</Eyebrow>
             <h3 className="mt-4 font-display text-[1.75rem] leading-tight text-ink sm:text-[2.1rem]">Müşterilerinin reklamlarını tek panelden kontrol et</h3>

@@ -53,7 +53,7 @@ export function FindingFeedbackForm({ analysisId, findingId, current }: { analys
         <span className="text-muted">Bu uyarı doğru mu?</span>
         <button type="submit" name="verdict" value="helpful" disabled={pending} className="rounded-full border border-line-strong px-3 py-1 font-semibold hover:bg-paper-2">Yararlı</button>
         <button type="submit" name="verdict" value="unclear" disabled={pending} className="rounded-full border border-line-strong px-3 py-1 font-semibold hover:bg-paper-2">Anlaşılmadı</button>
-        <button type="button" onClick={() => setMode(mode === "wrong" ? "closed" : "wrong")} aria-expanded={mode === "wrong"} className="rounded-full border border-line-strong px-3 py-1 font-semibold text-coral-deep hover:bg-paper-2">
+        <button type="button" onClick={() => setMode(mode === "wrong" ? "closed" : "wrong")} aria-expanded={mode === "wrong"} className="rounded-full border border-line-strong px-3 py-1 font-semibold text-risk-high hover:bg-paper-2">
           Yanlış uyarı
         </button>
       </form>
@@ -94,7 +94,7 @@ function ColorField({ id, name, label, value, onChange }: { id: string; name: st
         <input type="color" aria-label={`${label}: renk seçici`} value={hex ?? "#ffffff"} onChange={(e) => onChange(e.target.value)} className="h-12 w-14 shrink-0 cursor-pointer rounded-xl border border-line bg-card p-1" />
         <input id={id} name={name} value={value} onChange={(e) => onChange(e.target.value)} maxLength={9} placeholder="#1a2b3c" className={inputClass} aria-describedby={`${id}-note`} />
       </div>
-      <p id={`${id}-note`} className={`mt-1.5 text-meta ${note && !note.ok ? "text-coral-deep" : "text-muted"}`}>
+      <p id={`${id}-note`} className={`mt-1.5 text-meta ${note && !note.ok ? "text-risk-high" : "text-muted"}`}>
         {value && !hex ? "Renk #1a2b3c biçiminde olmalı." : (note?.message ?? "Boş bırakılabilir.")}
       </p>
     </div>
@@ -142,7 +142,7 @@ export function BrandForm({ brand }: { brand?: Brand }) {
           </Button>
         </div>
         <p className="text-meta text-muted">Sitenin başlığı, açıklaması, tema rengi ve logosu öneri olarak getirilir. Sen onaylayıp kaydetmeden hiçbir şey değişmez.</p>
-        {site?.error ? <p role="alert" className="text-small font-medium text-coral-deep">{site.error}</p> : null}
+        {site?.error ? <p role="alert" className="text-small font-medium text-risk-high">{site.error}</p> : null}
         {sug ? (
           <div role="status" className="grid gap-2 rounded-xl border border-line bg-card p-3 text-small">
             <p className="font-semibold text-ink">Sitede bulunanlar</p>
@@ -357,7 +357,7 @@ export function WebhookTestButton({ id }: { id: string }) {
     <form action={action} className="contents">
       <input type="hidden" name="id" value={id} />
       <button type="submit" disabled={pending} className="inline-flex min-h-11 items-center font-semibold text-accent disabled:opacity-60">{pending ? "Gönderiliyor…" : "Test olayı gönder"}</button>
-      <span role="status" className={`basis-full text-small empty:hidden ${state.error ? "text-coral-deep" : "text-green"}`}>{state.error ?? state.ok}</span>
+      <span role="status" className={`basis-full text-small empty:hidden ${state.error ? "text-risk-high" : "text-risk-low"}`}>{state.error ?? state.ok}</span>
     </form>
   );
 }

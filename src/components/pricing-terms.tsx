@@ -16,7 +16,7 @@ export const PRICING_TERMS: { title: string; body: string }[] = [
 export function PricingTerms({ className = "" }: { className?: string }) {
   return (
     <section aria-labelledby="ucretlendirme" className={className}>
-      <h2 id="ucretlendirme" className="font-display text-2xl font-semibold">Nasıl ücretlendiriyoruz</h2>
+      <h2 id="ucretlendirme" className="font-display text-2xl">Nasıl ücretlendiriyoruz</h2>
       <ul className="mt-5 grid gap-4 sm:grid-cols-2">
         {PRICING_TERMS.map((t) => (
           <li key={t.title} className="rounded-2xl border border-line bg-card p-5 shadow-card">

@@ -21,14 +21,14 @@ export default async function PrintableReportPage({ params }: { params: Promise<
   return (
     <div>
       <div className="no-print mb-6 flex flex-wrap items-center justify-between gap-3">
-        <Link href={`/panel/analiz/${a.id}`} className="text-sm font-semibold text-coral-deep">← Rapora dön</Link>
+        <Link href={`/panel/analiz/${a.id}`} className="text-sm font-semibold text-accent">← Rapora dön</Link>
         <PrintButton />
       </div>
       <article className="rounded-2xl border border-line bg-card p-6 sm:p-10 print:border-0 print:p-0">
         <header className="flex flex-wrap items-start justify-between gap-4 border-b border-line pb-5">
           <div>
             <Logo href="/panel" />
-            <h1 className="mt-4 font-display text-3xl font-semibold leading-tight">Reklam ön kontrol raporu</h1>
+            <h1 className="mt-4 font-display text-title leading-tight">Reklam ön kontrol raporu</h1>
             <p className="mt-1 text-sm text-muted">{a.headline || a.primaryText.slice(0, 80)} · {SECTOR_LABEL[a.sector]}</p>
           </div>
           <p className="text-right text-meta text-muted">

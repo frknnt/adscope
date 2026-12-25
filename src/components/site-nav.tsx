@@ -58,7 +58,7 @@ const LINKS = [
 ];
 
 function NewBadge() {
-  return <span className="rounded-full bg-blue-tint px-1.5 py-px text-fine font-bold text-blue">Yeni</span>;
+  return <span className="rounded-full bg-accent-tint px-1.5 py-px text-fine font-bold text-accent">Yeni</span>;
 }
 
 export function SiteNav({ loggedIn }: { loggedIn: boolean }) {
@@ -106,7 +106,7 @@ export function SiteNav({ loggedIn }: { loggedIn: boolean }) {
     </Link>
   ) : (
     <>
-      <Link href="/giris" className="inline-flex min-h-11 items-center px-2 text-body font-semibold text-ink no-underline hover:text-blue">
+      <Link href="/giris" className="inline-flex min-h-11 items-center px-2 text-body font-semibold text-ink no-underline hover:text-accent">
         Giriş
       </Link>
       <span className="hidden lg:inline-flex">
@@ -179,7 +179,7 @@ export function SiteNav({ loggedIn }: { loggedIn: boolean }) {
                   {g.items.map((it) => (
                     <li key={it.label}>
                       <Link href={it.href} className="flex gap-3 rounded-xl p-3 no-underline hover:bg-paper-2">
-                        <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-tint text-navy-700">
+                        <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-paper-2 text-ink-soft">
                           <it.Icon />
                         </span>
                         <span>
@@ -217,7 +217,7 @@ export function SiteNav({ loggedIn }: { loggedIn: boolean }) {
               {g.items.map((it) => (
                 <li key={it.label}>
                   <Link href={it.href} className="flex min-h-11 items-center gap-3 rounded-xl px-2 text-body font-semibold text-ink no-underline hover:bg-paper-2">
-                    <span className="text-navy-700"><it.Icon /></span>
+                    <span className="text-ink-soft"><it.Icon /></span>
                     {it.label} {it.isNew ? <NewBadge /> : null}
                   </Link>
                 </li>

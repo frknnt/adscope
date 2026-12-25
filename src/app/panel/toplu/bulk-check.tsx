@@ -1,6 +1,7 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import Link from "next/link";
+import { useActionState, useEffect, useRef, useState } from "react";
 import { LevelPill } from "@/components/risk";
 import { Button, Field, inputClass, selectClass } from "@/components/ui";
 import { toCsv } from "@/lib/export/csv";
@@ -12,11 +13,28 @@ import { CopyButton } from "../forms";
 const initial: BulkState = { status: "idle" };
 const DISCLAIMER = "Risk değerlendirmesidir, hukuki görüş değildir. Reklamın onaylanacağını garanti etmez.";
 
-export function BulkCheck({ brands, defaultSector }: { brands: { id: string; name: string }[]; defaultSector: string }) {
+export function BulkCheck({ brands, defaultSector, activeBrand = null }: { brands: { id: string; name: string }[]; defaultSector: string; activeBrand?: string | null }) {
   const [state, action, pending] = useActionState(bulkCheckAction, initial);
-  const [v, setV] = useState({ platform: "meta", sector: defaultSector, brandId: "", texts: "" });
+  const [v, setV] = useState({ platform: "meta", sector: defaultSector, brandId: activeBrand ?? "", texts: "" });
+  const form = useRef<HTMLFormElement>(null);
+  const [autoRun, setAutoRun] = useState(false);
   const bind = (k: keyof typeof v) => ({ value: v[k], onChange: (e: { target: { value: string } }) => setV((o) => ({ ...o, [k]: e.target.value })) });
   const count = v.texts.split(/\n\s*(?:-{3,}\s*)?\n/).map((t) => t.trim()).filter((t) => t.length >= 10).length;
+
+  // Text pasted on the "Oluştur" page arrives in the URL fragment (never sent to the server) and is checked right away.
+  useEffect(() => {
+    if (!window.location.hash.startsWith("#metin=")) return;
+    const text = (new URLSearchParams(window.location.hash.slice(1)).get("metin") ?? "").slice(0, 2200);
+    window.history.replaceState(null, "", window.location.pathname + window.location.search);
+    if (text.trim().length < 10) return;
+    /* eslint-disable react-hooks/set-state-in-effect -- one-time read of browser-only state */
+    setV((o) => ({ ...o, texts: text }));
+    setAutoRun(true);
+    /* eslint-enable react-hooks/set-state-in-effect */
+  }, []);
+  useEffect(() => {
+    if (autoRun) form.current?.requestSubmit();
+  }, [autoRun]);
 
   function download() {
     if (state.status !== "done") return;
@@ -35,7 +53,7 @@ export function BulkCheck({ brands, defaultSector }: { brands: { id: string; nam
 
   return (
     <div className="grid gap-8 xl:grid-cols-[minmax(0,24rem)_minmax(0,1fr)] xl:items-start">
-      <form action={action} className="grid gap-5 rounded-2xl border border-line bg-card p-5 shadow-card sm:p-6 xl:sticky xl:top-24">
+      <form ref={form} action={action} className="grid gap-5 rounded-2xl border border-line bg-card p-5 shadow-card sm:p-6 xl:sticky xl:top-24">
         <div className="grid gap-4 sm:grid-cols-3 xl:grid-cols-1">
           <Field label="Platform" htmlFor="b-platform">
             <select id="b-platform" name="platform" {...bind("platform")} className={selectClass}>
@@ -66,22 +84,22 @@ export function BulkCheck({ brands, defaultSector }: { brands: { id: string; nam
       <div aria-live="polite" className="min-w-0">
         {state.status === "idle" ? (
           <div className="hidden rounded-2xl border border-dashed border-line-strong px-6 py-16 text-center xl:block">
-            <p className="font-display text-xl font-semibold">Sonuçlar burada listelenir.</p>
+            <p className="font-display text-xl">Sonuçlar burada listelenir.</p>
             <p className="mt-2 text-ink-soft">En riskli reklam en üstte; her satırda risk düzeyi, ilk bulgu ve güvenli metin önerisi.</p>
           </div>
         ) : null}
-        {state.status === "error" ? <p role="alert" className="rounded-xl bg-coral-tint px-4 py-3 font-medium text-coral-deep">{state.message}</p> : null}
+        {state.status === "error" ? <p role="alert" className="rounded-xl bg-risk-high-tint px-4 py-3 font-medium text-risk-high">{state.message}</p> : null}
         {state.status === "done" ? (
           <section aria-labelledby="toplu-sonuc">
             <div className="flex flex-wrap items-center justify-between gap-3">
-              <h2 id="toplu-sonuc" className="font-display text-2xl font-semibold">
+              <h2 id="toplu-sonuc" className="font-display text-xl">
                 {state.rows.length} reklam · {state.rows.filter((r) => r.red).length} kırmızı bayraklı
               </h2>
               <button type="button" onClick={download} className="rounded-full border border-line-strong px-4 py-2 text-small font-semibold hover:bg-paper-2">Tabloyu indir (CSV)</button>
             </div>
             <ol className="mt-4 grid gap-3">
               {[...state.rows].sort((a, b) => b.red - a.red || b.yellow - a.yellow || a.n - b.n).map((r) => (
-                <li key={r.n} className={`rounded-2xl border bg-card p-4 ${r.red ? "border-coral/45" : r.yellow ? "border-caution/60" : "border-line"}`}>
+                <li key={r.n} className={`rounded-2xl border bg-card p-4 ${r.red ? "border-risk-high/45" : r.yellow ? "border-risk-mid/60" : "border-line"}`}>
                   <div className="flex flex-wrap items-center gap-2 text-meta">
                     <span className="font-bold tabular">#{r.n}</span>
                     <span className="text-muted">{PLATFORM_SHORT[state.platform]} ret riski</span>
@@ -104,6 +122,9 @@ export function BulkCheck({ brands, defaultSector }: { brands: { id: string; nam
                       <div className="mt-2"><CopyButton text={r.safeText} /></div>
                     </details>
                   ) : null}
+                  <Link href={`/panel/yeni#metin=${encodeURIComponent(r.text)}&platform=${state.platform}`} className="mt-2 inline-flex min-h-11 items-center text-small font-medium">
+                    Görselle birlikte analiz et<span className="sr-only">: {r.n}. reklam</span>
+                  </Link>
                 </li>
               ))}
             </ol>

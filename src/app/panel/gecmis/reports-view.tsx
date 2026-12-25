@@ -37,7 +37,7 @@ function Status({ a }: { a: AnalysisSummary }) {
     );
   if (a.status === "processing")
     return (
-      <span className="rounded-full bg-blue-tint px-2.5 py-1 text-meta font-semibold text-blue">
+      <span className="rounded-full bg-accent-tint px-2.5 py-1 text-meta font-semibold text-accent">
         İşleniyor
       </span>
     );
@@ -130,7 +130,7 @@ export function ReportsView({
   const check = (a: AnalysisSummary) => (
     <input
       type="checkbox"
-      className="size-5 accent-[var(--color-blue)]"
+      className="size-5 accent-[var(--color-accent)]"
       checked={selected.has(a.id)}
       onChange={() => toggle(a.id)}
       aria-label={`Seç: ${reportTitle(a)}`}
@@ -144,7 +144,7 @@ export function ReportsView({
           <label className="inline-flex items-center gap-2.5 text-small font-semibold text-ink">
             <input
               type="checkbox"
-              className="size-5 accent-[var(--color-blue)]"
+              className="size-5 accent-[var(--color-accent)]"
               checked={allChosen}
               onChange={() =>
                 setSelected(
@@ -181,7 +181,7 @@ export function ReportsView({
 
       {view === "izgara" ? (
         <ul
-          className={`${selectable ? "mt-4" : ""} grid gap-4 sm:grid-cols-2 xl:grid-cols-3`}
+          className={`${selectable ? "mt-4" : ""} grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-3 xl:grid-cols-4`}
         >
           {items.map((a) => (
             <li key={a.id}>
@@ -190,9 +190,9 @@ export function ReportsView({
                   <AdThumb
                     id={a.id}
                     mediaType={a.mediaType}
-                    className="aspect-[16/10] rounded-t-2xl"
+                    className="aspect-[4/5] rounded-2xl"
                   />
-                  <span className="absolute left-3 top-3">
+                  <span className="absolute left-2.5 top-2.5 rounded-full bg-paper">
                     {a.status === "completed" ? (
                       <RiskBadge
                         level={a.metaRiskLevel}
@@ -204,7 +204,7 @@ export function ReportsView({
                     )}
                   </span>
                   {selectable ? (
-                    <span className="absolute right-2 top-2 inline-flex size-11 items-center justify-center rounded-xl bg-card/90">
+                    <span className="absolute right-2 top-2 inline-flex size-11 items-center justify-center rounded-xl bg-paper/85">
                       {check(a)}
                     </span>
                   ) : null}
@@ -236,7 +236,7 @@ export function ReportsView({
                   <div className="mt-auto flex items-center justify-between gap-2 pt-3">
                     <Link
                       href={`/panel/analiz/${a.id}`}
-                      className="inline-flex h-11 items-center font-semibold text-blue"
+                      className="inline-flex h-11 items-center font-semibold text-accent"
                     >
                       Aç<span className="sr-only">: {reportTitle(a)}</span>
                     </Link>
@@ -249,7 +249,7 @@ export function ReportsView({
         </ul>
       ) : (
         <DataTable label="Raporlar tablosu" className="mt-4">
-          <table className="w-full min-w-[46rem] text-left text-small">
+          <table className="w-full min-w-[46rem] text-left text-small [&_tbody_tr:hover]:bg-field">
             <thead className="border-b border-line bg-paper-2 text-meta font-semibold text-muted">
               <tr>
                 <th scope="col" className="w-12 px-4 py-3">
@@ -323,7 +323,7 @@ export function ReportsView({
                         </a>
                       ) : null}
                       {a.ownedByMe ? (
-                        <button type="button" onClick={() => setConfirm([a.id])} aria-label={`Sil: ${reportTitle(a)}`} title="Sil" className="inline-flex size-11 items-center justify-center rounded-xl text-ink-soft hover:bg-coral-tint hover:text-coral-deep">
+                        <button type="button" onClick={() => setConfirm([a.id])} aria-label={`Sil: ${reportTitle(a)}`} title="Sil" className="inline-flex size-11 items-center justify-center rounded-xl text-ink-soft hover:bg-risk-high-tint hover:text-risk-high">
                           <IconTrash className="size-4" />
                         </button>
                       ) : null}

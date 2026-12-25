@@ -1,18 +1,29 @@
+import type { Viewport } from "next";
 import { redirect } from "next/navigation";
 import type { ReactNode } from "react";
 import { ToastProvider } from "@/components/interactive";
 import { getCurrentUser, getRepo, getWorkspace } from "@/lib/data";
+import { panelPrefs } from "@/lib/panel/prefs";
 import { PanelShell } from "./shell";
 
 export const metadata = { title: "Panel" };
+export const viewport: Viewport = { themeColor: "#0b0b0d", colorScheme: "dark" };
 
 export default async function PanelLayout({ children }: { children: ReactNode }) {
   const user = await getCurrentUser();
   if (!user) redirect("/giris");
-  const [balance, ws] = await Promise.all([getRepo().getBalance(), getWorkspace()]);
+  const repo = getRepo();
+  const [balance, ws, brands] = await Promise.all([repo.getBalance(), getWorkspace(), repo.listBrands()]);
+  const prefs = await panelPrefs(brands);
 
   return (
-    <PanelShell balance={balance} email={user.email} workspace={ws.mode === "editor" ? { ownerLabel: ws.ownerLabel } : null}>
+    <PanelShell
+      balance={balance}
+      email={user.email}
+      workspace={ws.mode === "editor" ? { ownerLabel: ws.ownerLabel } : null}
+      narrow={prefs.narrow}
+      brands={{ list: brands.map((b) => ({ id: b.id, name: b.name })), active: prefs.activeBrand }}
+    >
       <ToastProvider>{children}</ToastProvider>
     </PanelShell>
   );

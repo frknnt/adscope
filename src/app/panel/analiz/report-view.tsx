@@ -1,14 +1,18 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { HighlightedText } from "@/components/highlighted-text";
-import { IconAlert, IconCheck, IconExternal, IconInfo, IconLink } from "@/components/icons";
+import { IconAlert, IconCheck, IconExternal, IconInfo } from "@/components/icons";
 import { LevelPill, SEVERITY_LABEL, ScaleBar } from "@/components/risk";
 import { DOMAIN_LABEL, RULE_STATUS_LABEL, SECTOR_LABEL, formatDateTimeTr, formatDateTr } from "@/components/rule-status";
 import { Disclaimer } from "@/components/ui";
 import { Tabs } from "@/components/interactive";
 import { wordDiff, type DiffPart } from "@/lib/text/word-diff";
 import type { VariantView } from "@/lib/data/types";
+import { FrameViewer } from "./frame-viewer";
+import { InspectionLinks } from "./inspection-links";
 import { SeverityFilter } from "./severity-filter";
+import { MARK_OF, Marker } from "@/components/marker";
+import { QualityList } from "@/components/quality";
 import type { AnalysisDetail, FindingFeedback, FindingView } from "@/lib/data/types";
 import type { DmKit } from "@/lib/engine/dm";
 import { PLATFORM_INFO, PLATFORM_SHORT, type Platform } from "@/lib/platforms";
@@ -34,32 +38,14 @@ const sec = (n: number) => n.toLocaleString("tr-TR", { maximumFractionDigits: 1 
 
 function CreativeMedia({ a, base }: { a: AnalysisDetail; base: string }) {
   if (a.mediaType === "video") {
-    if (!a.frames.length) return <div className="grid aspect-[9/16] place-items-center rounded-xl border border-dashed border-line text-sm text-muted">Video kareleri silinmiş</div>;
-    const [first, ...rest] = a.frames;
-    return (
-      <figure className="flex flex-col gap-2">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={`${base}?frame=${first.index}`} alt={`Videonun ${sec(first.timeMs / 1000)}. saniyesindeki kare`} className="w-full rounded-xl border border-line bg-ink object-contain" width={first.width ?? undefined} height={first.height ?? undefined} />
-        {rest.length ? (
-          <ul className={`grid gap-1.5 ${rest.length === 5 ? "grid-cols-5" : "grid-cols-4"}`} aria-label="Diğer video kareleri">
-            {rest.map((f) => (
-              <li key={f.index} className="flex flex-col items-center gap-0.5">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={`${base}?frame=${f.index}`} alt={`${sec(f.timeMs / 1000)}. saniye`} loading="lazy" className="aspect-[9/16] w-full rounded-md border border-line bg-ink object-cover" />
-                <span className="text-fine text-muted tabular">{sec(f.timeMs / 1000)} sn</span>
-              </li>
-            ))}
-          </ul>
-        ) : null}
-        <figcaption className="text-fine text-muted">Video yüklenmedi; tarayıcıda alınan {a.frames.length} kare incelendi.</figcaption>
-      </figure>
-    );
+    if (!a.frames.length) return <div className="grid aspect-video w-full place-items-center rounded-3xl border border-dashed border-line-strong text-small text-muted">Video kareleri silinmiş</div>;
+    return <FrameViewer frames={a.frames.map((f) => ({ index: f.index, src: `${base}?frame=${f.index}`, seconds: sec(f.timeMs / 1000), width: f.width, height: f.height }))} />;
   }
   if (a.asset) {
     // eslint-disable-next-line @next/next/no-img-element
-    return <img src={`${base}`} alt="İncelenen reklam görseli" className="w-full rounded-xl border border-line bg-field object-contain" width={a.asset.width ?? undefined} height={a.asset.height ?? undefined} />;
+    return <img src={`${base}`} alt="İncelenen reklam görseli" className="mx-auto max-h-[68vh] w-auto max-w-full rounded-3xl border border-line object-contain" width={a.asset.width ?? undefined} height={a.asset.height ?? undefined} />;
   }
-  return <div className="grid aspect-square place-items-center rounded-xl border border-dashed border-line text-sm text-muted">Görsel silinmiş</div>;
+  return <div className="grid aspect-video w-full place-items-center rounded-3xl border border-dashed border-line-strong text-small text-muted">Görsel silinmiş</div>;
 }
 
 const LANDING_STATUS: Record<LandingReport["status"], string> = {
@@ -84,9 +70,9 @@ function LandingSection({ report, base, hasScreenshot }: { report: LandingReport
   const passed = applicable.filter((c) => c.ok).length;
   const fromShot = report.source === "screenshot" || report.source === "fetch+screenshot";
   return (
-    <section aria-labelledby="acilis" className="rounded-2xl border border-line bg-card p-5 break-inside-avoid">
+    <section aria-labelledby="acilis" className="break-inside-avoid">
       <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-        <h2 id="acilis" className="flex items-center gap-2 font-display text-xl font-semibold"><IconLink className="size-5" /> Açılış sayfası taraması</h2>
+        <h2 id="acilis" className="font-display text-xl">Açılış sayfası taraması</h2>
         <p className="text-small text-muted">
           {report.source === "screenshot" ? LANDING_SOURCE.screenshot : LANDING_STATUS[report.status]}
           {report.source === "fetch+screenshot" ? " · ekran görüntüsü de okundu" : ""} · <span className="tabular">{passed}/{applicable.length}</span> kontrol geçti · {formatDateTimeTr(report.fetchedAt)}
@@ -103,15 +89,15 @@ function LandingSection({ report, base, hasScreenshot }: { report: LandingReport
         <p className={`${hasScreenshot ? "" : "mt-2 "}break-all text-small text-ink-soft`}>
           {report.finalUrl ?? (report.requestedUrl || "Bağlantı verilmedi")}
           {report.title ? <span className="block break-normal font-semibold text-ink">{report.title}</span> : null}
-          {report.screenshot === "unread" ? <span className="mt-1 block break-normal text-amber">Ekran görüntüsü saklandı ama metni otomatik okunamadı (yapay zekâ kapalı veya yanıt kullanılamadı); aşağıdaki kontroller sınırlı.</span> : null}
-          {report.screenshot === "not_page" ? <span className="mt-1 block break-normal text-amber">Yüklenen görsel bir web sayfası ekran görüntüsüne benzemiyor; metni kullanılmadı.</span> : null}
+          {report.screenshot === "unread" ? <span className="mt-1 block break-normal text-risk-mid">Ekran görüntüsü saklandı ama metni otomatik okunamadı (yapay zekâ kapalı veya yanıt kullanılamadı); aşağıdaki kontroller sınırlı.</span> : null}
+          {report.screenshot === "not_page" ? <span className="mt-1 block break-normal text-risk-mid">Yüklenen görsel bir web sayfası ekran görüntüsüne benzemiyor; metni kullanılmadı.</span> : null}
         </p>
       </div>
       <ul className="mt-4 divide-y divide-line">
         {report.checks.map((c) => (
           <li key={c.key} className="flex gap-3 py-2.5">
             <span
-              className={`mt-0.5 grid size-5 shrink-0 place-items-center rounded-full text-fine font-bold ${c.ok === null ? "bg-paper-2 text-muted" : c.ok ? "bg-green-tint text-green" : "bg-amber-tint text-amber"}`}
+              className={`mt-0.5 grid size-5 shrink-0 place-items-center rounded-full text-fine font-bold ${c.ok === null ? "bg-paper-2 text-muted" : c.ok ? "bg-risk-low-tint text-risk-low" : "bg-risk-mid-tint text-risk-mid"}`}
               aria-hidden
             >
               {c.ok === null ? "–" : c.ok ? <IconCheck className="size-3.5" /> : "!"}
@@ -169,16 +155,16 @@ function VideoReviewSection({ review, base }: { review: VideoReview; base: strin
     },
   ];
   return (
-    <section aria-labelledby="video-inceleme" className="rounded-2xl border border-line bg-card p-5 break-inside-avoid">
+    <section aria-labelledby="video-inceleme" className="break-inside-avoid">
       <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-        <h2 id="video-inceleme" className="font-display text-xl font-semibold">Video kanca incelemesi</h2>
+        <h2 id="video-inceleme" className="font-display text-xl">Video kanca incelemesi</h2>
         <p className="text-small text-muted">{review.reviewedByAi ? "Kareler yapay zekâ ile incelendi" : "Yalnızca ölçümler (yapay zekâ kapalı)"}</p>
       </div>
       <dl className="mt-4 divide-y divide-line">
         {rows.map((r) => (
           <div key={r.label} className="grid gap-1 py-2.5 sm:grid-cols-[14rem_1fr] sm:gap-4">
             <dt className="text-small font-semibold">{r.label}</dt>
-            <dd className={`text-body ${r.warn ? "font-medium text-amber" : "text-ink-soft"}`}>{r.value}</dd>
+            <dd className={`text-body ${r.warn ? "font-medium text-risk-mid" : "text-ink-soft"}`}>{r.value}</dd>
           </div>
         ))}
       </dl>
@@ -201,44 +187,40 @@ function VideoReviewSection({ review, base }: { review: VideoReview; base: strin
   );
 }
 
-const SEV_STYLE = {
-  red: { dot: "bg-coral", ring: "border-coral/45", text: "text-coral-deep", tint: "bg-coral-tint" },
-  yellow: { dot: "bg-caution", ring: "border-caution/60", text: "text-amber", tint: "bg-amber-tint" },
-  info: { dot: "bg-info", ring: "border-info/30", text: "text-info", tint: "bg-info-tint" },
-} as const;
+const SEV_TEXT = { red: "text-risk-high", yellow: "text-risk-mid", info: "text-info" } as const;
 
-function FindingItem({ f, platform, feedback }: { f: FindingView; platform: Platform; feedback?: { analysisId: string; current: FindingFeedback | null } }) {
-  const s = SEV_STYLE[f.severity];
+function FindingItem({ f, platform, feedback, linked = false }: { f: FindingView; platform: Platform; feedback?: { analysisId: string; current: FindingFeedback | null }; /** The phrase is marked on the canvas next to the list. */ linked?: boolean }) {
   const unverified = f.rule && f.rule.status !== "active";
   return (
-    <li className={`rounded-2xl border bg-card p-5 ${s.ring} break-inside-avoid`}>
-      <div className="flex flex-wrap items-center gap-2 text-fine font-bold">
-        <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 ${s.tint} ${s.text}`}>
-          <span className={`size-1.5 rounded-full ${s.dot}`} aria-hidden />
-          {SEVERITY_LABEL[f.severity]}
-        </span>
-        <span className="text-muted">{f.domain === "meta_policy" ? PLATFORM_INFO[platform].policy : DOMAIN_LABEL[f.domain]}</span>
-        {f.field ? <span className="text-muted">· {FIELD_LABEL[f.field] ?? f.field}</span> : null}
-        {f.origin === "ai" ? <span className="text-muted">· yapay zekâ tespiti</span> : null}
-      </div>
-      <h4 className="mt-2.5 text-[1.05rem] font-bold leading-snug">
-        {f.matchedText ? <><span className={f.severity === "red" ? "mark-risk" : f.severity === "yellow" ? "mark-warn" : "mark-info"}>“{f.matchedText}”</span> · </> : null}
+    <li id={`bulgu-${f.id}`} className="finding scroll-mt-28 break-inside-avoid py-5">
+      <p className="flex flex-wrap items-center gap-x-1.5 gap-y-1 text-meta text-muted">
+        <span>{f.domain === "meta_policy" ? PLATFORM_INFO[platform].policy : DOMAIN_LABEL[f.domain]}</span>
+        {f.field ? <span>· {FIELD_LABEL[f.field] ?? f.field}</span> : null}
+        {f.origin === "ai" ? <span>· yapay zekâ tespiti</span> : null}
+      </p>
+      <h4 className="mt-1.5 text-base font-semibold leading-snug text-ink">
+        {f.matchedText ? <><Marker level={MARK_OF[f.severity]} silent>“{f.matchedText}”</Marker> · </> : null}
         {f.title}
       </h4>
       <p className="mt-2 text-body leading-relaxed text-ink-soft">{f.explanation}</p>
-      <p className="mt-2 text-body leading-relaxed"><span className="font-semibold">Düzeltme: </span>{f.suggestion}</p>
+      <p className="mt-2 text-body leading-relaxed text-ink"><span className="font-semibold">Düzeltme: </span>{f.suggestion}</p>
       {f.rule ? (
-        <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-dashed border-line pt-3 text-meta text-muted">
-          <Link href={`/kurallar#${f.rule.id}`} className="font-semibold text-ink tabular">{f.rule.id} · v{f.rule.version}</Link>
+        <p className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-meta text-muted">
+          <Link href={`/kurallar#${f.rule.id}`} className="font-mono text-ink">{f.rule.id} · v{f.rule.version}</Link>
           <span>{RULE_STATUS_LABEL[f.rule.status]}</span>
           <span>Son doğrulama {formatDateTr(f.rule.lastVerifiedAt)}</span>
-          <a href={f.rule.sourceUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 font-semibold text-coral-deep">
+          <a href={f.rule.sourceUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 font-medium text-accent">
             {f.rule.sourceOrg} <IconExternal className="size-3" aria-hidden /><span className="sr-only">(yeni sekmede açılır)</span>
           </a>
-        </div>
+        </p>
       ) : null}
       {unverified ? (
         <p className="mt-2 flex items-start gap-1.5 text-meta text-muted"><IconInfo className="mt-0.5 size-3.5 shrink-0" /> Bu kural resmî kaynakta henüz doğrulanmadı; ihlal olarak sayılmaz ve risk seviyesini değiştirmez.</p>
+      ) : null}
+      {linked ? (
+        <button type="button" data-show-mark={f.id} className="mt-2 inline-flex min-h-11 items-center text-small font-medium text-accent">
+          Reklamda göster<span className="sr-only">: {f.matchedText}</span>
+        </button>
       ) : null}
       {feedback ? <FindingFeedbackForm analysisId={feedback.analysisId} findingId={f.id} current={feedback.current} /> : null}
     </li>
@@ -253,28 +235,19 @@ function DmSection({ dm, print }: { dm: DmKit; print: boolean }) {
   ];
   return (
     <section aria-labelledby="dm-h" className="break-inside-avoid">
-      <h2 id="dm-h" className="font-display text-2xl font-semibold">WhatsApp / DM şablonları</h2>
+      <h2 id="dm-h" className="font-display text-xl">WhatsApp / DM şablonları</h2>
       <p className="mt-1 text-body text-ink-soft">Reklamdaki vaatlerle uyumlu, aynı kural kartlarıyla yeniden taranmış öneriler: {dm.recheck_red} kırmızı, {dm.recheck_yellow} sarı bayrak.</p>
-      <div className="mt-4 grid gap-3 md:grid-cols-3">
-        {blocks.map(([title, hint, text]) => (
-          <div key={title} className="flex flex-col rounded-2xl border border-line bg-card p-5">
+      <div className="mt-2 divide-y divide-line">
+        {[...blocks, ["Hazır sorular (sohbet başlatıcı)", "Sohbet açılınca müşterinin tek dokunuşla seçeceği sorular.", dm.starter_questions.join("\n")] as [string, string, string]].map(([title, hint, text]) => (
+          <div key={title} className="py-4">
             <div className="flex items-center justify-between gap-2">
-              <h3 className="text-sm font-bold">{title}</h3>
+              <h3 className="text-body font-semibold">{title}</h3>
               {!print ? <CopyButton text={text} /> : null}
             </div>
-            <p className="mt-1 text-meta text-muted">{hint}</p>
-            <p className="mt-3 whitespace-pre-line text-body leading-relaxed">{text}</p>
+            <p className="text-meta text-muted">{hint}</p>
+            <p className="mt-2 whitespace-pre-line text-body leading-relaxed text-ink-soft">{text}</p>
           </div>
         ))}
-      </div>
-      <div className="mt-3 rounded-2xl border border-line bg-card p-5">
-        <div className="flex items-center justify-between gap-2">
-          <h3 className="text-sm font-bold">Hazır sorular (sohbet başlatıcı)</h3>
-          {!print ? <CopyButton text={dm.starter_questions.join("\n")} /> : null}
-        </div>
-        <ul className="mt-2 flex flex-wrap gap-2">
-          {dm.starter_questions.map((q) => <li key={q} className="rounded-full bg-paper px-3 py-1 text-small">{q}</li>)}
-        </ul>
       </div>
       <ul className="mt-3 grid gap-1 text-meta text-muted">
         {dm.notes.map((n) => <li key={n} className="flex gap-1.5"><IconInfo className="mt-0.5 size-3.5 shrink-0" />{n}</li>)}
@@ -289,9 +262,9 @@ function DiffText({ parts, kind }: { parts: DiffPart[]; kind: "del" | "ins" }) {
       {parts.map((p, i) =>
         p.changed ? (
           kind === "del" ? (
-            <del key={i} className="rounded bg-coral-tint px-0.5 text-coral-deep decoration-coral-deep/60">{p.text}</del>
+            <del key={i} className="rounded bg-risk-high-tint px-0.5 text-risk-high decoration-risk-high/60">{p.text}</del>
           ) : (
-            <ins key={i} className="rounded bg-green-tint px-0.5 font-semibold text-green no-underline">{p.text}</ins>
+            <ins key={i} className="rounded bg-risk-low-tint px-0.5 font-semibold text-risk-low no-underline">{p.text}</ins>
           )
         ) : (
           <span key={i}>{p.text}</span>
@@ -308,17 +281,17 @@ function SafeCompare({ a, safe }: { a: AnalysisDetail; safe: VariantView }) {
   return (
     <section aria-labelledby="guvenli" className="break-inside-avoid">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 id="guvenli" className="font-display text-2xl font-semibold">Güvenli metin önerisi</h2>
+        <h2 id="guvenli" className="font-display text-xl">Güvenli metin önerisi</h2>
         <CopyButton text={[safe.headline, safe.primaryText, safe.description].filter(Boolean).join("\n\n")} label="Güvenli metni kopyala" />
       </div>
-      <div className="mt-4 grid gap-4 md:grid-cols-2">
-        <div className="rounded-2xl border border-line bg-card p-5">
+      <div className="mt-4 grid gap-3 @2xl:grid-cols-2">
+        <div className="rounded-xl bg-paper-2 p-4">
           <p className="text-meta font-semibold text-muted">Önce: senin metnin</p>
           {a.headline ? <p className="mt-2 font-bold"><DiffText parts={head.before} kind="del" /></p> : null}
           <p className="mt-1 whitespace-pre-line leading-relaxed"><DiffText parts={body.before} kind="del" /></p>
         </div>
-        <div className="rounded-2xl border border-green/30 bg-green-tint/40 p-5">
-          <p className="text-meta font-semibold text-green">Sonra: güvenli öneri</p>
+        <div className="rounded-xl bg-risk-low-tint p-4">
+          <p className="text-meta font-semibold text-risk-low">Sonra: güvenli öneri</p>
           {safe.headline ? <p className="mt-2 font-bold"><DiffText parts={head.after} kind="ins" /></p> : null}
           <p className="mt-1 whitespace-pre-line leading-relaxed"><DiffText parts={body.after} kind="ins" /></p>
           {safe.description ? <p className="mt-2 text-body text-ink-soft">{safe.description}</p> : null}
@@ -334,25 +307,38 @@ function FixFirst({ a, safe }: { a: AnalysisDetail; safe: VariantView | undefine
   const top = fixFirst(a.findings);
   if (!top) return null;
   return (
-    <section aria-labelledby="once-duzelt" className="rounded-2xl border border-blue/20 bg-blue-tint p-5 sm:p-6">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="min-w-0">
-          <h2 id="once-duzelt" className="text-meta font-bold uppercase tracking-[0.08em] text-blue">Önce bunu düzelt</h2>
-          <p className="mt-2 text-lg font-bold leading-snug text-ink">
-            {top.matchedText ? <><span className={top.severity === "red" ? "mark-risk" : "mark-warn"}>“{top.matchedText}”</span> · </> : null}
-            {top.title}
-          </p>
-          <p className="mt-1.5 text-body leading-relaxed text-ink-soft"><span className="font-semibold text-ink">Düzeltme: </span>{top.suggestion}</p>
-        </div>
-        <span className="shrink-0 rounded-full bg-card px-2.5 py-1 text-meta font-bold text-ink">{SEVERITY_LABEL[top.severity]}</span>
-      </div>
+    <section aria-labelledby="once-duzelt" className="border-t border-line pt-5">
+      <h2 id="once-duzelt" className="font-display text-lg">Önce bunu düzelt</h2>
+      <p className="mt-2 text-body font-medium leading-snug text-ink">
+        {top.matchedText ? <><Marker level={MARK_OF[top.severity]}>“{top.matchedText}”</Marker> · </> : null}
+        {top.title}
+      </p>
+      <p className="mt-1.5 text-body leading-relaxed text-ink-soft"><span className="font-medium text-ink">Düzeltme: </span>{top.suggestion}</p>
       {safe ? (
-        <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl bg-card p-4">
-          <p className="min-w-0 flex-1 text-body leading-relaxed"><span className="font-semibold">Güvenli öneri: </span>{safe.primaryText}</p>
-          <CopyButton text={[safe.headline, safe.primaryText, safe.description].filter(Boolean).join("\n\n")} />
+        <div className="mt-3 rounded-xl bg-paper-2 p-4">
+          <p className="text-body leading-relaxed"><span className="font-semibold text-risk-low">Güvenli öneri: </span>{safe.primaryText}</p>
+          <div className="mt-2"><CopyButton text={[safe.headline, safe.primaryText, safe.description].filter(Boolean).join("\n\n")} /></div>
         </div>
       ) : null}
     </section>
+  );
+}
+
+/** Findings on the picture itself have no text position; they are named under it with the same mark. */
+function ImageMarks({ items }: { items: FindingView[] }) {
+  if (!items.length) return null;
+  return (
+    <p className="mt-4 text-center text-small text-ink-soft">
+      Görselde işaretlenen:{" "}
+      {items.map((f, i) => (
+        <span key={f.id}>
+          {i ? ", " : ""}
+          <Marker level={MARK_OF[f.severity]} data-finding={f.id}>
+            <a href={`#bulgu-${f.id}`} className="text-ink underline decoration-transparent">{f.matchedText || f.title}</a>
+          </Marker>
+        </span>
+      ))}
+    </p>
   );
 }
 
@@ -363,13 +349,16 @@ export function ReportView({
   assetBase,
   layout = "flow",
   appealSlot,
+  shareSlot,
 }: {
   a: AnalysisDetail;
   print?: boolean;
-  /** "tabs" is the interactive panel layout; "flow" keeps every section in reading order (print, review link). */
-  layout?: "flow" | "tabs";
+  /** "studio" is the interactive panel layout (canvas and inspection panel); "flow" keeps every section in reading order (print, review link). */
+  layout?: "flow" | "studio";
   /** Shown in the İtiraz tab when there is no appeal yet (the owner's appeal form). */
   appealSlot?: ReactNode;
+  /** Paylaş tab: e-mail, client approval, lawyer link (owner only). */
+  shareSlot?: ReactNode;
   /** Feedback already given by the viewer; pass to show the "bu uyarı yanlış mı?" controls. */
   feedback?: FindingFeedback[];
   /** Where creative files are served from (the review link page uses its own route). */
@@ -378,29 +367,33 @@ export function ReportView({
   const base = assetBase ?? `/api/analyses/${a.id}/asset`;
   const fbMap = feedback ? new Map(feedback.map((x) => [x.findingId, x])) : null;
   const groups = (["red", "yellow", "info"] as const).map((sev) => ({ sev, items: a.findings.filter((f) => f.severity === sev) }));
-  const marks = a.findings.map((f) => ({ text: f.matchedText, severity: f.severity }));
+  const studio = layout === "studio";
+  const marks = a.findings.map((f) => ({ text: f.matchedText, severity: f.severity, id: studio ? f.id : undefined }));
+  const adText = [a.headline, a.primaryText, a.description, a.transcript, a.speechTranscript].filter(Boolean).join("\n").toLocaleLowerCase("tr-TR");
+  const imageMarks = a.findings.filter((f) => f.field === "image");
+  const onCanvas = (f: FindingView) => f.field === "image" || Boolean(f.matchedText && adText.includes(f.matchedText.toLocaleLowerCase("tr-TR")));
   const bd = a.scoreBreakdown;
   const safe = a.variants.find((v) => v.kind === "safe");
   const variants = a.variants.filter((v) => v.kind === "variant").sort((x, y) => x.position - y.position);
 
   const scoresNode = (
     <>
-      <section aria-labelledby="skorlar" className="grid gap-4 md:grid-cols-3">
+      <section aria-labelledby="skorlar" className="grid gap-6 border-y border-line py-6 @2xl:grid-cols-3">
         <h2 id="skorlar" className="sr-only">Skorlar</h2>
-        <div className="rounded-2xl border border-line bg-card p-5 break-inside-avoid">
+        <div className="break-inside-avoid">
           <p className="text-meta font-semibold text-muted">{PLATFORM_SHORT[a.platform]} ret riski</p>
-          <p className="mt-1 flex items-baseline gap-3"><span className="font-display text-5xl font-semibold tabular">{a.metaRiskScore}</span><LevelPill level={a.metaRiskLevel} /></p>
+          <p className="mt-1 flex items-baseline gap-3"><span className="font-mono text-5xl tracking-tight">{a.metaRiskScore}</span><LevelPill level={a.metaRiskLevel} /></p>
           <ScaleBar value={a.metaRiskScore ?? 0} label={`${PLATFORM_SHORT[a.platform]} ret riski skoru`} />
         </div>
-        <div className="rounded-2xl border border-line bg-card p-5 break-inside-avoid">
+        <div className="break-inside-avoid">
           <p className="text-meta font-semibold text-muted">Türk mevzuatı riski</p>
-          <p className="mt-1 flex items-baseline gap-3"><span className="font-display text-5xl font-semibold tabular">{a.legalFindingCount}</span><span className="text-sm text-muted">doğrulanmış bulgu</span></p>
+          <p className="mt-1 flex items-baseline gap-3"><span className="font-mono text-5xl tracking-tight">{a.legalFindingCount}</span><span className="text-sm text-muted">doğrulanmış bulgu</span></p>
           <p className="mt-3"><LevelPill level={a.legalRiskLevel} /></p>
           {bd ? <p className="mt-2 text-meta leading-snug text-ink-soft">{bd.legal.reason}</p> : null}
         </div>
-        <div className="rounded-2xl border border-line bg-card p-5 break-inside-avoid">
+        <div className="break-inside-avoid">
           <p className="text-meta font-semibold text-muted">Kreatif skoru</p>
-          <p className="mt-1 flex items-baseline gap-2"><span className="font-display text-5xl font-semibold tabular">{a.creativeScore}</span><span className="text-sm text-muted">/ 100</span></p>
+          <p className="mt-1 flex items-baseline gap-2"><span className="font-mono text-5xl tracking-tight">{a.creativeScore}</span><span className="text-sm text-muted">/ 100</span></p>
           <ScaleBar value={a.creativeScore ?? 0} invert label="Kreatif skoru" />
         </div>
       </section>
@@ -408,61 +401,60 @@ export function ReportView({
 
     </>
   );
-  const creativeNode = (
+  const adTextNode = (
     <>
-      <section aria-labelledby="reklam" className="grid gap-6 md:grid-cols-[minmax(0,15rem)_1fr]">
-        <h2 id="reklam" className="sr-only">İncelenen reklam</h2>
-        <CreativeMedia a={a} base={base} />
-        <div className="sheet rounded-2xl border border-line p-5">
-          {a.headline ? <p className="text-lg font-bold"><HighlightedText text={a.headline} marks={marks} /></p> : null}
-          <p className="mt-2 whitespace-pre-line leading-relaxed"><HighlightedText text={a.primaryText} marks={marks} /></p>
-          {a.description ? <p className="mt-3 text-body text-ink-soft"><HighlightedText text={a.description} marks={marks} /></p> : null}
-          {a.transcript ? (
-            <div className="mt-4 border-t border-dashed border-line pt-3">
-              <p className="text-meta font-semibold text-muted">Videodaki konuşma ve ekran yazıları</p>
-              <p className="mt-1 whitespace-pre-line text-body leading-relaxed"><HighlightedText text={a.transcript} marks={marks} /></p>
-            </div>
-          ) : null}
-          {a.speechTranscript ? (
-            <div className="mt-4 border-t border-dashed border-line pt-3">
-              <p className="text-meta font-semibold text-muted">Videodaki konuşma (otomatik yazıya döküldü, hatalı olabilir)</p>
-              <p className="mt-1 whitespace-pre-line text-body leading-relaxed"><HighlightedText text={a.speechTranscript} marks={marks} /></p>
-            </div>
-          ) : null}
-          <p className="mt-4 flex flex-wrap gap-x-4 gap-y-1 border-t border-dashed border-line pt-3 text-meta text-muted">
-            <span>{SECTOR_LABEL[a.sector]}</span>
-            <span>{PLATFORM_INFO[a.platform].label}</span>
-            {a.mediaType === "video" && a.videoMeta ? (
-              <span className="tabular">
-                Video · {sec(a.videoMeta.durationSec)} sn · {a.videoMeta.width}×{a.videoMeta.height} px ({aspectLabel(a.videoMeta.width, a.videoMeta.height)})
-              </span>
-            ) : a.asset?.width ? <span className="tabular">{a.asset.width}×{a.asset.height} px</span> : null}
-            {a.landingUrl ? <span className="break-all">Açılış sayfası: {a.landingUrl}</span> : null}
-            <span className="tabular">{a.creditCost} kredi</span>
-            <span>{a.aiProvider && !a.aiProvider.startsWith("deterministic") ? "Kural motoru + yapay zekâ" : a.aiProvider?.includes("kullanılamadı") ? "Kural motoru (yapay zekâ yanıtı kullanılamadı)" : "Kural motoru (yapay zekâ kapalı)"}</span>
-          </p>
+      {a.headline ? <p className="text-xl font-semibold leading-snug"><HighlightedText text={a.headline} marks={marks} /></p> : null}
+      <p className="mt-2 whitespace-pre-line text-lg leading-relaxed"><HighlightedText text={a.primaryText} marks={marks} /></p>
+      {a.description ? <p className="mt-3 text-body text-ink-soft"><HighlightedText text={a.description} marks={marks} /></p> : null}
+      {a.transcript ? (
+        <div className="mt-6">
+          <p className="text-meta text-muted">Videodaki konuşma ve ekran yazıları</p>
+          <p className="mt-1 whitespace-pre-line text-body leading-relaxed"><HighlightedText text={a.transcript} marks={marks} /></p>
         </div>
-      </section>
-
-
+      ) : null}
+      {a.speechTranscript ? (
+        <div className="mt-6">
+          <p className="text-meta text-muted">Videodaki konuşma (otomatik yazıya döküldü, hatalı olabilir)</p>
+          <p className="mt-1 whitespace-pre-line text-body leading-relaxed"><HighlightedText text={a.speechTranscript} marks={marks} /></p>
+        </div>
+      ) : null}
+      <p className="mt-6 flex flex-wrap gap-x-4 gap-y-1 text-meta text-muted">
+        <span>{SECTOR_LABEL[a.sector]}</span>
+        <span>{PLATFORM_INFO[a.platform].label}</span>
+        {a.mediaType === "video" && a.videoMeta ? (
+          <span className="tabular">
+            Video · {sec(a.videoMeta.durationSec)} sn · {a.videoMeta.width}×{a.videoMeta.height} px ({aspectLabel(a.videoMeta.width, a.videoMeta.height)})
+          </span>
+        ) : a.asset?.width ? <span className="tabular">{a.asset.width}×{a.asset.height} px</span> : null}
+        {a.landingUrl ? <span className="break-all">Açılış sayfası: {a.landingUrl}</span> : null}
+        <span className="tabular">{a.creditCost} kredi</span>
+        <span>{a.aiProvider && !a.aiProvider.startsWith("deterministic") ? "Kural motoru + yapay zekâ" : a.aiProvider?.includes("kullanılamadı") ? "Kural motoru (yapay zekâ yanıtı kullanılamadı)" : "Kural motoru (yapay zekâ kapalı)"}</span>
+      </p>
     </>
+  );
+  const creativeNode = (
+    <section aria-labelledby="reklam" className="grid gap-6 @2xl:grid-cols-[minmax(0,15rem)_1fr]">
+      <h2 id="reklam" className="sr-only">İncelenen reklam</h2>
+      <div><CreativeMedia a={a} base={base} /></div>
+      <div>{adTextNode}</div>
+    </section>
   );
   const findingsNode = (
     <>
       <section aria-labelledby="bulgular">
-        <h2 id="bulgular" className="font-display text-2xl font-semibold">Bulgular <span className="text-base font-normal text-muted">· {a.findings.length}</span></h2>
+        <h2 id="bulgular" className={studio ? "sr-only" : "font-display text-xl"}>Bulgular <span className="text-base font-normal text-muted">· {a.findings.length}</span></h2>
         {a.findings.length === 0 ? (
-          <p className="mt-4 rounded-2xl border border-line bg-card px-5 py-4 text-ink-soft">Aktif kural kartlarına göre işaretlenen bir ifade bulunmadı. Bu, reklamın onaylanacağı anlamına gelmez; görseldeki metin ve hedefleme ayrıca kontrol edilmelidir.</p>
+          <p className="mt-4 text-ink-soft">Aktif kural kartlarına göre işaretlenen bir ifade bulunmadı. Bu, reklamın onaylanacağı anlamına gelmez; görseldeki metin ve hedefleme ayrıca kontrol edilmelidir.</p>
         ) : (
           groups.filter((g) => g.items.length).map((g) => (
             <div key={g.sev} data-sev={g.sev} className="mt-5">
-              <h3 className={`flex items-center gap-2 text-body font-bold ${SEV_STYLE[g.sev].text}`}>
+              <h3 className={`flex items-center gap-2 text-body font-semibold ${SEV_TEXT[g.sev]}`}>
                 {g.sev === "info" ? <IconInfo className="size-4" /> : <IconAlert className="size-4" />}
                 {SEVERITY_LABEL[g.sev]} · {g.items.length}
               </h3>
-              <ul className="mt-3 grid gap-3">
+              <ul className="divide-y divide-line">
                 {g.items.map((f) => (
-                  <FindingItem key={f.id} f={f} platform={a.platform} feedback={fbMap && !print ? { analysisId: a.id, current: fbMap.get(f.id) ?? null } : undefined} />
+                  <FindingItem key={f.id} linked={studio && onCanvas(f)} f={f} platform={a.platform} feedback={fbMap && !print ? { analysisId: a.id, current: fbMap.get(f.id) ?? null } : undefined} />
                 ))}
               </ul>
             </div>
@@ -476,9 +468,9 @@ export function ReportView({
   const breakdownNode = (
     <>
       {bd ? (
-        <section aria-labelledby="skor-detay" className="rounded-2xl border border-line bg-card p-5 break-inside-avoid">
-          <h2 id="skor-detay" className="font-display text-xl font-semibold">Skorlar nasıl oluştu?</h2>
-          <div className="mt-4 grid gap-8 md:grid-cols-2">
+        <section aria-labelledby="skor-detay" className="break-inside-avoid">
+          <h2 id="skor-detay" className="font-display text-xl">Skorlar nasıl oluştu?</h2>
+          <div className="mt-4 grid gap-8 @2xl:grid-cols-2">
             <div>
               <h3 className="text-sm font-bold">{PLATFORM_SHORT[a.platform]} ret riski</h3>
               <table className="mt-2 w-full text-small">
@@ -516,10 +508,10 @@ export function ReportView({
       {safe ? (
         <section aria-labelledby="guvenli" className="break-inside-avoid">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <h2 id="guvenli" className="font-display text-2xl font-semibold">Güvenli metin önerisi</h2>
+            <h2 id="guvenli" className="font-display text-xl">Güvenli metin önerisi</h2>
             {!print ? <CopyButton text={[safe.headline, safe.primaryText, safe.description].filter(Boolean).join("\n\n")} /> : null}
           </div>
-          <div className="mt-3 rounded-2xl border border-green/30 bg-green-tint/50 p-5">
+          <div className="mt-3 rounded-xl bg-risk-low-tint p-4">
             {safe.headline ? <p className="font-bold">{safe.headline}</p> : null}
             <p className="mt-1 whitespace-pre-line leading-relaxed">{safe.primaryText}</p>
             {safe.description ? <p className="mt-2 text-body text-ink-soft">{safe.description}</p> : null}
@@ -536,18 +528,18 @@ export function ReportView({
       {variants.length ? (
         <section aria-labelledby="varyantlar" className={print ? "print-break" : ""}>
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <h2 id="varyantlar" className="font-display text-2xl font-semibold">Beş Türkçe varyant</h2>
+            <h2 id="varyantlar" className="font-display text-xl">Beş Türkçe varyant</h2>
             {!print && !assetBase ? (
-              <a href={`/api/analyses/${a.id}/export?format=csv`} className="no-print inline-flex items-center gap-1.5 rounded-full border border-line-strong px-3 py-1.5 text-meta font-semibold text-ink hover:bg-paper-2" download>
+              <a href={`/api/analyses/${a.id}/export?format=csv`} className="no-print inline-flex min-h-11 items-center text-small font-medium text-accent" download>
                 Tablo olarak indir (CSV)
               </a>
             ) : null}
           </div>
-          <ol className="mt-4 grid gap-3 md:grid-cols-2">
+          <ol className="mt-2 grid @2xl:grid-cols-2 @2xl:gap-x-8">
             {variants.map((v) => (
-              <li key={v.position} className="flex flex-col rounded-2xl border border-line bg-card p-5 break-inside-avoid">
+              <li key={v.position} className="flex flex-col border-b border-line py-5 break-inside-avoid">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-meta font-bold text-coral-deep">{v.tone}</span>
+                  <span className="text-meta font-semibold text-ink-soft">{v.tone}</span>
                   {!print ? <CopyButton text={[v.headline, v.primaryText, v.description].filter(Boolean).join("\n\n")} /> : null}
                 </div>
                 {v.headline ? <p className="mt-2 font-bold">{v.headline}</p> : null}
@@ -568,16 +560,16 @@ export function ReportView({
   const appealNode = (
     <>
       {a.appeal ? (
-        <section id="itiraz" aria-labelledby="itiraz-h" className="scroll-mt-6 break-inside-avoid">
-          <h2 id="itiraz-h" className="font-display text-2xl font-semibold">İtiraz asistanı</h2>
-          <div className={`mt-4 rounded-2xl p-5 ${a.appeal.recommendation === "new_ad" ? "bg-amber-tint" : "bg-info-tint"}`}>
+        <section id="itiraz" aria-labelledby="itiraz-h" className="scroll-mt-28 break-inside-avoid">
+          <h2 id="itiraz-h" className="font-display text-xl">İtiraz asistanı</h2>
+          <div className={`mt-4 rounded-xl p-4 ${a.appeal.recommendation === "new_ad" ? "bg-risk-mid-tint" : "bg-info-tint"}`}>
             <p className="font-bold">{a.appeal.recommendation === "new_ad" ? "Öneri: itiraz yerine düzeltilmiş yeni reklam" : "Öneri: itiraz edilebilir"}</p>
             <p className="mt-1.5 text-body leading-relaxed text-ink-soft">{a.appeal.explanation_tr}</p>
             {a.appeal.detected_policies.length ? <p className="mt-2 text-small text-ink-soft">Ret mesajında tespit edilen politika: {a.appeal.detected_policies.join(", ")}</p> : null}
           </div>
-          <div className="mt-4 grid gap-4 md:grid-cols-2">
+          <div className="mt-4 grid gap-3 @2xl:grid-cols-2">
             {([["Türkçe taslak", a.appeal.draft_tr], ["İngilizce taslak (Meta destek formu için)", a.appeal.draft_en]] as const).map(([label, text]) => (
-              <div key={label} className="rounded-2xl border border-line bg-card p-5">
+              <div key={label} className="rounded-xl bg-paper-2 p-4">
                 <div className="flex items-center justify-between gap-2">
                   <h3 className="text-sm font-bold">{label}</h3>
                   {!print ? <CopyButton text={text} /> : null}
@@ -611,53 +603,105 @@ export function ReportView({
     </>
   );
 
-  if (layout === "tabs") {
+  const qualityNode = bd?.quality ? (
+    <section aria-labelledby="kalite" className="break-inside-avoid">
+      <h2 id="kalite" className="font-display text-xl">Kalite alt puanları</h2>
+      <p className="mt-1 max-w-[68ch] text-small text-ink-soft">
+        Metin sabit ölçütlerle puanlanır; aynı metin her zaman aynı puanı alır.{" "}
+        {bd.quality.total === null ? null : <>Ağırlıklı toplam <span className="font-mono text-ink">{bd.quality.total}</span>, ağırlık sürümü {bd.quality.weightsVersion}. </>}
+        Reklamın sonucunu tahmin etmez.
+      </p>
+      <div className="mt-4"><QualityList quality={bd.quality} /></div>
+    </section>
+  ) : null;
+
+  if (studio) {
     const tabs = [
       {
         title: `Bulgular (${a.findings.length})`,
-        content: (
-          <div className="flex flex-col gap-8">
-            {creativeNode}
-            <SeverityFilter counts={{ red: groups[0].items.length, yellow: groups[1].items.length, info: groups[2].items.length }}>{findingsNode}</SeverityFilter>
-            {breakdownNode}
-          </div>
-        ),
+        content: <SeverityFilter counts={{ red: groups[0].items.length, yellow: groups[1].items.length, info: groups[2].items.length }}>{findingsNode}</SeverityFilter>,
       },
-      ...(safe || variants.length
+      ...(safe ? [{ title: "Güvenli metin", content: <SafeCompare a={a} safe={safe} /> }] : []),
+      ...(variants.length || bd?.dm
         ? [
             {
-              title: "Güvenli metin ve varyantlar",
+              title: "Varyantlar",
               content: (
-                <div className="flex flex-col gap-8">
-                  {safe ? <SafeCompare a={a} safe={safe} /> : null}
+                <div className="grid gap-10">
                   {variantsNode}
+                  {bd?.dm ? <DmSection dm={bd.dm} print={false} /> : null}
                 </div>
               ),
             },
           ]
         : []),
-      ...(bd?.video ? [{ title: "Video", content: <VideoReviewSection review={bd.video} base={base} /> }] : []),
-      ...(bd?.landing ? [{ title: "Açılış sayfası", content: <LandingSection report={bd.landing} base={base} hasScreenshot={a.hasLandingScreenshot} /> }] : []),
-      ...(bd?.dm ? [{ title: "DM şablonu", content: <DmSection dm={bd.dm} print={false} /> }] : []),
-      ...(a.appeal || appealSlot ? [{ title: "İtiraz", hash: "itiraz", content: a.appeal ? appealNode : appealSlot }] : []),
+      ...(a.appeal || appealSlot ? [{ title: "İtiraz", content: a.appeal ? appealNode : appealSlot }] : []),
+      ...(shareSlot ? [{ title: "Paylaş", content: shareSlot }] : []),
     ];
     return (
-      <div className="flex flex-col gap-8">
-        <p className="text-lg font-semibold leading-snug text-ink" data-testid="result-sentence">{resultSentence(a)}</p>
-        {scoresNode}
-        <FixFirst a={a} safe={safe} />
-        <Tabs label="Rapor bölümleri" tabs={tabs} />
-        {footerNode}
-      </div>
+      <InspectionLinks className="grid items-start gap-x-8 gap-y-12 xl:grid-rows-[auto_1fr] xl:grid-cols-[minmax(0,1fr)_23.75rem]">
+        <section aria-labelledby="reklam" className="min-w-0">
+          <h2 id="reklam" className="sr-only">İncelenen reklam</h2>
+          <CreativeMedia a={a} base={base} />
+          <ImageMarks items={imageMarks} />
+          <div className="mx-auto mt-8 max-w-[68ch]">{adTextNode}</div>
+        </section>
+
+        {/* Wide screens: the panel scrolls on its own next to the canvas, with the notice always in view. */}
+        <aside aria-label="İnceleme" className="@container min-w-0 rounded-2xl border border-line bg-card xl:sticky xl:col-start-2 xl:row-span-2 xl:row-start-1 xl:top-[4.5rem] xl:flex xl:max-h-[calc(100dvh-5.5rem)] xl:flex-col">
+          <div className="p-5 xl:min-h-0 xl:flex-1 xl:overflow-y-auto">
+            <section aria-labelledby="skorlar">
+              <h2 id="skorlar" className="sr-only">Skorlar</h2>
+              <p className="text-small text-muted">{PLATFORM_SHORT[a.platform]} ret riski</p>
+              <p className="mt-1 flex items-center gap-3">
+                <span className="font-mono text-5xl leading-none tracking-tight">{a.metaRiskScore}</span>
+                <LevelPill level={a.metaRiskLevel} />
+              </p>
+              <ScaleBar value={a.metaRiskScore ?? 0} label={`${PLATFORM_SHORT[a.platform]} ret riski skoru`} />
+              <p className="mt-4 text-base font-medium leading-snug text-ink" data-testid="result-sentence">{resultSentence(a)}</p>
+              <dl className="mt-4 grid grid-cols-2 gap-4 text-small">
+                <div>
+                  <dt className="text-muted">Türk mevzuatı riski</dt>
+                  <dd className="mt-1"><LevelPill level={a.legalRiskLevel} /></dd>
+                  <dd className="mt-1 text-meta text-muted">{a.legalFindingCount} doğrulanmış bulgu</dd>
+                </div>
+                <div>
+                  <dt className="text-muted">Kreatif skoru</dt>
+                  <dd className="mt-1 font-mono text-xl leading-none">{a.creativeScore}<span className="text-small text-muted"> / 100</span></dd>
+                </div>
+              </dl>
+            </section>
+            <div className="mt-5"><FixFirst a={a} safe={safe} /></div>
+            <div className="mt-6">
+              <Tabs label="Rapor bölümleri" tabs={tabs} listClassName="sticky top-14 z-10 -mx-5 bg-card px-3 xl:-top-5" />
+            </div>
+          </div>
+          <footer className="grid gap-1 border-t border-line px-5 py-3 text-meta text-muted">
+            <p><strong className="font-semibold text-ink">Risk değerlendirmesidir, hukuki görüş değildir.</strong> Reklamın onaylanacağını garanti etmez.</p>
+            <p>
+              <span className="font-mono">{a.id.slice(0, 8)}</span> · {a.engineVersion}
+              {a.expiresAt ? <> · {formatDateTr(a.expiresAt)} tarihinde silinir</> : null}
+            </p>
+          </footer>
+        </aside>
+
+        <div className="@container grid min-w-0 gap-12 xl:col-start-1">
+          {qualityNode}
+          {bd?.video ? <VideoReviewSection review={bd.video} base={base} /> : null}
+          {bd?.landing ? <LandingSection report={bd.landing} base={base} hasScreenshot={a.hasLandingScreenshot} /> : null}
+          {breakdownNode}
+        </div>
+      </InspectionLinks>
     );
   }
 
   return (
-    <div className="flex flex-col gap-10">
+    <div className="@container flex flex-col gap-10">
       <p className="text-lg font-semibold leading-snug text-ink">{resultSentence(a)}</p>
       {scoresNode}
       {creativeNode}
       {findingsNode}
+      {qualityNode}
       {bd?.video ? <VideoReviewSection review={bd.video} base={base} /> : null}
       {bd?.landing ? <LandingSection report={bd.landing} base={base} hasScreenshot={a.hasLandingScreenshot} /> : null}
 

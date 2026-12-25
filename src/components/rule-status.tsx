@@ -8,8 +8,8 @@ export const RULE_STATUS_LABEL: Record<RuleStatus, string> = {
 };
 
 const STYLE: Record<RuleStatus, string> = {
-  active: "bg-green-tint text-green",
-  requires_review: "bg-amber-tint text-amber",
+  active: "bg-risk-low-tint text-risk-low",
+  requires_review: "bg-risk-mid-tint text-risk-mid",
   draft: "bg-paper-2 text-muted",
   retired: "bg-paper-2 text-muted",
 };

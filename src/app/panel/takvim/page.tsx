@@ -15,8 +15,8 @@ const SECTORS = Object.keys(SECTOR_LABEL) as Sector[];
 const RULES = new Map(RULE_CATALOG.map((r) => [r.id, r]));
 
 const PHASE: Record<Phase, { label: string; cls: string }> = {
-  yayinda: { label: "Reklam dönemi başladı", cls: "bg-coral-tint text-coral-deep" },
-  "incelemeye-gonder": { label: "İncelemeye gönderme zamanı", cls: "bg-amber-tint text-amber" },
+  yayinda: { label: "Reklam dönemi başladı", cls: "bg-risk-high-tint text-risk-high" },
+  "incelemeye-gonder": { label: "İncelemeye gönderme zamanı", cls: "bg-risk-mid-tint text-risk-mid" },
   hazirlik: { label: "Hazırlık zamanı", cls: "bg-info-tint text-info" },
   yaklasiyor: { label: "Yaklaşıyor", cls: "bg-paper-2 text-ink-soft" },
 };
@@ -52,7 +52,7 @@ function EventCard({ e, today, open, sector }: { e: SeasonEvent; today: Date; op
     <article id={e.key} aria-labelledby={`${e.key}-h`} className="scroll-mt-24 rounded-2xl border border-line bg-card p-5 sm:p-6">
       <div className="grid gap-5 sm:grid-cols-[5.5rem_1fr]">
         <div className="flex items-baseline gap-2 sm:block sm:text-center" aria-hidden>
-          <p className="font-display text-4xl font-semibold leading-none tabular sm:text-5xl">{fmt(e.start, { day: "numeric" })}</p>
+          <p className="font-display text-title leading-none tabular sm:text-5xl">{fmt(e.start, { day: "numeric" })}</p>
           <p className="mt-1 text-meta font-semibold uppercase tracking-wide text-muted">{fmt(e.start, { month: "short" })}</p>
         </div>
         <div className="min-w-0">
@@ -64,7 +64,7 @@ function EventCard({ e, today, open, sector }: { e: SeasonEvent; today: Date; op
             <time dateTime={e.start}>{rangeLabel(e)}</time> · <span className="tabular">{countdown(days)}</span>
           </p>
           {!e.verified ? (
-            <p className="mt-2 flex items-start gap-1.5 text-meta font-medium text-amber">
+            <p className="mt-2 flex items-start gap-1.5 text-meta font-medium text-risk-mid">
               <IconInfo className="mt-0.5 size-3.5 shrink-0" /> {e.dateRule}
             </p>
           ) : (
@@ -95,7 +95,7 @@ function EventCard({ e, today, open, sector }: { e: SeasonEvent; today: Date; op
               <div>
                 <h4 className="text-meta font-bold uppercase tracking-wide text-muted">Kreatif önerileri</h4>
                 <ul className="mt-2 grid gap-1.5 text-body leading-relaxed">
-                  {e.tips.map((t) => <li key={t} className="flex gap-2"><span aria-hidden className="text-coral">•</span>{t}</li>)}
+                  {e.tips.map((t) => <li key={t} className="flex gap-2"><span aria-hidden className="text-risk-high">•</span>{t}</li>)}
                 </ul>
               </div>
               <div>
@@ -125,11 +125,11 @@ function EventCard({ e, today, open, sector }: { e: SeasonEvent; today: Date; op
           </details>
           <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2">
             {templates.map((t) => (
-              <Link key={t.id} href={`/panel/yeni?sablon=${t.id}`} className="inline-flex min-h-11 items-center gap-1.5 text-body font-semibold text-coral-deep">
+              <Link key={t.id} href={`/panel/yeni?sablon=${t.id}`} className="inline-flex min-h-11 items-center gap-1.5 text-body font-semibold text-accent">
                 <IconPlus className="size-4" /> Şablonla başla: {t.title}
               </Link>
             ))}
-            <Link href="/panel/yeni" className={`inline-flex min-h-11 items-center gap-1.5 text-body font-semibold ${templates.length ? "text-ink-soft" : "text-coral-deep"}`}>
+            <Link href="/panel/yeni" className={`inline-flex min-h-11 items-center gap-1.5 text-body font-semibold ${templates.length ? "text-ink-soft" : "text-accent"}`}>
               {templates.length ? null : <IconPlus className="size-4" />} {templates.length ? "Kendi metninle kontrol et" : "Bu dönemin reklamını kontrol et"}
             </Link>
           </div>
@@ -161,7 +161,7 @@ export default async function CalendarPage({ searchParams }: { searchParams: Pro
     <div>
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div className="max-w-2xl">
-          <h1 className="font-display text-4xl font-semibold leading-tight">Sezon takvimi</h1>
+          <h1 className="font-display text-title">Sezon takvimi</h1>
           <p className="mt-2 text-ink-soft">
             Önümüzdeki 12 ayın özel gün ve kampanya dönemleri. Her dönem için ne zaman hazırlanman, reklamı ne zaman incelemeye göndermen gerektiği ve dönemin sık rastlanan uyum riskleri.
           </p>
@@ -217,7 +217,7 @@ export default async function CalendarPage({ searchParams }: { searchParams: Pro
                     <ul className="mt-2 flex min-h-5 flex-wrap justify-center gap-1">
                       {list.map((e) => (
                         <li key={e.key}>
-                          <a href={`#${e.key}`} data-target-exempt="equivalent" title={`${e.name} · ${fmt(e.start, { day: "numeric", month: "long" })}`} className={`block size-3 rounded-full ${phaseOf(e, today) === "yayinda" ? "bg-coral" : "bg-blue"}`}>
+                          <a href={`#${e.key}`} data-target-exempt="equivalent" title={`${e.name} · ${fmt(e.start, { day: "numeric", month: "long" })}`} className={`block size-3 rounded-full ${phaseOf(e, today) === "yayinda" ? "bg-risk-high" : "bg-accent"}`}>
                             <span className="sr-only">
                               {e.name}, {fmt(e.start, { day: "numeric", month: "long" })}
                               {phaseOf(e, today) === "yayinda" ? ", şu an reklam döneminde" : ""}
@@ -236,7 +236,7 @@ export default async function CalendarPage({ searchParams }: { searchParams: Pro
       ) : null}
 
       {unverified ? (
-        <p className="mt-6 flex max-w-3xl items-start gap-2 rounded-xl bg-amber-tint px-4 py-3 text-small text-amber">
+        <p className="mt-6 flex max-w-3xl items-start gap-2 rounded-xl bg-risk-mid-tint px-4 py-3 text-small text-risk-mid">
           <IconInfo className="mt-0.5 size-4 shrink-0" />
           <span>Bazı tarihler resmî takvimle doğrulanmadı: dini bayramlar ay takvimine göre değişir ve ikincil kaynaklardan alındı (Diyanet takvimiyle kontrol et); okulların açılış günü MEB çalışma takvimine göre değişir. Planlamadan önce kontrol et.</span>
         </p>
@@ -248,7 +248,7 @@ export default async function CalendarPage({ searchParams }: { searchParams: Pro
         ) : (
           [...months.entries()].map(([month, list]) => (
             <section key={month} id={`ay-${month}`} aria-labelledby={`ay-${month}-h`} className="scroll-mt-24">
-              <h2 id={`ay-${month}-h`} className="font-display text-2xl font-semibold capitalize">{fmt(`${month}-01`, { month: "long", year: "numeric" })}</h2>
+              <h2 id={`ay-${month}-h`} className="font-display text-xl capitalize">{fmt(`${month}-01`, { month: "long", year: "numeric" })}</h2>
               <div className="mt-4 grid gap-4">
                 {list.map((e) => <EventCard key={e.key} e={e} today={today} open={e === events[0]} sector={sector ?? profile?.defaultSector ?? null} />)}
               </div>

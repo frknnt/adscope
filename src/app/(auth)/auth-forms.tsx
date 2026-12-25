@@ -10,14 +10,14 @@ const initial: AuthFormState = { error: null };
 function FormMessage({ state }: { state: AuthFormState }) {
   if (state.error) {
     return (
-      <p role="alert" className="rounded-xl bg-coral-tint px-4 py-3 text-body font-medium text-coral-deep">
+      <p role="alert" className="rounded-xl bg-risk-high-tint px-4 py-3 text-body font-medium text-risk-high">
         {state.error}
       </p>
     );
   }
   if (state.info) {
     return (
-      <p role="status" className="rounded-xl bg-green-tint px-4 py-3 text-body font-medium text-green">
+      <p role="status" className="rounded-xl bg-risk-low-tint px-4 py-3 text-body font-medium text-risk-low">
         {state.info}
       </p>
     );
@@ -42,7 +42,7 @@ export function SignInForm({ next }: { next?: string }) {
       </Button>
       <Link href="/sifremi-unuttum" className="-my-2 inline-flex min-h-11 items-center self-start text-body font-semibold text-accent">Şifremi unuttum</Link>
       <p className="text-body text-ink-soft">
-        Hesabın yok mu? <Link href="/kayit" className="font-semibold text-coral-deep">Ücretsiz kaydol</Link>
+        Hesabın yok mu? <Link href="/kayit" className="font-semibold text-accent">Ücretsiz kaydol</Link>
       </p>
     </form>
   );
@@ -54,7 +54,7 @@ export function SignUpForm({ invite = null }: { invite?: string | null }) {
     return (
       <div className="flex flex-col gap-4">
         <FormMessage state={state} />
-        <Link href="/giris" className="font-semibold text-coral-deep">Giriş sayfasına git</Link>
+        <Link href="/giris" className="font-semibold text-accent">Giriş sayfasına git</Link>
       </div>
     );
   }
@@ -92,7 +92,7 @@ export function SignUpForm({ invite = null }: { invite?: string | null }) {
         {pending ? "Hesap oluşturuluyor…" : "Hesap oluştur, 3 krediyi al"}
       </Button>
       <p className="text-body text-ink-soft">
-        Zaten hesabın var mı? <Link href="/giris" className="font-semibold text-coral-deep">Giriş yap</Link>
+        Zaten hesabın var mı? <Link href="/giris" className="font-semibold text-accent">Giriş yap</Link>
       </p>
     </form>
   );

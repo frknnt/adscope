@@ -23,7 +23,7 @@ export function PinButton(props: { adArchiveId: string; pageName: string; title:
       >
         {done ? "Panoda" : pending ? "Kaydediliyor…" : "Panoya kaydet"}
       </button>
-      {state.status === "error" ? <span role="alert" className="text-meta text-coral-deep">{state.message}</span> : null}
+      {state.status === "error" ? <span role="alert" className="text-meta text-risk-high">{state.message}</span> : null}
     </form>
   );
 }

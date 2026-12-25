@@ -11,7 +11,7 @@ export default async function AdminPurchases() {
   return (
     <div className="grid gap-6">
       <div>
-        <h1 className="font-display text-3xl font-semibold">Satın almalar ve webhook olayları</h1>
+        <h1 className="font-display text-title">Satın almalar ve webhook olayları</h1>
         <p className="mt-1 text-small text-ink-soft">İmzası doğrulanmış ödeme olayları. Aynı olay kimliği ikinci kez gelirse kredi eklenmez.</p>
       </div>
       <div className="overflow-x-auto rounded-2xl border border-line bg-card" tabIndex={0} role="region" aria-label="Satın alma olayları">

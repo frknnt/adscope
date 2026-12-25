@@ -40,13 +40,13 @@ export async function CreativeStudio({ sp, brands, defaultSector, balance }: { s
     <>
       {warnings.length ? (
         <ul className="grid gap-1.5" aria-label={`${label}: uyarılar`}>
-          {warnings.map((w, i) => <li key={`${w.kind}-${i}`} className="rounded-lg bg-amber-tint px-3 py-2 text-meta text-ink">{w.message}</li>)}
+          {warnings.map((w, i) => <li key={`${w.kind}-${i}`} className="rounded-lg bg-risk-mid-tint px-3 py-2 text-meta text-ink">{w.message}</li>)}
         </ul>
       ) : (
-        <p className="text-meta text-green">Taşma, güvenli alan ve kontrast sorunu yok.</p>
+        <p className="text-meta text-risk-low">Taşma, güvenli alan ve kontrast sorunu yok.</p>
       )}
       <div className="mt-auto grid gap-2">
-        <Link href={`/panel/uret/duzenle?${query}`} className="inline-flex min-h-10 w-fit items-center rounded-xl bg-ink px-3.5 text-small font-semibold text-paper no-underline hover:bg-navy-700">
+        <Link href={`/panel/uret/duzenle?${query}`} className="inline-flex min-h-10 w-fit items-center rounded-xl bg-ink px-3.5 text-small font-semibold text-paper no-underline hover:bg-ink-2">
           Düzenle<span className="sr-only">: {label}</span>
         </Link>
         {extra}
@@ -133,7 +133,7 @@ export async function CreativeStudio({ sp, brands, defaultSector, balance }: { s
               </p>
             </div>
             {ctx.notes.map((n) => <p key={n} className="mt-3 rounded-xl bg-info-tint px-4 py-3 text-small text-info">{n}</p>)}
-            {balance < 1 ? <p className="mt-3 text-small text-coral-deep">İndirme için kredin yok. <Link href="/panel/krediler">Krediler</Link> sayfasından paket alabilirsin; önizleme ücretsiz.</p> : null}
+            {balance < 1 ? <p className="mt-3 text-small text-accent">İndirme için kredin yok. <Link href="/panel/krediler">Krediler</Link> sayfasından paket alabilirsin; önizleme ücretsiz.</p> : null}
             <ul className={`mt-6 grid gap-5 ${q.boyut === "yatay" ? "lg:grid-cols-2" : "sm:grid-cols-2 2xl:grid-cols-3"}`}>
               {LAYOUTS.map((l) => {
                 const warnings = warningsFor(ctx, l.id, q.boyut);
@@ -190,7 +190,7 @@ export async function CreativeStudio({ sp, brands, defaultSector, balance }: { s
                                 <form action={deleteTemplateAction}>
                                   <input type="hidden" name="id" value={t.id} />
                                   <input type="hidden" name="back" value={`/panel/uret?sekme=gorsel&${creativeQueryString(q, { sablon: null })}#marka-sablonlari`} />
-                                  <button type="submit" className="inline-flex min-h-10 items-center rounded-lg px-2 text-meta font-semibold text-coral-deep hover:bg-coral-tint">
+                                  <button type="submit" className="inline-flex min-h-10 items-center rounded-lg px-2 text-meta font-semibold text-risk-high hover:bg-risk-high-tint">
                                     Şablonu sil<span className="sr-only">: {t.name}</span>
                                   </button>
                                 </form>

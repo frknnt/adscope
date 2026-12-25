@@ -40,7 +40,7 @@ export function RestrictionGuide() {
   return (
     <section aria-labelledby="kisitlama" className="mt-8 rounded-2xl border border-line bg-card p-5 sm:p-7">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h2 id="kisitlama" className="font-display text-2xl font-semibold">Hesabın kısıtlandıysa: adım adım</h2>
+        <h2 id="kisitlama" className="font-display text-xl">Hesabın kısıtlandıysa: adım adım</h2>
         <p className="text-small font-semibold text-muted tabular" aria-live="polite">{count} / {STEPS.length} tamamlandı</p>
       </div>
       <p className="mt-1 text-body text-ink-soft">Sırayla ilerle. İşaretlerin yalnızca bu tarayıcıda saklanır. Meta&apos;nın ekranları değişebilir; adımlar ne arayacağını anlatır.</p>

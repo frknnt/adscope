@@ -11,8 +11,8 @@ import { quickCheckAction, type QuickCheckState } from "./actions";
 
 const initial: QuickCheckState = { status: "idle" };
 const SEV = {
-  red: "border-coral/45 [&_.sev]:bg-coral-tint [&_.sev]:text-coral-deep",
-  yellow: "border-caution/60 [&_.sev]:bg-amber-tint [&_.sev]:text-amber",
+  red: "border-risk-high/45 [&_.sev]:bg-risk-high-tint [&_.sev]:text-risk-high",
+  yellow: "border-risk-mid/60 [&_.sev]:bg-risk-mid-tint [&_.sev]:text-risk-mid",
   info: "border-info/30 [&_.sev]:bg-info-tint [&_.sev]:text-info",
 } as const;
 
@@ -56,23 +56,23 @@ export function QuickCheck({ defaultSector = "genel" }: { defaultSector?: string
       <div aria-live="polite" className="min-w-0">
         {state.status === "idle" ? (
           <div className="rounded-2xl border border-dashed border-line-strong px-6 py-10 text-ink-soft">
-            <p className="font-display text-2xl font-semibold text-ink">Sonuç burada görünecek.</p>
+            <p className="font-display text-2xl text-ink">Sonuç burada görünecek.</p>
             <p className="mt-2 max-w-md">Metni yapıştır, platformu ve sektörü seç. Riskli ifadeleri kaynak kural kartıyla birlikte gösteririz.</p>
           </div>
         ) : null}
         {state.status === "error" ? (
-          <p role="alert" className="rounded-xl bg-coral-tint px-4 py-3 font-medium text-coral-deep">{state.message}</p>
+          <p role="alert" className="rounded-xl bg-risk-high-tint px-4 py-3 font-medium text-risk-high">{state.message}</p>
         ) : null}
         {state.status === "done" ? (
           <div className="grid gap-5">
             <div className="grid gap-3 sm:grid-cols-2">
               <div className="rounded-2xl border border-line bg-card p-5">
                 <p className="text-meta font-semibold text-muted">{PLATFORM_SHORT[state.platform]} ret riski (metin)</p>
-                <p className="mt-1 flex items-baseline gap-3"><span className="font-display text-5xl font-semibold tabular">{state.platformScore}</span><LevelPill level={state.platformLevel} /></p>
+                <p className="mt-1 flex items-baseline gap-3"><span className="font-display text-5xl tabular">{state.platformScore}</span><LevelPill level={state.platformLevel} /></p>
               </div>
               <div className="rounded-2xl border border-line bg-card p-5">
                 <p className="text-meta font-semibold text-muted">Türk mevzuatı riski</p>
-                <p className="mt-1 flex items-baseline gap-3"><span className="font-display text-5xl font-semibold tabular">{state.legalCount}</span><LevelPill level={state.legalLevel} /></p>
+                <p className="mt-1 flex items-baseline gap-3"><span className="font-display text-5xl tabular">{state.legalCount}</span><LevelPill level={state.legalLevel} /></p>
                 <p className="mt-1 text-meta text-muted">doğrulanmış kural kartıyla eşleşen bulgu</p>
               </div>
             </div>
@@ -92,7 +92,7 @@ export function QuickCheck({ defaultSector = "genel" }: { defaultSector?: string
                       <p className="mt-2 flex flex-wrap gap-x-3 text-meta text-muted">
                         <Link href={`/kurallar#${f.source.ruleId}`} className="font-semibold text-ink">{f.source.ruleId}</Link>
                         <span>{f.verified ? "Resmî kaynakta doğrulandı" : "Doğrulanmadı, bilgi amaçlı"}</span>
-                        <a href={f.source.url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 font-semibold text-coral-deep">{f.source.org} <IconExternal className="size-3" /><span className="sr-only">(yeni sekmede açılır)</span></a>
+                        <a href={f.source.url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 font-semibold text-accent">{f.source.org} <IconExternal className="size-3" /><span className="sr-only">(yeni sekmede açılır)</span></a>
                       </p>
                     ) : null}
                   </li>
@@ -100,12 +100,12 @@ export function QuickCheck({ defaultSector = "genel" }: { defaultSector?: string
               </ul>
             )}
             {state.hiddenCount ? <p className="text-small text-ink-soft">{state.hiddenCount} bulgu daha var; tam raporda görünür.</p> : null}
-            <div className="rounded-2xl border border-green/30 bg-green-tint/50 p-5">
-              <p className="text-meta font-bold text-green">Güvenli metin önerisi</p>
+            <div className="rounded-2xl border border-risk-low/30 bg-risk-low-tint/50 p-5">
+              <p className="text-meta font-bold text-risk-low">Güvenli metin önerisi</p>
               <p className="mt-1.5 leading-relaxed">{state.safeText}</p>
             </div>
             <div className="rounded-2xl bg-ink p-6 text-paper">
-              <p className="font-display text-2xl font-semibold">Görseliyle birlikte tam rapor</p>
+              <p className="font-display text-2xl">Görseliyle birlikte tam rapor</p>
               <p className="mt-2 text-paper/80">Görsel ve video kontrolü, kreatif skoru, beş Türkçe varyant, WhatsApp şablonları ve markalı PDF. Kayıt olana 3 ücretsiz analiz.</p>
               <Link href="/kayit" className={buttonClass("accent", "mt-4")}>Ücretsiz hesap aç</Link>
             </div>

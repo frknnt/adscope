@@ -38,7 +38,7 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
     <div>
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="font-display text-4xl font-semibold leading-tight">Raporlar</h1>
+          <h1 className="font-display text-title">Raporlar</h1>
           <p className="mt-2 max-w-2xl text-ink-soft">
             Analizler ve görseller {profile?.retentionDays ?? 90} gün sonra otomatik silinir. Bir raporu silmek görselini de kalıcı olarak siler; düşülen kredi geri yüklenmez.
           </p>
@@ -53,20 +53,20 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
           />
         ) : null}
       </div>
-      {sp.silindi ? <p role="status" className="mt-5 rounded-xl bg-green-tint px-4 py-3 text-body font-medium text-green">Analiz ve görseli silindi.</p> : null}
+      {sp.silindi ? <p role="status" className="mt-5 rounded-xl bg-risk-low-tint px-4 py-3 text-body font-medium text-risk-low">Analiz ve görseli silindi.</p> : null}
 
       {all.length ? (
         <>
-          <form method="get" action="/panel/gecmis" role="search" aria-label="Raporlarda ara ve süz" className="mt-6 grid gap-3 rounded-2xl border border-line bg-card p-4 shadow-card md:grid-cols-2 xl:grid-cols-[minmax(0,1.6fr)_repeat(4,minmax(0,1fr))_auto]">
+          <form method="get" action="/panel/gecmis" role="search" aria-label="Raporlarda ara ve süz" className="mt-6 grid grid-cols-2 gap-2 lg:flex lg:flex-wrap lg:items-center">
             {f.view === "liste" ? <input type="hidden" name="gorunum" value="liste" /> : null}
-            <label className="relative block md:col-span-2 xl:col-span-1">
+            <label className="relative col-span-2 block lg:min-w-64 lg:flex-1">
               <span className="sr-only">Metinde ara</span>
               <IconSearch className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-muted" aria-hidden />
-              <input type="search" name="q" defaultValue={f.q} placeholder="Başlık veya metinde ara" className={`${inputClass} pl-10`} maxLength={80} />
+              <input type="search" name="q" defaultValue={f.q} placeholder="Başlık veya metinde ara" className={`${inputClass} !rounded-full pl-10`} maxLength={80} />
             </label>
             <label className="block">
               <span className="sr-only">Marka</span>
-              <select name="marka" defaultValue={f.brand ?? ""} className={selectClass}>
+              <select name="marka" defaultValue={f.brand ?? ""} className={`${selectClass} !rounded-full text-small lg:w-auto`}>
                 <option value="">Marka: tümü</option>
                 <option value="yok">Markasız</option>
                 {brands.map((b) => (
@@ -76,7 +76,7 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
             </label>
             <label className="block">
               <span className="sr-only">Platform</span>
-              <select name="platform" defaultValue={f.platform ?? ""} className={selectClass}>
+              <select name="platform" defaultValue={f.platform ?? ""} className={`${selectClass} !rounded-full text-small lg:w-auto`}>
                 <option value="">Platform: tümü</option>
                 {PLATFORM_IDS.map((p) => (
                   <option key={p} value={p}>{PLATFORM_SHORT[p]}</option>
@@ -85,7 +85,7 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
             </label>
             <label className="block">
               <span className="sr-only">Risk düzeyi</span>
-              <select name="risk" defaultValue={f.risk ?? ""} className={selectClass}>
+              <select name="risk" defaultValue={f.risk ?? ""} className={`${selectClass} !rounded-full text-small lg:w-auto`}>
                 <option value="">Risk: tümü</option>
                 <option value="high">Yüksek risk</option>
                 <option value="medium">Orta risk</option>
@@ -94,17 +94,17 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
             </label>
             <label className="block">
               <span className="sr-only">Sıralama</span>
-              <select name="sirala" defaultValue={f.sort} className={selectClass}>
+              <select name="sirala" defaultValue={f.sort} className={`${selectClass} !rounded-full text-small lg:w-auto`}>
                 <option value="yeni">En yeni önce</option>
                 <option value="eski">En eski önce</option>
               </select>
             </label>
-            <div className="flex gap-2 md:col-span-2 xl:col-span-1">
-              <button type="submit" className="inline-flex h-12 flex-1 items-center justify-center rounded-xl bg-ink px-5 font-semibold text-paper hover:bg-navy-700">
+            <div className="col-span-2 flex gap-2">
+              <button type="submit" className="inline-flex h-11 flex-1 items-center justify-center rounded-full bg-ink px-5 text-small font-semibold text-paper hover:bg-ink-2">
                 Süz
               </button>
               {filtered ? (
-                <Link href={hrefWith({ ...f, q: "", brand: null, platform: null, risk: null }, {})} className="inline-flex h-12 items-center rounded-xl px-3 font-semibold text-ink-soft">
+                <Link href={hrefWith({ ...f, q: "", brand: null, platform: null, risk: null }, {})} className="inline-flex h-11 items-center rounded-full px-3 text-small font-semibold text-ink-soft">
                   Temizle
                 </Link>
               ) : null}

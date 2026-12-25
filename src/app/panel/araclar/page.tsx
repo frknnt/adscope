@@ -41,7 +41,7 @@ export default async function ToolsPage({ searchParams }: { searchParams: Promis
 
   return (
     <div>
-      <h1 className="font-display text-4xl font-semibold leading-tight">Görsel araçları</h1>
+      <h1 className="font-display text-title">Görsel araçları</h1>
       <p className="mt-2 max-w-2xl text-ink-soft">
         Yapay zekâyla sıfırdan görsel ve kısa video üret, fotoğrafını işle, indir. Boyutlandırma, kırpma ve filigran cihazında çalışır ve ücretsizdir; diğer araçlar kredi kullanır.
       </p>

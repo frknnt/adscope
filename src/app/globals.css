@@ -1,42 +1,83 @@
 @import "tailwindcss";
 
-/* AdScope design tokens: navy ink on warm paper, coral as the risk/attention signal. */
+/*
+ * Two surfaces, one set of token names (docs/TASARIM_YONU_2.md). The public site is white; the signed-in
+ * panel is black. Any element with data-surface="panel" repaints everything inside it, and the element
+ * that also has data-root repaints the page itself (body, scrollbars, demo strip). Print is always light.
+ */
 :root {
-  /* Navy on white, light theme only. Blue is the action/link colour; coral is the logo tick and the high-risk signal. */
   color-scheme: light;
-  --ink: #0b1b3f;
-  --ink-2: #13285a;
-  --ink-soft: #475069;
-  --navy-950: #071430;
-  --navy-700: #1d3a7a;
   --paper: #ffffff;
-  --paper-2: #f5f7fb;
-  --tint: #eef2fa;
+  --paper-2: #f6f6f7;
   --card: #ffffff;
   --field: #ffffff;
-  --line: #e6e9f0;
-  --line-strong: #cfd5e2;
-  --muted: #626b80;
-  --placeholder: #7a8297;
-  --blue: #2456e6;
-  --blue-deep: #1d47c4;
-  --blue-tint: #eaf0ff;
-  --coral: #e2553a;
-  --coral-deep: #c2321f;
-  --coral-tint: #fdecea;
-  --accent: #2456e6;
-  --accent-hover: #1d47c4;
+  --line: #e7e7ea;
+  --line-strong: #d4d4d8;
+  --ink: #0a0a0b;
+  --ink-2: #2b2b30;
+  --ink-soft: #52525b;
+  --muted: #6c6c75;
+  --placeholder: #6c6c75;
+  --accent: #2f3cff;
+  --accent-hover: #2432e0;
+  --accent-tint: #eceeff;
   --on-accent: #ffffff;
-  --caution: #e9b43c;
-  --amber: #9a5c00;
-  --amber-tint: #fff4dc;
-  --info: #2456e6;
-  --info-tint: #eaf0ff;
-  --green: #13703a;
-  --green-tint: #e7f6ec;
-  --focus: #2456e6;
-  --shadow-color: 11 27 63;
-  --gradient-brand: linear-gradient(120deg, #0b1b3f 0%, #1d3a7a 50%, #2456e6 100%);
+  --risk-high: #c8321f;
+  --risk-high-tint: #fdecea;
+  --risk-mid: #9a5c00;
+  --risk-mid-tint: #fff4dc;
+  --risk-low: #13703a;
+  --risk-low-tint: #e7f6ec;
+  --info: #45566f;
+  --info-tint: #edf0f5;
+  --focus: #2f3cff;
+  --selection: rgb(47 60 255 / 0.2);
+  --scrim: rgb(10 10 11 / 0.45);
+  --elev: 0 1px 2px rgb(0 0 0 / 0.06), 0 16px 40px -20px rgb(0 0 0 / 0.25);
+  --mark-high: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 12' preserveAspectRatio='none'%3E%3Cpath fill='%23c8321f' d='M2.4 7.6C46 4.2 122 2.6 197.6 4.4c1.6 1 1.8 3 .2 4C130 6.6 62 7.6 4 11 1.4 11 .8 8.6 2.4 7.6Z'/%3E%3C/svg%3E");
+  --mark-mid: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 12' preserveAspectRatio='none'%3E%3Cpath fill='%23c77f12' d='M2.4 7.6C46 4.2 122 2.6 197.6 4.4c1.6 1 1.8 3 .2 4C130 6.6 62 7.6 4 11 1.4 11 .8 8.6 2.4 7.6Z'/%3E%3C/svg%3E");
+  --mark-info: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 12' preserveAspectRatio='none'%3E%3Cpath fill='%238494ad' d='M2.4 7.6C46 4.2 122 2.6 197.6 4.4c1.6 1 1.8 3 .2 4C130 6.6 62 7.6 4 11 1.4 11 .8 8.6 2.4 7.6Z'/%3E%3C/svg%3E");
+}
+
+@media screen {
+  [data-surface="panel"],
+  :root:has([data-surface="panel"][data-root]) {
+    color-scheme: dark;
+    --paper: #0b0b0d;
+    --paper-2: #111114;
+    --card: #18181c;
+    --field: #1f1f24;
+    --line: #26262c;
+    --line-strong: #3a3a43;
+    --ink: #ededef;
+    --ink-2: #ffffff;
+    --ink-soft: #a9a9b2;
+    --muted: #93939e;
+    --placeholder: #93939e;
+    --accent: #8b98ff;
+    --accent-hover: #a5afff;
+    --accent-tint: rgb(139 152 255 / 0.14);
+    --on-accent: #0b0b0d;
+    --risk-high: #ff7a6e;
+    --risk-high-tint: rgb(255 107 94 / 0.12);
+    --risk-mid: #ffb547;
+    --risk-mid-tint: rgb(255 181 71 / 0.12);
+    --risk-low: #3dd68c;
+    --risk-low-tint: rgb(61 214 140 / 0.12);
+    --info: #a9b8d0;
+    --info-tint: rgb(169 184 208 / 0.12);
+    --focus: #8b98ff;
+    --selection: rgb(139 152 255 / 0.35);
+    --scrim: rgb(0 0 0 / 0.65);
+    --elev: 0 0 0 1px var(--line-strong);
+    --mark-high: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 12' preserveAspectRatio='none'%3E%3Cpath fill='%23ff6b5e' d='M2.4 7.6C46 4.2 122 2.6 197.6 4.4c1.6 1 1.8 3 .2 4C130 6.6 62 7.6 4 11 1.4 11 .8 8.6 2.4 7.6Z'/%3E%3C/svg%3E");
+    --mark-mid: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 12' preserveAspectRatio='none'%3E%3Cpath fill='%23ffb547' d='M2.4 7.6C46 4.2 122 2.6 197.6 4.4c1.6 1 1.8 3 .2 4C130 6.6 62 7.6 4 11 1.4 11 .8 8.6 2.4 7.6Z'/%3E%3C/svg%3E");
+    --mark-info: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 12' preserveAspectRatio='none'%3E%3Cpath fill='%238b9cb8' d='M2.4 7.6C46 4.2 122 2.6 197.6 4.4c1.6 1 1.8 3 .2 4C130 6.6 62 7.6 4 11 1.4 11 .8 8.6 2.4 7.6Z'/%3E%3C/svg%3E");
+  }
+  [data-surface="panel"] {
+    background-color: var(--paper);
+    color: var(--ink);
+  }
 }
 
 @theme inline {
@@ -46,46 +87,47 @@
   --color-paper: var(--paper);
   --color-paper-2: var(--paper-2);
   --color-card: var(--card);
+  --color-field: var(--field);
   --color-line: var(--line);
   --color-line-strong: var(--line-strong);
   --color-muted: var(--muted);
-  --color-coral: var(--coral);
-  --color-coral-deep: var(--coral-deep);
-  --color-coral-tint: var(--coral-tint);
-  --color-amber: var(--amber);
-  --color-amber-tint: var(--amber-tint);
-  --color-info: var(--info);
-  --color-info-tint: var(--info-tint);
-  --color-green: var(--green);
-  --color-green-tint: var(--green-tint);
-  --color-field: var(--field);
   --color-placeholder: var(--placeholder);
   --color-accent: var(--accent);
   --color-accent-hover: var(--accent-hover);
+  --color-accent-tint: var(--accent-tint);
   --color-on-accent: var(--on-accent);
-  --color-caution: var(--caution);
-  --color-navy-950: var(--navy-950);
-  --color-navy-700: var(--navy-700);
-  --color-tint: var(--tint);
-  --color-blue: var(--blue);
-  --color-blue-deep: var(--blue-deep);
-  --color-blue-tint: var(--blue-tint);
-  --radius-2xl: 1.25rem;
-  --radius-3xl: 1.75rem;
+  --color-risk-high: var(--risk-high);
+  --color-risk-high-tint: var(--risk-high-tint);
+  --color-risk-mid: var(--risk-mid);
+  --color-risk-mid-tint: var(--risk-mid-tint);
+  --color-risk-low: var(--risk-low);
+  --color-risk-low-tint: var(--risk-low-tint);
+  --color-info: var(--info);
+  --color-info-tint: var(--info-tint);
+
+  /* Button and field 10px, card 16px, large screen or creative frame 20px. */
+  --radius-xl: 0.625rem;
+  --radius-2xl: 1rem;
+  --radius-3xl: 1.25rem;
 
   /* Type scale for UI text (display sizes stay per-page). No line-height on purpose: inherits. */
   --text-fine: 0.75rem;
   --text-meta: 0.8125rem;
   --text-small: 0.875rem;
   --text-body: 0.9375rem;
+  /* Panel page title. */
+  --text-title: 1.75rem;
 
-  --shadow-card: 0 1px 2px rgb(var(--shadow-color) / 0.06), 0 12px 32px -16px rgb(var(--shadow-color) / 0.22);
-  --shadow-raised: 0 1px 2px rgb(var(--shadow-color) / 0.06), 0 18px 40px -20px rgb(var(--shadow-color) / 0.3);
-  --shadow-float: 0 30px 60px -30px rgb(var(--shadow-color) / 0.45);
+  /* Cards are flat; only things that float above the page get depth. */
+  --shadow-card: 0 0 #0000;
+  --shadow-raised: var(--elev);
+  --shadow-float: var(--elev);
 
   --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
-  --font-sans: "Manrope Variable", ui-sans-serif, system-ui, sans-serif;
-  --font-display: "Manrope Variable", ui-sans-serif, system-ui, sans-serif;
+  /* Geist has no lira sign (₺); the browser takes that one glyph from Schibsted Grotesk. */
+  --font-sans: "Geist Variable", "Schibsted Grotesk Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Schibsted Grotesk Variable", "Geist Variable", ui-sans-serif, sans-serif;
+  --font-mono: "Geist Mono Variable", "Schibsted Grotesk Variable", ui-monospace, monospace;
 }
 
 html {
@@ -108,22 +150,20 @@ body {
   background: var(--paper);
   color: var(--ink);
   font-family: var(--font-sans);
-  font-feature-settings: "ss01", "cv01";
   text-rendering: optimizeLegibility;
 }
 
 ::selection {
-  background: var(--accent);
-  color: var(--on-accent);
+  background: var(--selection);
 }
 
 * {
-  caret-color: var(--coral-deep);
+  caret-color: var(--accent);
 }
 
 :focus-visible {
   outline: 2px solid var(--focus);
-  outline-offset: 3px;
+  outline-offset: 2px;
   border-radius: 4px;
 }
 /* Programmatic focus targets (step headings) are not interactive. */
@@ -136,18 +176,11 @@ a {
   text-decoration-thickness: 1px;
 }
 
-/* Headlines: Manrope 800, tight. Unlayered on purpose so it wins over weight utilities. */
+/* Headlines: Schibsted Grotesk, tight. Unlayered on purpose so it wins over weight utilities. */
 .font-display {
   font-family: var(--font-display);
-  font-weight: 800;
-  letter-spacing: -0.03em;
-}
-
-.text-gradient {
-  background: var(--gradient-brand);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
+  font-weight: 750;
+  letter-spacing: -0.035em;
 }
 
 .tabular {
@@ -162,54 +195,50 @@ p {
   text-wrap: pretty;
 }
 
-/* Highlighter-pen mark: AdScope's signature for a flagged phrase. */
-.mark-risk {
-  background: linear-gradient(transparent 55%, color-mix(in oklab, var(--coral) 45%, transparent) 55%);
-  padding: 0 0.1em;
-  border-radius: 2px;
+/*
+ * Marker: AdScope's signature. A hand-drawn stroke under a flagged phrase, drawn again on every line the
+ * phrase wraps to. The colour comes from the risk token; the level is always written out as well.
+ */
+.marker {
+  background-color: transparent;
+  background-repeat: no-repeat;
+  background-position: 0 100%;
+  background-size: 100% 0.36em;
+  color: inherit;
+  padding-bottom: 0.14em;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
 }
-.mark-warn {
-  background: linear-gradient(transparent 55%, color-mix(in oklab, var(--caution) 55%, transparent) 55%);
-  padding: 0 0.1em;
-  border-radius: 2px;
+.marker-high {
+  background-image: var(--mark-high);
 }
-.mark-info {
-  background: linear-gradient(transparent 60%, color-mix(in oklab, var(--info) 22%, transparent) 60%);
-  padding: 0 0.1em;
+.marker-mid {
+  background-image: var(--mark-mid);
+}
+.marker-info {
+  background-image: var(--mark-info);
+}
+.marker[data-active="true"] {
+  background-color: var(--accent-tint);
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
   border-radius: 2px;
 }
 
-/* Live compliance hints (P10.2): underline drawn behind a transparent field; no padding so the text stays aligned. */
-.live-u-red,
-.live-u-yellow,
-.live-u-info {
-  text-decoration-line: underline;
-  text-decoration-thickness: 2px;
-  text-underline-offset: 3px;
-}
-.live-u-red {
-  text-decoration-color: var(--coral);
-  text-decoration-style: wavy;
-}
-.live-u-yellow {
-  text-decoration-color: var(--caution);
-  text-decoration-style: wavy;
-}
-.live-u-info {
-  text-decoration-color: var(--info);
-  text-decoration-style: dotted;
+/* A finding picked from its mark on the canvas. */
+.finding[data-active="true"] h4 {
+  color: var(--accent);
 }
 
-/* Paper grain for the report sheet */
+/* Report sheet and empty states: a quiet second layer. */
 .sheet {
-  background:
-    radial-gradient(circle at 1px 1px, color-mix(in oklab, var(--ink) 5%, transparent) 1px, transparent 0) 0 0 / 14px 14px,
-    var(--card);
+  background: var(--paper-2);
 }
 
 /* Scrollbars */
 * {
   scrollbar-color: var(--line-strong) transparent;
+  scrollbar-width: thin;
 }
 
 /* Select chevron drawn with two gradients so it follows the theme colours. */
@@ -229,44 +258,11 @@ p {
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  /* Two slow drifts, then still: an endless loop keeps repainting the hero and hurts Speed Index. */
-  .float-chip {
-    animation: float 3.5s ease-in-out 2;
-  }
-  .float-chip:nth-of-type(2n) {
-    animation-delay: -3.5s;
-  }
   .skeleton {
     animation: pulse 1.6s ease-in-out infinite;
   }
-  .reveal {
-    animation: reveal 0.7s cubic-bezier(0.16, 1, 0.3, 1) both;
-  }
   .draw-mark {
-    background-size: 0% 100%;
-    background-repeat: no-repeat;
-    animation: draw 0.9s cubic-bezier(0.16, 1, 0.3, 1) forwards;
-  }
-}
-
-@keyframes reveal {
-  from {
-    opacity: 0.001;
-    transform: translateY(8px);
-    filter: blur(3px);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-    filter: none;
-  }
-}
-
-
-
-@keyframes float {
-  50% {
-    transform: translateY(-6px);
+    animation: draw 0.24s cubic-bezier(0.16, 1, 0.3, 1) both;
   }
 }
 
@@ -277,8 +273,8 @@ p {
 }
 
 @keyframes draw {
-  to {
-    background-size: 100% 100%;
+  from {
+    background-size: 0% 0.36em;
   }
 }
 

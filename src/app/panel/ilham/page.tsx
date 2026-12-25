@@ -60,10 +60,10 @@ function SignalLine({ s }: { s: ReturnType<typeof signals> }) {
   return (
     <div className="grid gap-1 text-meta">
       <p className="flex flex-wrap items-center gap-1.5 font-semibold">
-        <IconAlert className="size-4 text-amber" aria-hidden />
+        <IconAlert className="size-4 text-risk-mid" aria-hidden />
         AdScope sinyali:
-        {s.red ? <span className="rounded-full bg-coral-tint px-2 py-0.5 text-coral-deep">{s.red} kırmızı</span> : null}
-        {s.yellow ? <span className="rounded-full bg-amber-tint px-2 py-0.5 text-amber">{s.yellow} sarı</span> : null}
+        {s.red ? <span className="rounded-full bg-risk-high-tint px-2 py-0.5 text-risk-high">{s.red} kırmızı</span> : null}
+        {s.yellow ? <span className="rounded-full bg-risk-mid-tint px-2 py-0.5 text-risk-mid">{s.yellow} sarı</span> : null}
       </p>
       {s.titles.length ? <p className="text-muted">{s.titles.join(" · ")}</p> : null}
     </div>
@@ -125,7 +125,7 @@ function AdCard({ ad, country, rules, saved }: { ad: LibraryAd; country: string;
 function SetupState() {
   return (
     <section aria-labelledby="kurulum" className="mt-8 rounded-2xl border border-line bg-card p-5 sm:p-7">
-      <h2 id="kurulum" className="flex items-center gap-2 font-display text-2xl font-semibold">
+      <h2 id="kurulum" className="flex items-center gap-2 font-display text-xl">
         <IconInfo className="size-6 text-info" aria-hidden /> Meta Reklam Kütüphanesi bağlantısı kurulmamış
       </h2>
       <p className="mt-2 max-w-2xl text-ink-soft">
@@ -183,7 +183,7 @@ export default async function InspirationPage({ searchParams }: { searchParams: 
 
   return (
     <div>
-      <h1 className="font-display text-4xl font-semibold leading-tight">İlham panosu</h1>
+      <h1 className="font-display text-title">İlham panosu</h1>
       <p className="mt-2 max-w-2xl text-ink-soft">
         Meta Reklam Kütüphanesi&apos;nde sektöründeki reklamları ara, beğendiklerini panoya kaydet. Her reklamın metni AdScope kural setiyle taranır; böylece hangi ifadelerin risk taşıdığını yayından
         önce görürsün.
@@ -245,14 +245,14 @@ export default async function InspirationPage({ searchParams }: { searchParams: 
                   )}
 
                   {result && !result.ok ? (
-                    <p role="alert" className="mt-6 rounded-xl bg-coral-tint px-4 py-3 text-body text-coral-deep">
+                    <p role="alert" className="mt-6 rounded-xl bg-risk-high-tint px-4 py-3 text-body text-risk-high">
                       {ERRORS[result.reason]}
                     </p>
                   ) : null}
 
                   {result?.ok ? (
                     <section aria-labelledby="sonuclar" className="mt-8">
-                      <h2 id="sonuclar" className="font-display text-2xl font-semibold">
+                      <h2 id="sonuclar" className="font-display text-xl">
                         {result.ads.length ? `“${q}” için ${result.ads.length} reklam` : `“${q}” için reklam bulunamadı`}
                       </h2>
                       {result.ads.length > 1 ? <p className="mt-1 text-small text-muted">En uzun süredir yayında olanlar üstte. Uzun süre yayında kalan reklam çoğu zaman kârlı reklamdır.</p> : null}
@@ -279,10 +279,9 @@ export default async function InspirationPage({ searchParams }: { searchParams: 
             },
             {
               title: `Panom (${pins.length})`,
-              hash: "panom",
               content: (
-                <section aria-labelledby="pano">
-                  <h2 id="pano" className="flex items-center gap-2 font-display text-2xl font-semibold">
+                <section id="panom" aria-labelledby="pano" className="scroll-mt-20">
+                  <h2 id="pano" className="flex items-center gap-2 font-display text-xl">
                     <IconBoard className="size-6" aria-hidden /> Panom
                   </h2>
                   {pins.length ? (
@@ -315,7 +314,7 @@ export default async function InspirationPage({ searchParams }: { searchParams: 
                               </a>
                               <form action={deletePinAction} className="ml-auto">
                                 <input type="hidden" name="id" value={p.id} />
-                                <button type="submit" className="inline-flex items-center gap-1 text-meta font-semibold text-coral-deep" aria-label={`${p.pageName || "Reklamı"} panodan kaldır`}>
+                                <button type="submit" className="inline-flex items-center gap-1 text-meta font-semibold text-risk-high" aria-label={`${p.pageName || "Reklamı"} panodan kaldır`}>
                                   <IconTrash className="size-4" aria-hidden /> Kaldır
                                 </button>
                               </form>
@@ -332,8 +331,7 @@ export default async function InspirationPage({ searchParams }: { searchParams: 
             },
             {
               title: "Rakip izleme",
-              hash: "rakip-izleme",
-              content: <CompetitorWatchSection enabled={library.enabled} />,
+              content: <div id="rakip-izleme" className="scroll-mt-20"><CompetitorWatchSection enabled={library.enabled} /></div>,
             },
           ]}
         />

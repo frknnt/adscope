@@ -134,7 +134,7 @@ export function ResizeTool() {
           </div>
         ) : null}
         <button type="submit" disabled={!file} className={`${buttonClass("accent")} w-full sm:w-auto`}>Görseli hazırla · ücretsiz</button>
-        {error ? <p role="alert" className="rounded-xl bg-coral-tint px-4 py-3 text-body font-medium text-coral-deep">{error}</p> : null}
+        {error ? <p role="alert" className="rounded-xl bg-risk-high-tint px-4 py-3 text-body font-medium text-risk-high">{error}</p> : null}
       </form>
       {out ? <Result out={out} /> : null}
     </div>
@@ -240,7 +240,7 @@ export function WatermarkTool({ brands }: { brands: { id: string; name: string }
           </div>
         </div>
         <button type="submit" disabled={!file} className={`${buttonClass("accent")} w-full sm:w-auto`}>Filigranı ekle · ücretsiz</button>
-        {error ? <p role="alert" className="rounded-xl bg-coral-tint px-4 py-3 text-body font-medium text-coral-deep">{error}</p> : null}
+        {error ? <p role="alert" className="rounded-xl bg-risk-high-tint px-4 py-3 text-body font-medium text-risk-high">{error}</p> : null}
       </form>
       {out ? <Result out={out} /> : null}
     </div>

@@ -53,12 +53,12 @@ export function BudgetCalculator() {
             {f.hint ? <p id={`b-${f.key}-hint`} className="text-meta text-muted">{f.hint}</p> : null}
           </div>
         ))}
-        <button type="button" onClick={() => setValues(DEFAULTS)} className="min-h-11 justify-self-start rounded-xl px-2 text-small font-semibold text-blue hover:underline">Örnek değerlere dön</button>
+        <button type="button" onClick={() => setValues(DEFAULTS)} className="min-h-11 justify-self-start rounded-xl px-2 text-small font-semibold text-accent hover:underline">Örnek değerlere dön</button>
       </form>
 
       <section aria-labelledby="sonuclar" aria-live="polite" className="grid content-start gap-5">
-        <h2 id="sonuclar" className="font-display text-2xl font-semibold">Sonuçlar</h2>
-        {r.warnings.map((w) => <p key={w} className="rounded-xl bg-amber-tint px-4 py-3 text-small text-ink">{w}</p>)}
+        <h2 id="sonuclar" className="font-display text-2xl">Sonuçlar</h2>
+        {r.warnings.map((w) => <p key={w} className="rounded-xl bg-risk-mid-tint px-4 py-3 text-small text-ink">{w}</p>)}
         <dl className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
           <Stat label="Sipariş başına katkı payı" value={tl.format(r.margin)} note={`Fiyatın ${pct(r.marginRate)}'i; reklam öncesi kalan`} />
           <Stat label="Başa baş ROAS" value={r.breakEvenRoas === null ? "Yok" : `${num.format(r.breakEvenRoas)}x`} note="Bunun altında reklam zarar ettirir" strong />
@@ -69,7 +69,7 @@ export function BudgetCalculator() {
         </dl>
         {r.target ? (
           <p className="rounded-xl bg-paper-2 px-4 py-3 text-small text-ink">
-            Hedef ROAS ile sipariş başına en fazla <strong>{tl.format(r.target.cpa)}</strong> harcayabilirsin; sipariş başına kalan kâr <strong className={r.target.profitPerOrder < 0 ? "text-coral-deep" : ""}>{tl.format(r.target.profitPerOrder)}</strong>.
+            Hedef ROAS ile sipariş başına en fazla <strong>{tl.format(r.target.cpa)}</strong> harcayabilirsin; sipariş başına kalan kâr <strong className={r.target.profitPerOrder < 0 ? "text-risk-high" : ""}>{tl.format(r.target.profitPerOrder)}</strong>.
           </p>
         ) : null}
 
@@ -95,7 +95,7 @@ export function BudgetCalculator() {
                   <td className="px-4 py-3 tabular">{num.format(s.ordersPerMonth)}</td>
                   <td className="px-4 py-3 tabular">{tl.format(s.spendPerMonth)}</td>
                   <td className="px-4 py-3 tabular">{s.roas === null ? "-" : `${num.format(s.roas)}x`}</td>
-                  <td className={`px-4 py-3 font-bold tabular ${s.profitPerMonth < 0 ? "text-coral-deep" : "text-green"}`}>{tl.format(s.profitPerMonth)}</td>
+                  <td className={`px-4 py-3 font-bold tabular ${s.profitPerMonth < 0 ? "text-risk-high" : "text-risk-low"}`}>{tl.format(s.profitPerMonth)}</td>
                 </tr>
               ))}
             </tbody>
@@ -113,7 +113,7 @@ function Stat({ label, value, note, strong }: { label: string; value: string; no
   return (
     <div className={`rounded-2xl border p-4 ${strong ? "border-ink bg-card" : "border-line bg-card"}`}>
       <dt className="text-meta font-semibold text-muted">{label}</dt>
-      <dd className="mt-1 font-display text-2xl font-semibold tabular text-ink">{value}</dd>
+      <dd className="mt-1 font-display text-2xl tabular text-ink">{value}</dd>
       <dd className="mt-1 text-meta text-ink-soft">{note}</dd>
     </div>
   );

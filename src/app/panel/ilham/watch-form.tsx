@@ -23,7 +23,7 @@ export function WatchForm({ countries, disabled }: { countries: [string, string]
         </select>
       </div>
       <Button type="submit" variant="primary" disabled={pending || disabled}>{pending ? "Ekleniyor…" : "İzlemeye al"}</Button>
-      {state.error ? <p role="alert" className="text-small font-medium text-coral-deep sm:col-span-3">{state.error}</p> : null}
+      {state.error ? <p role="alert" className="text-small font-medium text-risk-high sm:col-span-3">{state.error}</p> : null}
     </form>
   );
 }

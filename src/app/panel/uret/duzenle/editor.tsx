@@ -82,7 +82,7 @@ function ColorPicker({ id, label, value, swatches, onChange, contrastWith, large
         </label>
       </div>
       {ratio !== null ? (
-        <p className={`text-meta ${low ? "text-coral-deep" : "text-muted"}`} role={low ? "status" : undefined}>
+        <p className={`text-meta ${low ? "text-risk-high" : "text-muted"}`} role={low ? "status" : undefined}>
           {low ? `Kontrast düşük (${ratio.toFixed(1)}:1). Bu yazı zor okunabilir; daha koyu ya da açık bir renk seç.` : `Kontrast ${ratio.toFixed(1)}:1.`}
         </p>
       ) : null}
@@ -345,7 +345,7 @@ export function CreativeEditor(props: {
               update((d) => applyToAllSizes(d, size));
               setStatus(`${CREATIVE_SIZES[size].label} düzeni diğer üç boyuta orantılı taşındı.`);
             }}
-            className="inline-flex min-h-11 items-center rounded-xl bg-ink px-4 text-small font-semibold text-paper hover:bg-navy-700"
+            className="inline-flex min-h-11 items-center rounded-xl bg-ink px-4 text-small font-semibold text-paper hover:bg-ink-2"
           >
             Tüm boyutlara uygula
           </button>
@@ -369,8 +369,8 @@ export function CreativeEditor(props: {
           )}
           {size === "hikaye" ? (
             <>
-              <div className="pointer-events-none absolute inset-x-0 top-0 border-b border-dashed border-coral/70 bg-coral/5" style={{ height: pct(STORY_UNSAFE.top, H) }} aria-hidden />
-              <div className="pointer-events-none absolute inset-x-0 bottom-0 border-t border-dashed border-coral/70 bg-coral/5" style={{ height: pct(STORY_UNSAFE.bottom, H) }} aria-hidden />
+              <div className="pointer-events-none absolute inset-x-0 top-0 border-b border-dashed border-risk-high/70 bg-risk-high/5" style={{ height: pct(STORY_UNSAFE.top, H) }} aria-hidden />
+              <div className="pointer-events-none absolute inset-x-0 bottom-0 border-t border-dashed border-risk-high/70 bg-risk-high/5" style={{ height: pct(STORY_UNSAFE.bottom, H) }} aria-hidden />
             </>
           ) : null}
           {frame.layers.map((l) => {
@@ -388,7 +388,7 @@ export function CreativeEditor(props: {
                 onPointerDown={(e) => startDrag(e, l, "move")}
                 onKeyDown={(e) => onLayerKey(e, l)}
                 data-layer={l.id}
-                className={`absolute touch-none rounded-sm outline-offset-0 ${isSel ? "z-10 outline outline-2 outline-blue" : "outline outline-1 outline-transparent hover:outline-blue/60"} focus-visible:outline-2 focus-visible:outline-coral`}
+                className={`absolute touch-none rounded-sm outline-offset-0 ${isSel ? "z-10 outline outline-2 outline-accent" : "outline outline-1 outline-transparent hover:outline-accent/60"} focus-visible:outline-2 focus-visible:outline-risk-high`}
                 style={{
                   left: pct(l.x, W),
                   top: pct(l.y, H),
@@ -400,7 +400,7 @@ export function CreativeEditor(props: {
                     : {}),
                 }}
               >
-                {isSel ? <span aria-hidden onPointerDown={(e) => startDrag(e, l, "resize")} className="absolute -bottom-2 -right-2 size-5 cursor-nwse-resize rounded-sm border-2 border-paper bg-blue" /> : null}
+                {isSel ? <span aria-hidden onPointerDown={(e) => startDrag(e, l, "resize")} className="absolute -bottom-2 -right-2 size-5 cursor-nwse-resize rounded-sm border-2 border-paper bg-accent" /> : null}
               </button>
             );
           })}
@@ -411,17 +411,17 @@ export function CreativeEditor(props: {
         </p>
         <p className="sr-only" aria-live="polite">{status}</p>
         {status ? <p className="mt-2 text-small text-ink-soft" aria-hidden>{status}</p> : null}
-        {error ? <p role="alert" className="mt-2 text-small font-medium text-coral-deep">{error}</p> : null}
+        {error ? <p role="alert" className="mt-2 text-small font-medium text-risk-high">{error}</p> : null}
 
         <section aria-labelledby="ed-uyarilar" className="mt-4">
           <h2 id="ed-uyarilar" className="text-lg font-bold">Denetim</h2>
           {shown ? (
             shown.warnings.length ? (
               <ul className="mt-2 grid gap-1.5">
-                {shown.warnings.map((w, i) => <li key={i} className="rounded-lg bg-amber-tint px-3 py-2 text-meta text-ink">{w.message}</li>)}
+                {shown.warnings.map((w, i) => <li key={i} className="rounded-lg bg-risk-mid-tint px-3 py-2 text-meta text-ink">{w.message}</li>)}
               </ul>
             ) : (
-              <p className="mt-2 text-meta text-green">Bu boyutta taşma, güvenli alan ve kontrast sorunu yok.</p>
+              <p className="mt-2 text-meta text-risk-low">Bu boyutta taşma, güvenli alan ve kontrast sorunu yok.</p>
             )
           ) : (
             <p className="mt-2 text-meta text-muted">Önizleme hazırlanıyor…</p>
@@ -439,7 +439,7 @@ export function CreativeEditor(props: {
             {ordered.map((l) => {
               const i = frame.layers.indexOf(l);
               return (
-                <li key={l.id} className={`flex items-center gap-1 rounded-lg border px-1 ${l.id === selected ? "border-blue bg-blue-tint/40" : "border-line"}`}>
+                <li key={l.id} className={`flex items-center gap-1 rounded-lg border px-1 ${l.id === selected ? "border-accent bg-accent-tint/40" : "border-line"}`}>
                   <button type="button" onClick={() => setSelected(l.id)} aria-pressed={l.id === selected} className={`min-h-11 min-w-0 flex-1 truncate px-2 text-left text-small font-semibold ${l.hidden ? "text-muted line-through" : "text-ink"}`}>
                     {layerLabel(l)}
                     {textual(l) && l.text ? <span className="font-normal text-muted"> · {l.text.slice(0, 28)}</span> : null}
@@ -467,7 +467,7 @@ export function CreativeEditor(props: {
           <section aria-labelledby="ed-ozellik" className="grid gap-4 rounded-2xl border border-line bg-card p-4 shadow-card">
             <div className="flex items-center justify-between gap-2">
               <h2 id="ed-ozellik" className="text-lg font-bold">{layerLabel(layer)}</h2>
-              <button type="button" onClick={() => { setLayers((ls) => ls.filter((l) => l.id !== layer.id)); setSelected(null); }} className="inline-flex min-h-10 items-center rounded-lg px-3 text-meta font-semibold text-coral-deep hover:bg-coral-tint">Katmanı kaldır</button>
+              <button type="button" onClick={() => { setLayers((ls) => ls.filter((l) => l.id !== layer.id)); setSelected(null); }} className="inline-flex min-h-10 items-center rounded-lg px-3 text-meta font-semibold text-risk-high hover:bg-risk-high-tint">Katmanı kaldır</button>
             </div>
             {textual(layer) ? (
               <div className="grid gap-1.5">
@@ -537,7 +537,7 @@ export function CreativeEditor(props: {
           <div className="flex flex-wrap gap-2">
             <button type="button" onClick={() => pickFile("background")} className="inline-flex min-h-11 items-center rounded-xl border border-line-strong px-3 text-small font-semibold hover:border-ink">Zemin görseli seç</button>
             {frame.background.asset ? (
-              <button type="button" onClick={() => update((d) => ({ ...d, frames: { ...d.frames, [size]: { ...d.frames[size], background: { color: d.frames[size].background.color, asset: null } } } }))} className="inline-flex min-h-11 items-center rounded-xl px-3 text-small font-semibold text-coral-deep hover:bg-coral-tint">Zemin görselini kaldır</button>
+              <button type="button" onClick={() => update((d) => ({ ...d, frames: { ...d.frames, [size]: { ...d.frames[size], background: { color: d.frames[size].background.color, asset: null } } } }))} className="inline-flex min-h-11 items-center rounded-xl px-3 text-small font-semibold text-risk-high hover:bg-risk-high-tint">Zemin görselini kaldır</button>
             ) : null}
           </div>
         </section>
@@ -559,9 +559,9 @@ export function CreativeEditor(props: {
             {balance < 1 ? <> İndirme için kredin yok; <Link href="/panel/krediler">Krediler</Link> sayfasından alabilirsin.</> : null}
           </p>
           {download.href ? (
-            <a ref={link} href={download.href} download className="text-small font-semibold text-blue">Dosya hazır, indirme başlamadıysa buraya dokun</a>
+            <a ref={link} href={download.href} download className="text-small font-semibold text-accent">Dosya hazır, indirme başlamadıysa buraya dokun</a>
           ) : null}
-          {download.error ? <p role="alert" className="text-small font-medium text-coral-deep">{download.error}</p> : null}
+          {download.error ? <p role="alert" className="text-small font-medium text-risk-high">{download.error}</p> : null}
         </section>
 
         <section aria-labelledby="ed-sablon" className="mt-4 grid gap-3 rounded-2xl border border-line bg-card p-4 shadow-card">
@@ -574,12 +574,12 @@ export function CreativeEditor(props: {
                   <label htmlFor="ed-sablon-ad" className="text-small font-semibold text-ink">Şablon adı</label>
                   <input id="ed-sablon-ad" value={tplName} maxLength={EDITOR_LIMITS.templateName} onChange={(e) => setTplName(e.target.value)} className={inputClass} placeholder="ör. Kampanya duyurusu" />
                 </div>
-                <button type="button" disabled={tplName.trim().length < 2 || tplState.pending} onClick={saveTemplate} className="inline-flex min-h-11 items-center rounded-xl bg-ink px-4 text-small font-semibold text-paper hover:bg-navy-700 disabled:opacity-50">
+                <button type="button" disabled={tplName.trim().length < 2 || tplState.pending} onClick={saveTemplate} className="inline-flex min-h-11 items-center rounded-xl bg-ink px-4 text-small font-semibold text-paper hover:bg-ink-2 disabled:opacity-50">
                   Şablonu kaydet
                 </button>
               </div>
-              {tplState.message ? <p role="status" className="text-small text-green">{tplState.message}</p> : null}
-              {tplState.error ? <p role="alert" className="text-small font-medium text-coral-deep">{tplState.error}</p> : null}
+              {tplState.message ? <p role="status" className="text-small text-risk-low">{tplState.message}</p> : null}
+              {tplState.error ? <p role="alert" className="text-small font-medium text-risk-high">{tplState.error}</p> : null}
             </>
           ) : (
             <p className="text-meta text-muted">Şablonlar bir markaya kaydedilir. Görsel sekmesinde bir marka kiti seçip düzenleyiciyi yeniden aç.</p>

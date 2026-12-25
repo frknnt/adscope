@@ -4,13 +4,13 @@ import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { liveCheck, type LiveFinding } from "@/lib/engine/live";
 import type { Platform } from "@/lib/platforms";
 import type { Sector } from "@/lib/rules/catalog";
+import { MARK_CLASS, MARK_OF } from "./marker";
 import { SEVERITY_LABEL } from "./risk";
 
-const PILL = { red: "bg-coral-tint text-coral-deep", yellow: "bg-amber-tint text-amber", info: "bg-info-tint text-info" } as const;
-const UNDERLINE = { red: "live-u-red", yellow: "live-u-yellow", info: "live-u-info" } as const;
+const PILL = { red: "bg-risk-high-tint text-risk-high", yellow: "bg-risk-mid-tint text-risk-mid", info: "bg-info-tint text-info" } as const;
 
 // inputClass without its own background: the wrapper paints it so the underline layer shows through.
-const FIELD = "relative block w-full rounded-xl border border-line-strong bg-transparent px-3.5 py-2.5 text-base text-ink placeholder:text-placeholder transition focus:border-ink focus:outline-none focus:ring-2 focus:ring-coral/40 aria-[invalid=true]:border-coral-deep";
+const FIELD = "relative block w-full rounded-xl border border-line-strong bg-transparent px-3.5 py-2.5 text-base text-ink placeholder:text-placeholder transition focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/30 aria-[invalid=true]:border-risk-high";
 const MIRROR = "pointer-events-none absolute inset-0 overflow-hidden rounded-xl border border-transparent px-3.5 py-2.5 text-base text-transparent";
 
 /** Rule hints for a text, recomputed 300 ms after the last keystroke. */
@@ -42,7 +42,7 @@ function Underlined({ text, findings }: { text: string; findings: LiveFinding[] 
   let cursor = 0;
   ranges(text, findings).forEach((r, i) => {
     if (r.start > cursor) parts.push(text.slice(cursor, r.start));
-    parts.push(<span key={i} className={UNDERLINE[r.severity]}>{text.slice(r.start, r.end)}</span>);
+    parts.push(<span key={i} className={`${MARK_CLASS[MARK_OF[r.severity]]} draw-mark`}>{text.slice(r.start, r.end)}</span>);
     cursor = r.end;
   });
   parts.push(text.slice(cursor));
@@ -78,13 +78,13 @@ export function LiveFindings({ findings, onApply, label }: { findings: LiveFindi
                   {f.unverified ? <p>Bu kart henüz hukukçu incelemesinden geçmedi; mevzuat ihlali sayılmaz, yalnızca bilgilendirir.</p> : null}
                   <div className="flex flex-wrap items-center gap-3">
                     {f.safeText ? (
-                      <button type="button" onClick={() => onApply(f.safeText!)} className="inline-flex min-h-10 items-center rounded-lg bg-ink px-3 font-semibold text-paper hover:bg-navy-700">
+                      <button type="button" onClick={() => onApply(f.safeText!)} className="inline-flex min-h-10 items-center rounded-lg bg-ink px-3 font-semibold text-paper hover:bg-ink-2">
                         Güvenli sürümü uygula<span className="sr-only">: {f.matchedText}</span>
                       </button>
                     ) : (
                       <span>Bu ifade için hazır bir karşılık yok; metni elle düzelt.</span>
                     )}
-                    <a href={`/kurallar#${f.ruleId}`} target="_blank" rel="noopener noreferrer" className="font-semibold text-blue">
+                    <a href={`/kurallar#${f.ruleId}`} target="_blank" rel="noopener noreferrer" className="font-semibold text-accent">
                       Kural kartı<span className="sr-only">: {f.title} (yeni sekmede açılır)</span>
                     </a>
                   </div>
@@ -130,7 +130,7 @@ export function LiveTextField(props: Common & ({ multiline: true; rows?: number 
   const marks = useMemo(() => <Underlined text={value} findings={findings} />, [value, findings]);
   return (
     <div className="grid gap-2">
-      <div className="relative rounded-xl bg-field/70">
+      <div className="relative rounded-xl bg-field">
         <div ref={mirror} aria-hidden className={`${MIRROR} ${props.multiline ? "whitespace-pre-wrap break-words" : "whitespace-pre"}`}>
           {marks}
         </div>

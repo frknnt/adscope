@@ -10,29 +10,29 @@ import type { Sector } from "@/lib/sectors";
 import { CopyButton } from "../forms";
 
 const RISK = {
-  ok: { label: "Kural uyarısı yok", cls: "bg-green-tint text-green" },
-  yellow: { label: "Dikkat", cls: "bg-amber-tint text-ink" },
-  red: { label: "Yüksek risk", cls: "bg-coral-tint text-coral-deep" },
+  ok: { label: "Kural uyarısı yok", cls: "bg-risk-low-tint text-risk-low" },
+  yellow: { label: "Dikkat", cls: "bg-risk-mid-tint text-ink" },
+  red: { label: "Yüksek risk", cls: "bg-risk-high-tint text-risk-high" },
 } as const;
 
 function Line({ line, name, value, selected, onSelect, limit }: { line: CopyLine; name: string; value: number; selected: boolean; onSelect: (text: string) => void; limit: number }) {
   const len = [...line.text].length;
   return (
-    <li className={`rounded-xl border p-3 ${selected ? "border-blue bg-blue-tint/40" : "border-line bg-card"}`}>
+    <li className={`rounded-xl border p-3 ${selected ? "border-accent bg-accent-tint/40" : "border-line bg-card"}`}>
       <div className="flex items-start gap-3">
-        <input type="radio" name={name} value={value} checked={selected} onChange={() => onSelect(line.safe ?? line.text)} aria-label={`Seç: ${line.text}`} className="mt-1 size-5 shrink-0 accent-[var(--color-blue)]" />
+        <input type="radio" name={name} value={value} checked={selected} onChange={() => onSelect(line.safe ?? line.text)} aria-label={`Seç: ${line.text}`} className="mt-1 size-5 shrink-0 accent-[var(--color-accent)]" />
         <div className="min-w-0 flex-1">
-          <p className={`text-body ${line.risk === "red" ? "text-ink-soft line-through decoration-coral/60" : "text-ink"}`}>{line.text}</p>
+          <p className={`text-body ${line.risk === "red" ? "text-ink-soft line-through decoration-risk-high/60" : "text-ink"}`}>{line.text}</p>
           {line.safe ? (
             <p className="mt-1.5 text-body text-ink">
-              <span className="mr-1.5 rounded-md bg-green-tint px-1.5 py-0.5 text-fine font-bold text-green">Güvenli sürüm</span>
+              <span className="mr-1.5 rounded-md bg-risk-low-tint px-1.5 py-0.5 text-fine font-bold text-risk-low">Güvenli sürüm</span>
               {line.safe}
             </p>
           ) : null}
           <p className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-meta text-muted">
             <span className={`rounded-full px-2 py-0.5 font-bold ${RISK[line.risk].cls}`}>{RISK[line.risk].label}</span>
             {line.framework ? <span>{FRAMEWORK_LABEL[line.framework]}</span> : null}
-            <span className={`tabular ${len > limit ? "text-coral-deep" : ""}`}>{len}/{limit}</span>
+            <span className={`tabular ${len > limit ? "text-risk-high" : ""}`}>{len}/{limit}</span>
             {line.trimmed ? <span>platform sınırına göre kısaltıldı</span> : null}
           </p>
           {line.issues.length ? <p className="mt-1 text-meta text-ink-soft">{line.issues.join(" · ")}</p> : null}
@@ -66,7 +66,7 @@ export function CopyResults({ copy, platform, sector, limits, aiFailed, brandId 
           <Link href={visual} className="inline-flex h-11 items-center rounded-xl border border-line-strong bg-card px-5 font-semibold text-ink no-underline hover:border-ink">
             Seçilenlerle görsel yap
           </Link>
-          <Link href={wizard} className="inline-flex h-11 items-center rounded-xl bg-ink px-5 font-semibold text-paper no-underline hover:bg-navy-700">
+          <Link href={wizard} className="inline-flex h-11 items-center rounded-xl bg-ink px-5 font-semibold text-paper no-underline hover:bg-ink-2">
             Seçilenlerle analiz başlat
           </Link>
         </span>
@@ -88,7 +88,7 @@ export function CopyResults({ copy, platform, sector, limits, aiFailed, brandId 
             ) : (
               <LiveTextField id={id} value={value} onChange={set} label={label} sector={sector} platform={platform} maxLength={limit * 2} />
             )}
-            <p className={`text-meta tabular ${[...value].length > limit ? "text-coral-deep" : "text-muted"}`}>{[...value].length}/{limit}</p>
+            <p className={`text-meta tabular ${[...value].length > limit ? "text-risk-high" : "text-muted"}`}>{[...value].length}/{limit}</p>
           </div>
         ))}
       </section>

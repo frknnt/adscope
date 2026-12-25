@@ -16,11 +16,11 @@ export default async function ForgotPasswordPage({ searchParams }: { searchParam
         <h1 className="font-display text-4xl">Şifremi unuttum</h1>
         <p className="mt-3 text-ink-soft">Hesabının e-posta adresini yaz, yeni şifre belirleyeceğin bağlantıyı gönderelim.</p>
         {sp.durum === "gecersiz" ? (
-          <p role="alert" className="mt-6 rounded-xl bg-coral-tint px-4 py-3 text-body font-medium text-coral-deep">
+          <p role="alert" className="mt-6 rounded-xl bg-risk-high-tint px-4 py-3 text-body font-medium text-risk-high">
             Bağlantı geçersiz, kullanılmış ya da süresi dolmuş. Aşağıdan yenisini iste.
           </p>
         ) : null}
-        {noMail ? <p className="mt-6 rounded-xl bg-amber-tint px-4 py-3 text-body text-amber">Demo modunda gerçek e-posta gönderilmez.</p> : null}
+        {noMail ? <p className="mt-6 rounded-xl bg-risk-mid-tint px-4 py-3 text-body text-risk-mid">Demo modunda gerçek e-posta gönderilmez.</p> : null}
         <div className="mt-8">
           <RequestResetForm />
         </div>

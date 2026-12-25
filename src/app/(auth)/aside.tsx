@@ -1,8 +1,10 @@
+import { Marker } from "@/components/marker";
+
 export function AuthAside() {
   return (
     <aside className="sheet hidden rounded-[1.4rem] border border-line p-8 lg:block" aria-label="AdScope hakkında">
-      <p className="font-display text-3xl font-semibold leading-snug">
-        “<span className="mark-risk">7 günde 5 kilo</span> ver” yazmadan önce bir kez bak.
+      <p className="font-display text-3xl leading-snug">
+        “<Marker level="high">7 günde 5 kilo</Marker> ver” yazmadan önce bir kez bak.
       </p>
       <ul className="mt-8 space-y-4 text-body leading-relaxed text-ink-soft">
         <li><strong className="text-ink">3 ücretsiz analiz.</strong> Kayıtta bir kez tanımlanır, kart bilgisi istenmez.</li>

@@ -12,7 +12,7 @@ export default async function AppealPage({ searchParams }: { searchParams: Promi
   const completed = items.filter((a) => a.status === "completed");
   return (
     <div>
-      <h1 className="font-display text-4xl font-semibold leading-tight">İtiraz asistanı</h1>
+      <h1 className="font-display text-title">İtiraz asistanı</h1>
       <p className="mt-2 max-w-3xl text-ink-soft">
         Meta&apos;nın ret mesajını analiz ettiğin reklamla eşleştir. Bulgulara göre itiraz etmenin mi yoksa düzeltilmiş yeni bir reklam açmanın mı daha mantıklı olduğunu söyler, Türkçe ve İngilizce taslak hazırlar. Taslak garanti içermez; göndermeden önce kendi bilgilerinle düzenle.
       </p>

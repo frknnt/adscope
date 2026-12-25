@@ -27,7 +27,7 @@ export function ScriptForm({ brands, audiences, defaultSector, aiOn, balance }: 
   useEffect(() => {
     if (!state.id || handled.current === state.id) return;
     handled.current = state.id;
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- reset after a completed server action
+     
     setRequestId(crypto.randomUUID());
     router.replace(`/panel/uret?sekme=senaryo&sonuc=${state.id}#senaryo`);
   }, [state.id, router]);
@@ -98,8 +98,8 @@ export function ScriptForm({ brands, audiences, defaultSector, aiOn, balance }: 
         <Button type="submit" variant="accent" disabled={pending || noCredit}>{pending ? "Üretiliyor…" : "Senaryoyu üret"}</Button>
         <span className="text-small text-muted">{aiOn ? "1 kredi, yalnızca üretim başarıyla biterse düşer." : "Kredisiz"}</span>
       </div>
-      {noCredit ? <p className="text-small text-coral-deep">Kredin kalmadı. Krediler sayfasından paket alabilirsin.</p> : null}
-      {state.error ? <p role="alert" className="rounded-xl bg-coral-tint px-4 py-3 text-body font-medium text-coral-deep">{state.error}</p> : null}
+      {noCredit ? <p className="text-small text-risk-high">Kredin kalmadı. Krediler sayfasından paket alabilirsin.</p> : null}
+      {state.error ? <p role="alert" className="rounded-xl bg-risk-high-tint px-4 py-3 text-body font-medium text-risk-high">{state.error}</p> : null}
     </form>
   );
 }

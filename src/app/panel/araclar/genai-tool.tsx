@@ -80,7 +80,7 @@ export function GenaiTool(props: { op: Op; perResult: number; maxResults: number
 
   return (
     <div className="mt-4 grid gap-6">
-      <p className="rounded-xl bg-amber-tint px-4 py-3 text-small text-ink">
+      <p className="rounded-xl bg-risk-mid-tint px-4 py-3 text-small text-ink">
         Üretilen {op === "ai_video" ? "video" : "görsel"} gerçek bir çekim değildir. Ürününün gerçeğinden farklı görünen (rengi, etiketi, içeriği, sonucu) bir kreatif tüketiciyi yanıltabilir. Yayından önce ürünle karşılaştır, reklam metnini Yeni analiz ile kontrol et ve gerçekçi insan içeriyorsa platformun yapay zekâ etiketini kullan.
       </p>
       <form
@@ -143,13 +143,13 @@ export function GenaiTool(props: { op: Op; perResult: number; maxResults: number
         </button>
         {pending ? <p role="status" className="text-small text-ink-soft">{COPY[op].busy}</p> : null}
         {noCredit ? (
-          <p className="text-small text-coral-deep">
+          <p className="text-small text-risk-high">
             Bu işlem {cost} kredi; bakiyen {balance}. <Link href="/panel/krediler">Krediler</Link> sayfasından paket alabilirsin.
           </p>
         ) : (
           <p className="text-meta text-muted">Kredi yalnızca gelen sonuçlar için ve sonuç hazır olunca düşer.</p>
         )}
-        {error ? <p role="alert" className="rounded-xl bg-coral-tint px-4 py-3 text-body font-medium text-coral-deep">{error}</p> : null}
+        {error ? <p role="alert" className="rounded-xl bg-risk-high-tint px-4 py-3 text-body font-medium text-risk-high">{error}</p> : null}
       </form>
 
       {results.length ? (

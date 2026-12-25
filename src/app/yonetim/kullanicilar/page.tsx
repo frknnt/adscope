@@ -14,7 +14,7 @@ export default async function AdminUsers({ searchParams }: { searchParams: Promi
   return (
     <div className="grid gap-6">
       <div>
-        <h1 className="font-display text-3xl font-semibold">Kullanıcılar ve krediler</h1>
+        <h1 className="font-display text-title">Kullanıcılar ve krediler</h1>
         <p className="mt-1 max-w-3xl text-small text-ink-soft">Kredi düzeltmesi kredi defterine “yönetici düzeltmesi” olarak yazılır ve silinemez; her düzeltme denetim günlüğüne de işlenir. Gerekçe zorunludur.</p>
       </div>
       <form method="get" className="flex max-w-md gap-2" role="search">

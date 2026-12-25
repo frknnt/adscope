@@ -1,6 +1,6 @@
 import { PricingTerms } from "@/components/pricing-terms";
 import { formatDateTimeTr } from "@/components/rule-status";
-import { Button, DataTable } from "@/components/ui";
+import { DataTable } from "@/components/ui";
 import { getAdminRepo, getSessionRepo, getWorkspace } from "@/lib/data";
 import { requirePanelUser } from "@/app/panel/guard";
 import { demoPurchasesAllowed } from "@/lib/env";
@@ -39,29 +39,29 @@ export default async function CreditsPage({ searchParams }: { searchParams: Prom
 
   return (
     <div>
-      <h1 className="font-display text-4xl font-semibold leading-tight">Krediler</h1>
+      <h1 className="font-display text-title">Krediler</h1>
       {ws.mode === "editor" ? (
         <p role="note" className="mt-4 rounded-xl bg-info-tint px-4 py-3 text-body text-ink">
           Bu sayfa kendi hesabını gösterir. {ws.ownerLabel} ekibinin alanında yaptığın işler ekip sahibinin bakiyesinden düşer; buradan aldığın kredi kendi hesabına yüklenir.
         </p>
       ) : null}
-      <div className="mt-6 overflow-hidden rounded-3xl p-6 text-paper shadow-raised sm:p-8" style={{ background: "var(--gradient-brand)" }}>
-        <p className="text-small font-semibold text-paper/80">Kredi bakiyesi</p>
+      <div className="mt-6 rounded-2xl border border-line bg-card p-6 sm:p-8">
+        <p className="text-small font-semibold text-ink-soft">Kredi bakiyesi</p>
         <p className="mt-1 flex items-baseline gap-2">
-          <span className="text-5xl font-extrabold tabular leading-none">{balance}</span>
-          <span className="text-lg font-semibold text-paper/85">analiz</span>
+          <span className="font-display text-5xl tabular leading-none">{balance}</span>
+          <span className="text-lg font-semibold text-ink-soft">analiz</span>
         </p>
-        <p className="mt-3 max-w-xl text-small text-paper/85">
+        <p className="mt-3 max-w-xl text-small text-ink-soft">
           Bakiye: <span className="tabular">{balance}</span> kredi, yaklaşık <span className="tabular">{balance}</span> görsel ya da <span className="tabular">{Math.floor(balance / 2)}</span> video analizi. Bakiye, aşağıdaki değiştirilemez kredi hareketlerinin toplamıdır.
         </p>
       </div>
       {sp.odeme && ODEME_MSG[sp.odeme] ? (
-        <p role="alert" className="mt-5 rounded-xl bg-coral-tint px-4 py-3 text-body font-medium text-coral-deep">{ODEME_MSG[sp.odeme]}</p>
+        <p role="alert" className="mt-5 rounded-xl bg-risk-high-tint px-4 py-3 text-body font-medium text-risk-high">{ODEME_MSG[sp.odeme]}</p>
       ) : null}
 
       {periods.length ? (
         <section id="ajans-paketi" aria-labelledby="ajans-paketi-baslik" className="mt-8 scroll-mt-24 rounded-2xl border border-line bg-card p-5 shadow-card sm:p-6">
-          <h2 id="ajans-paketi-baslik" className="font-display text-2xl font-semibold">Ajans paketin</h2>
+          <h2 id="ajans-paketi-baslik" className="font-display text-xl">Ajans paketin</h2>
           {plan.current ? (
             <p className="mt-2 text-body text-ink">
               {findPackage(plan.current.packageId)?.name ?? "Ajans"} · bu dönem {day(plan.current.startsAt)} – {day(plan.current.endsAt)}.
@@ -71,7 +71,7 @@ export default async function CreditsPage({ searchParams }: { searchParams: Prom
             <p className="mt-2 text-body text-ink">Süren bir Ajans dönemin yok.{periods[0] ? ` Son dönemin ${day(periods[0].endsAt)} tarihinde ${periods[0].status === "refunded" ? "iade edildi" : "bitti"}.` : ""}</p>
           )}
           {plan.renewSoon ? (
-            <p role="status" className="mt-3 rounded-xl bg-coral-tint px-4 py-3 text-body font-medium text-coral-deep">
+            <p role="status" className="mt-3 rounded-xl bg-risk-high-tint px-4 py-3 text-body font-medium text-risk-high">
               Ajans dönemin {plan.daysLeft} gün içinde bitiyor. Aşağıdaki &quot;Ajans paketini yenile&quot; kutusundan tek tıkla yenileyebilirsin.
             </p>
           ) : null}
@@ -82,7 +82,7 @@ export default async function CreditsPage({ searchParams }: { searchParams: Prom
       ) : null}
 
       <section aria-labelledby="paketler" className="mt-8">
-        <h2 id="paketler" className="font-display text-2xl font-semibold">Kredi paketleri</h2>
+        <h2 id="paketler" className="font-display text-xl">Kredi paketleri</h2>
         {!providers.length ? (
           <p className="mt-2 text-body text-ink-soft">
             Online ödeme <strong className="text-ink">yakında</strong>. Ödeme sağlayıcısı hesabı bağlandığında buradan güvenli ödeme sayfasına yönlendirileceksin.
@@ -93,12 +93,12 @@ export default async function CreditsPage({ searchParams }: { searchParams: Prom
           <h3 className="text-body font-bold">Kupon kodun var mı?</h3>
           <p className="mt-1 text-small text-ink-soft">Kupon, seçtiğin paketi aldığında hesabına ek kredi olarak eklenir. Ödeme tutarı değişmez.</p>
           {reservation ? (
-            <div className="mt-3 flex flex-wrap items-center gap-3 rounded-xl bg-green-tint px-4 py-3 text-small text-ink">
+            <div className="mt-3 flex flex-wrap items-center gap-3 rounded-xl bg-risk-low-tint px-4 py-3 text-small text-ink">
               <span>
                 <strong>{reservation.code}</strong> ayrıldı: {reservedPkg?.name ?? reservation.packageId} paketini aldığında <strong className="tabular">+{reservation.value}</strong> kredi.
               </span>
               <form action={releaseCouponAction}>
-                <button type="submit" className="min-h-11 rounded-lg px-2 font-semibold text-blue hover:underline">Kuponu kaldır</button>
+                <button type="submit" className="min-h-11 rounded-lg px-2 font-semibold text-accent hover:underline">Kuponu kaldır</button>
               </form>
             </div>
           ) : null}
@@ -110,7 +110,7 @@ export default async function CreditsPage({ searchParams }: { searchParams: Prom
       <PricingTerms className="mt-12" />
 
       <section aria-labelledby="hareketler" className="mt-12">
-        <h2 id="hareketler" className="font-display text-2xl font-semibold">Kredi hareketleri</h2>
+        <h2 id="hareketler" className="font-display text-xl">Kredi hareketleri</h2>
         <DataTable className="mt-4" label="Kredi hareketleri tablosu">
           <table className="w-full min-w-[32rem] text-body">
             <thead className="border-b border-line text-left text-meta text-muted">
@@ -121,7 +121,7 @@ export default async function CreditsPage({ searchParams }: { searchParams: Prom
                 <tr key={l.id}>
                   <td className="whitespace-nowrap px-5 py-3 text-ink-soft">{formatDateTimeTr(l.createdAt)}</td>
                   <td className="px-5 py-3">{REASON[l.reason]}{l.note ? <span className="text-ink-soft"> · {l.note}</span> : null}</td>
-                  <td className={`px-5 py-3 text-right font-bold tabular ${l.delta > 0 ? "text-green" : "text-ink"}`}>{l.delta > 0 ? `+${l.delta}` : l.delta}</td>
+                  <td className={`px-5 py-3 text-right font-bold tabular ${l.delta > 0 ? "text-risk-low" : "text-ink"}`}>{l.delta > 0 ? `+${l.delta}` : l.delta}</td>
                 </tr>
               ))}
             </tbody>
@@ -131,7 +131,7 @@ export default async function CreditsPage({ searchParams }: { searchParams: Prom
 
       {purchases.length ? (
         <section aria-labelledby="siparisler" className="mt-12">
-          <h2 id="siparisler" className="font-display text-2xl font-semibold">Siparişler</h2>
+          <h2 id="siparisler" className="font-display text-xl">Siparişler</h2>
           <ul className="mt-4 divide-y divide-line rounded-2xl border border-line bg-card">
             {purchases.map((p) => (
               <li key={p.id} className="flex flex-wrap items-center justify-between gap-2 px-5 py-3 text-body">

@@ -1,9 +1,10 @@
 import type { CopyLine, CopyOutput } from "@/lib/copy/generate";
 import { runRuleEngine } from "@/lib/engine/rule-engine";
+import { qualitySummary } from "@/lib/engine/quality";
 import { sanitize } from "@/lib/engine/rewrite";
 import { metaRisk } from "@/lib/engine/scoring";
 import { fold } from "@/lib/engine/text";
-import type { Level, RuleRecord } from "@/lib/engine/types";
+import type { Level, QualitySummary, RuleRecord } from "@/lib/engine/types";
 import type { Sector } from "@/lib/rules/catalog";
 import { CAMPAIGN_VARIANT_COUNT } from "./costs";
 
@@ -20,6 +21,8 @@ export interface VariantCheck {
   metaScore: number;
   metaLevel: Level;
   issues: string[];
+  /** Hook, readability, call to action and brand, scored by the same fixed checks as the report. */
+  quality: QualitySummary;
   /** Same ad with the risky wording replaced, when there is something to replace. */
   safe: VariantText | null;
 }
@@ -32,11 +35,17 @@ export interface CampaignVariant extends VariantText, VariantCheck {
 
 const NO_FLAGS = { influencerPost: false, aiHumanCharacter: false, aiRealPersonCopy: false };
 
+export interface VariantBrand {
+  name: string;
+  requiredPhrases?: string[];
+  bannedWords?: string[];
+}
+
 /**
  * Rule check of one ad's words (headline, text and call to action together), the same engine as
  * the analysis and the creative studio. Rules that fire on what is missing do not apply here.
  */
-export function checkVariant(v: VariantText, sector: Sector, rules: RuleRecord[]): VariantCheck {
+export function checkVariant(v: VariantText, sector: Sector, rules: RuleRecord[], brand?: VariantBrand | null): VariantCheck {
   const findings = runRuleEngine({ headline: v.headline, primaryText: [v.primaryText, v.cta].filter(Boolean).join(" "), description: "", flags: NO_FLAGS }, rules).filter(
     (f) => f.matchedText && f.severity !== "info",
   );
@@ -48,7 +57,14 @@ export function checkVariant(v: VariantText, sector: Sector, rules: RuleRecord[]
     const s = { headline: sanitize(v.headline, matched), primaryText: sanitize(v.primaryText, matched), cta: sanitize(v.cta, matched) };
     if (fold(`${s.headline} ${s.primaryText} ${s.cta}`) !== fold(`${v.headline} ${v.primaryText} ${v.cta}`)) safe = s;
   }
-  return { risk, metaScore: meta.score, metaLevel: meta.level, issues: [...new Set(findings.map((f) => f.title))], safe };
+  return {
+    risk,
+    metaScore: meta.score,
+    metaLevel: meta.level,
+    issues: [...new Set(findings.map((f) => f.title))],
+    quality: qualitySummary({ headline: v.headline, primaryText: v.primaryText, cta: v.cta, textOnImage: `${v.headline} ${v.cta}`, brandName: brand?.name, requiredPhrases: brand?.requiredPhrases, bannedWords: brand?.bannedWords }),
+    safe,
+  };
 }
 
 const lineText = (l: CopyLine | undefined) => (l ? { text: l.risk !== "ok" && l.safe ? l.safe : l.text, swapped: l.risk !== "ok" && Boolean(l.safe) } : { text: "", swapped: false });
@@ -57,7 +73,7 @@ const lineText = (l: CopyLine | undefined) => (l ? { text: l.risk !== "ok" && l.
  * Pairs the generated headlines and texts into up to ten ads. A risky line that has a checked safe
  * version is replaced by it; every ad is then checked again as a whole.
  */
-export function variantsFromCopy(copy: CopyOutput, sector: Sector, rules: RuleRecord[]): CampaignVariant[] {
+export function variantsFromCopy(copy: CopyOutput, sector: Sector, rules: RuleRecord[], brand?: VariantBrand | null): CampaignVariant[] {
   const count = Math.min(CAMPAIGN_VARIANT_COUNT, Math.max(copy.headlines.length, copy.primaryTexts.length));
   const out: CampaignVariant[] = [];
   const seen = new Set<string>();
@@ -70,7 +86,7 @@ export function variantsFromCopy(copy: CopyOutput, sector: Sector, rules: RuleRe
     if (seen.has(key)) continue;
     seen.add(key);
     const text = { headline: h.text, primaryText: p.text, cta: c.text };
-    out.push({ n: out.length + 1, ...text, ...checkVariant(text, sector, rules), safeApplied: h.swapped || p.swapped || c.swapped });
+    out.push({ n: out.length + 1, ...text, ...checkVariant(text, sector, rules, brand), safeApplied: h.swapped || p.swapped || c.swapped });
   }
   return out;
 }

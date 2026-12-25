@@ -140,7 +140,7 @@ test("live rule hints in the analysis wizard: underline, count for screen reader
   const hints = page.getByRole("list", { name: "Canlı kural uyarıları" }).first();
   await expect(hints).toBeVisible();
   await expect(page.locator("[aria-live=polite]").filter({ hasText: /Ana metin: \d+ riskli ifade/ })).toHaveCount(1);
-  await expect(page.locator(".live-u-red, .live-u-yellow, .live-u-info").first()).toBeAttached();
+  await expect(page.locator("[aria-hidden] .marker").first()).toBeAttached();
   const before = await field.inputValue();
   await hints.locator("summary").first().click();
   await expect(hints.getByRole("link", { name: /Kural kartı/ }).first()).toBeVisible();

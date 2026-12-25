@@ -8,8 +8,8 @@ export function Announcement({ text, href, cta }: { text: string; href: string; 
   const [open, setOpen] = useState(true);
   if (!open) return null;
   return (
-    <div className="no-print relative bg-navy-950 px-12 py-0 text-center text-meta text-paper/90">
-      <span className="mr-2 rounded-full bg-blue px-2 py-0.5 text-fine font-bold uppercase tracking-wide text-paper">Yeni</span>
+    <div className="no-print relative bg-ink px-12 py-0 text-center text-meta text-paper/90">
+      <span className="mr-2 rounded-full bg-accent px-2 py-0.5 text-fine font-bold uppercase tracking-wide text-paper">Yeni</span>
       {text}{" "}
       <Link href={href} className="inline-flex min-h-11 items-center font-bold text-paper underline underline-offset-2">
         {cta}

@@ -23,7 +23,7 @@ export default async function AdminCoupons() {
     <div className="grid gap-10">
       <section aria-labelledby="yeni-kupon" className="grid gap-4">
         <div>
-          <h1 id="yeni-kupon" className="font-display text-3xl font-semibold">Kupon oluştur</h1>
+          <h1 id="yeni-kupon" className="font-display text-title">Kupon oluştur</h1>
           <p className="mt-1 max-w-3xl text-small text-ink-soft">
             Kuponlar satın alma sırasında sunucuda ayrılır; toplam ve kişi başı sınırlar eşzamanlı isteklerde de korunur. Shopier her paket için sabit bir ödeme bağlantısı kullandığından ödeme tutarı değiştirilemez; bu yüzden şu an yalnızca ek kredi kuponları kullanılabilir.
           </p>
@@ -53,7 +53,7 @@ export default async function AdminCoupons() {
                       <form action={toggleCouponAction}>
                         <input type="hidden" name="id" value={c.id} />
                         <input type="hidden" name="active" value={c.active ? "0" : "1"} />
-                        <button type="submit" className="min-h-11 rounded-lg px-2 font-semibold text-blue hover:underline" aria-label={`${c.code} kuponunu ${c.active ? "durdur" : "etkinleştir"}`}>
+                        <button type="submit" className="min-h-11 rounded-lg px-2 font-semibold text-accent hover:underline" aria-label={`${c.code} kuponunu ${c.active ? "durdur" : "etkinleştir"}`}>
                           {c.active ? "Aktif · durdur" : "Durduruldu · etkinleştir"}
                         </button>
                       </form>

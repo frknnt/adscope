@@ -37,7 +37,7 @@ export function AnalysisList({ items, showDelete = false }: { items: AnalysisSum
             {showDelete ? (
               <form action={deleteAnalysisAction}>
                 <input type="hidden" name="id" value={a.id} />
-                <button type="submit" className="ml-1 inline-flex size-9 items-center justify-center rounded-full text-muted hover:bg-coral-tint hover:text-coral-deep" aria-label="Analizi ve görselini sil">
+                <button type="submit" className="ml-1 inline-flex size-9 items-center justify-center rounded-full text-muted hover:bg-risk-high-tint hover:text-risk-high" aria-label="Analizi ve görselini sil">
                   <IconTrash className="size-4" />
                 </button>
               </form>

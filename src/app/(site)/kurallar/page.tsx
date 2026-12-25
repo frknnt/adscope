@@ -1,3 +1,4 @@
+import { Marker } from "@/components/marker";
 import type { Metadata } from "next";
 import { IconExternal } from "@/components/icons";
 import { DOMAIN_LABEL, RuleStatusPill, SECTOR_LABEL, formatDateTr } from "@/components/rule-status";
@@ -24,7 +25,7 @@ export default async function RulesPage({ searchParams }: { searchParams: Promis
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-14 sm:px-6">
-      <h1 className="max-w-3xl font-display text-4xl font-semibold leading-tight sm:text-[3.4rem]">Kural kartları ve resmî kaynaklar</h1>
+      <h1 className="max-w-3xl font-display text-4xl leading-tight sm:text-[3.4rem]">Kural kartları ve resmî kaynaklar</h1>
       <p className="mt-5 max-w-3xl text-lg leading-relaxed text-ink-soft">
         AdScope&apos;un gösterdiği her bulgu aşağıdaki kartlardan birine dayanır. Aktif kartların içeriği resmî kaynakta okundu; bu kartlar kırmızı ya da sarı bayrak üretebilir. &quot;Doğrulama bekliyor&quot; olan kartlar yalnızca bilgilendirme notu üretir; ihlal sayılmaz, risk seviyesini değiştirmez.
       </p>
@@ -40,7 +41,7 @@ export default async function RulesPage({ searchParams }: { searchParams: Promis
 
       {groups.map((g) => (
         <section key={g.domain} className="mt-10" aria-labelledby={`h-${g.domain}`}>
-          <h2 id={`h-${g.domain}`} className="font-display text-2xl font-semibold">
+          <h2 id={`h-${g.domain}`} className="font-display text-2xl">
             {DOMAIN_LABEL[g.domain]} <span className="text-base font-normal text-muted">· {g.rules.length} kart</span>
           </h2>
           <div className="mt-5 grid gap-4 md:grid-cols-2">
@@ -58,7 +59,7 @@ export default async function RulesPage({ searchParams }: { searchParams: Promis
                     {r.riskyExamples.slice(0, 2).map((e, i) => (
                       <span key={e}>
                         {i > 0 ? ", " : ""}
-                        <span className="mark-risk">{e}</span>
+                        <Marker level="high" silent>{e}</Marker>
                       </span>
                     ))}
                   </p>
@@ -73,7 +74,7 @@ export default async function RulesPage({ searchParams }: { searchParams: Promis
                   <dt className="text-muted">Hukukçu incelemesi</dt><dd>{REVIEW_LABEL[r.legalReviewStatus]}</dd>
                 </dl>
                 <p className="mt-3 text-meta leading-relaxed text-muted">{r.verificationNote}</p>
-                <a href={r.sourceUrl} target="_blank" rel="noopener noreferrer" className="mt-auto inline-flex min-h-11 items-center gap-1.5 pt-1 text-sm font-semibold text-coral-deep">
+                <a href={r.sourceUrl} target="_blank" rel="noopener noreferrer" className="mt-auto inline-flex min-h-11 items-center gap-1.5 pt-1 text-sm font-semibold text-accent">
                   Resmî kaynak <IconExternal className="size-3.5" aria-hidden />
                   <span className="sr-only">(yeni sekmede açılır)</span>
                 </a>

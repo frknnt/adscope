@@ -16,7 +16,7 @@ const STEPS = [
 export default function HowItWorksPage() {
   return (
     <div className="mx-auto max-w-6xl px-4 py-14 sm:px-6">
-      <h1 className="max-w-3xl font-display text-4xl font-semibold leading-tight sm:text-[3.4rem]">Yaklaşık bir dakikada, yedi adımda ön kontrol.</h1>
+      <h1 className="max-w-3xl font-display text-4xl leading-tight sm:text-[3.4rem]">Yaklaşık bir dakikada, yedi adımda ön kontrol.</h1>
       <p className="mt-5 max-w-2xl text-lg leading-relaxed text-ink-soft">
         AdScope bir reklam yöneticisi ya da hukuk danışmanı değildir. Yayına çıkmadan önce bakılması gerekenleri sıralayan, her bulguyu kaynağıyla gösteren bir kontrol listesidir.
       </p>
@@ -24,7 +24,7 @@ export default function HowItWorksPage() {
       <ol className="mt-12 grid gap-x-10 gap-y-8 md:grid-cols-2">
         {STEPS.map((s, i) => (
           <li key={s.t} className="grid grid-cols-[3rem_1fr] gap-4">
-            <span className="font-display text-4xl font-semibold leading-none text-coral-deep tabular" aria-hidden>
+            <span className="font-display text-4xl leading-none text-risk-high tabular" aria-hidden>
               {String(i + 1).padStart(2, "0")}
             </span>
             <div>
@@ -39,7 +39,7 @@ export default function HowItWorksPage() {
       </ol>
 
       <section className="mt-20 grid gap-10 border-t border-line pt-14 lg:grid-cols-[1fr_1.4fr]">
-        <h2 className="font-display text-3xl font-semibold leading-tight">Skorlar nasıl hesaplanır?</h2>
+        <h2 className="font-display text-3xl leading-tight">Skorlar nasıl hesaplanır?</h2>
         <div className="space-y-8 leading-relaxed text-ink-soft">
           <div>
             <h3 className="text-lg font-bold text-ink">Meta ret riski (0–100)</h3>

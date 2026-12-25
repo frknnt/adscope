@@ -3,15 +3,15 @@ import type { Level } from "@/lib/engine/types";
 export const LEVEL_LABEL: Record<Level, string> = { low: "Düşük", medium: "Orta", high: "Yüksek" };
 
 const LEVEL_STYLE: Record<Level, string> = {
-  low: "bg-green-tint text-green",
-  medium: "bg-amber-tint text-amber",
-  high: "bg-coral-tint text-coral-deep",
+  low: "bg-risk-low-tint text-risk-low",
+  medium: "bg-risk-mid-tint text-risk-mid",
+  high: "bg-risk-high-tint text-risk-high",
 };
 
 export function LevelPill({ level, prefix }: { level: Level | null; prefix?: string }) {
   if (!level) return <span className="text-muted">—</span>;
   return (
-    <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-meta font-bold uppercase tracking-wide ${LEVEL_STYLE[level]}`}>
+    <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-meta font-semibold ${LEVEL_STYLE[level]}`}>
       <span className="size-1.5 rounded-full bg-current" aria-hidden />
       {prefix ? `${prefix} ` : ""}
       {LEVEL_LABEL[level]}
@@ -30,8 +30,8 @@ export function ScaleBar({ value, invert = false, label }: { value: number; inve
         className="relative h-2 rounded-full"
         style={{
           background: invert
-            ? "linear-gradient(90deg, #e2553a 0%, #e9b43c 50%, #3f8a64 100%)"
-            : "linear-gradient(90deg, #3f8a64 0%, #e9b43c 45%, #e2553a 80%)",
+            ? "linear-gradient(90deg, var(--risk-high) 0%, var(--risk-mid) 50%, var(--risk-low) 100%)"
+            : "linear-gradient(90deg, var(--risk-low) 0%, var(--risk-mid) 45%, var(--risk-high) 80%)",
         }}
         role="meter"
         aria-label={label}
@@ -40,7 +40,7 @@ export function ScaleBar({ value, invert = false, label }: { value: number; inve
         aria-valuenow={v}
       >
         <span
-          className="absolute top-1/2 size-4 -translate-x-1/2 -translate-y-1/2 rounded-full border-[3px] border-card bg-ink shadow-[0_2px_6px_rgba(19,33,60,.35)]"
+          className="absolute top-1/2 size-4 -translate-x-1/2 -translate-y-1/2 rounded-full border-[3px] border-card bg-ink"
           style={{ left: `${v}%` }}
         />
       </div>

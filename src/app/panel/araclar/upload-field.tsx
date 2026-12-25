@@ -18,7 +18,7 @@ export function UploadField({ id, label, file, onFile, hint }: { id: string; lab
   }, [file]);
   return (
     <div className="grid gap-2">
-      <label htmlFor={id} className="flex min-h-24 cursor-pointer flex-col items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-line-strong bg-card px-4 py-5 text-center hover:border-ink focus-within:border-ink focus-within:ring-2 focus-within:ring-coral/40">
+      <label htmlFor={id} className="flex min-h-24 cursor-pointer flex-col items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-line-strong bg-card px-4 py-5 text-center hover:border-ink focus-within:border-ink focus-within:ring-2 focus-within:ring-risk-high/40">
         <IconUpload className="size-6 text-ink-soft" aria-hidden />
         <span className="font-semibold text-ink">{file ? "Başka fotoğraf seç" : label}</span>
         <span className="text-meta text-muted">{hint ?? "JPG, PNG ya da WebP, en fazla 5 MB."}</span>

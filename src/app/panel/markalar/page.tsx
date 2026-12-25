@@ -21,7 +21,7 @@ export default async function BrandsPage() {
     <div>
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="font-display text-4xl font-semibold leading-tight">Markalar</h1>
+          <h1 className="font-display text-title">Markalar</h1>
           <p className="mt-2 max-w-2xl text-ink-soft">
             Ajans olarak birden fazla markayı yönet. Her markanın kiti (renkler, yazı tipi, slogan, zorunlu ibareler, yasaklı kelimeler) analizde ve üretimde kullanılır; hedef kitle profilleri metin üretiminde seçilebilir.
           </p>
@@ -44,7 +44,7 @@ export default async function BrandsPage() {
                     // eslint-disable-next-line @next/next/no-img-element
                     <img src={`/api/brands/${b.id}/logo`} alt="" className="size-12 rounded-xl border border-line bg-card object-contain" />
                   ) : (
-                    <span aria-hidden className="grid size-12 place-items-center rounded-xl bg-blue-tint text-lg font-extrabold text-blue">{b.name.slice(0, 1).toLocaleUpperCase("tr-TR")}</span>
+                    <span aria-hidden className="grid size-12 place-items-center rounded-xl bg-accent-tint text-lg font-extrabold text-accent">{b.name.slice(0, 1).toLocaleUpperCase("tr-TR")}</span>
                   )}
                   <div className="min-w-0 flex-1">
                     <h3 className="truncate text-lg font-bold">{b.name}</h3>
@@ -71,7 +71,7 @@ export default async function BrandsPage() {
                   </span>
                   <form action={deleteBrandAction}>
                     <input type="hidden" name="id" value={b.id} />
-                    <button type="submit" className="inline-flex h-10 items-center text-small font-semibold text-coral-deep">Markayı sil<span className="sr-only">: {b.name}</span></button>
+                    <button type="submit" className="inline-flex h-10 items-center text-small font-semibold text-risk-high">Markayı sil<span className="sr-only">: {b.name}</span></button>
                   </form>
                 </div>
               </li>

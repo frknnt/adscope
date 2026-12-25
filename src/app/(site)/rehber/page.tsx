@@ -13,7 +13,7 @@ export const metadata: Metadata = {
 export default function GuidesIndex() {
   return (
     <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6 sm:py-16">
-      <h1 className="max-w-3xl font-display text-4xl font-semibold leading-tight sm:text-[3rem]">Sektör rehberleri</h1>
+      <h1 className="max-w-3xl font-display text-4xl leading-tight sm:text-[3rem]">Sektör rehberleri</h1>
       <p className="mt-4 max-w-2xl text-lg text-ink-soft">Her rehber AdScope kural kartlarından ve kartların dayandığı resmî kaynaklardan oluşur.</p>
       <ul className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {Object.entries(GUIDE_SLUGS).map(([slug, sector]) => (

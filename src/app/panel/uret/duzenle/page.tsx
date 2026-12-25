@@ -33,7 +33,7 @@ export default async function EditorPage({ searchParams }: { searchParams: Promi
       <nav aria-label="Konum" className="text-small text-muted">
         <Link href={`/panel/uret?sekme=gorsel&${creativeQueryString(q)}#gorseller`}>Görsele dön</Link>
       </nav>
-      <h1 className="mt-2 font-display text-4xl font-semibold leading-tight">Görseli düzenle</h1>
+      <h1 className="mt-2 font-display text-title">Görseli düzenle</h1>
       <p className="mt-2 max-w-3xl text-ink-soft">
         Başlangıç: {sourceLabel}. Katmanı seç, sürükle ya da ok tuşlarıyla taşı, köşesinden boyutlandır. Önizleme sunucuda, indirilecek PNG ile aynı çizimle hazırlanır ve ücretsizdir; tam boyutlu indirme 1 kredi.
       </p>

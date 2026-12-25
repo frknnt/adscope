@@ -111,22 +111,22 @@ export function VariantPaste({
       <div aria-live="polite" className="min-w-0">
         {state.status === "idle" ? (
           <div className="hidden rounded-2xl border border-dashed border-line-strong px-6 py-16 text-center xl:block">
-            <p className="font-display text-xl font-semibold">Sonuçlar burada listelenir.</p>
+            <p className="font-display text-xl">Sonuçlar burada listelenir.</p>
             <p className="mt-2 text-ink-soft">Her varyantın riski, en kritik bulgusu ve güvenli sürümü tek tabloda.</p>
           </div>
         ) : null}
-        {state.status === "error" ? <p role="alert" className="rounded-xl bg-coral-tint px-4 py-3 font-medium text-coral-deep">{state.message}</p> : null}
+        {state.status === "error" ? <p role="alert" className="rounded-xl bg-risk-high-tint px-4 py-3 font-medium text-risk-high">{state.message}</p> : null}
         {state.status === "done" ? (
           <section aria-labelledby={`${id}-sonuc`}>
             <div className="flex flex-wrap items-center justify-between gap-3">
-              <h2 id={`${id}-sonuc`} className="font-display text-2xl font-semibold">
+              <h2 id={`${id}-sonuc`} className="font-display text-2xl">
                 {state.rows.length} varyant · {state.rows.filter((r) => r.red).length} kırmızı, {state.rows.filter((r) => !r.red && r.yellow).length} sarı bayraklı
               </h2>
               <button type="button" onClick={() => void copySafest()} className="min-h-11 rounded-full border border-line-strong px-4 text-small font-semibold hover:bg-paper-2">
                 En güvenli 3&apos;ü kopyala
               </button>
             </div>
-            {copied ? <p role="status" className="mt-2 text-small text-green">{copied}</p> : null}
+            {copied ? <p role="status" className="mt-2 text-small text-risk-low">{copied}</p> : null}
             <DataTable label="Varyant sonuçları" className="mt-4">
               <table className="w-full min-w-[40rem] text-left text-small">
                 <thead className="border-b border-line bg-paper-2 text-meta text-muted">

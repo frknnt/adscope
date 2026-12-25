@@ -32,7 +32,7 @@ export function AiVoiceNotice() {
       {AI_VOICE_RULE_IDS.map((id, i) => (
         <span key={id}>
           {i ? " · " : ""}
-          <a href={`/kurallar#${id}`} className="font-semibold text-blue">{id}</a>
+          <a href={`/kurallar#${id}`} className="font-semibold text-accent">{id}</a>
         </span>
       ))}
     </p>
@@ -149,7 +149,7 @@ export function VoicePanel({ scriptId, scenes, sector, platform, enabled, balanc
               </span>
             </div>
             <LiveTextField id={`dis-ses-${i}`} label={`${i + 1}. sahne dış sesi`} value={texts[i] ?? ""} onChange={(v) => setTexts((t) => Object.assign([...t], { [i]: v }))} sector={sector} platform={platform} maxLength={MAX_VOICE_TEXT} multiline rows={2} placeholder="Bu sahnede dış ses yok" />
-            {red[i] ? <p className="text-meta font-semibold text-coral-deep">Yüksek riskli ifade var: seslendirmeden önce düzelt ya da güvenli sürümü uygula.</p> : null}
+            {red[i] ? <p className="text-meta font-semibold text-risk-high">Yüksek riskli ifade var: seslendirmeden önce düzelt ya da güvenli sürümü uygula.</p> : null}
             {preview?.index === i ? (
               // A five-second sample of the line just written; the text is on screen above it.
                
@@ -163,11 +163,11 @@ export function VoicePanel({ scriptId, scenes, sector, platform, enabled, balanc
         <button type="button" disabled={!voiced.length || Boolean(busy) || blocked.length > 0 || noCredit} onClick={() => void voiceLines(voiced, "all")} className={buttonClass("accent")}>
           {busy === "all" ? "Seslendiriliyor…" : `Tüm dış sesi seslendir · ${VOICEOVER_CREDIT_COST} kredi`}
         </button>
-        {blocked.length ? <span className="text-small text-coral-deep">Önce düzelt: {blocked.map((i) => `${i + 1}. sahne`).join(", ")}</span> : null}
-        {noCredit ? <span className="text-small text-coral-deep">Kredin kalmadı. Krediler sayfasından paket alabilirsin.</span> : null}
+        {blocked.length ? <span className="text-small text-risk-high">Önce düzelt: {blocked.map((i) => `${i + 1}. sahne`).join(", ")}</span> : null}
+        {noCredit ? <span className="text-small text-risk-high">Kredin kalmadı. Krediler sayfasından paket alabilirsin.</span> : null}
       </div>
-      {error ? <p role="alert" className="rounded-xl bg-coral-tint px-4 py-3 text-body font-medium text-coral-deep">{error}</p> : null}
-      {done ? <p role="status" className="rounded-xl bg-green-tint px-4 py-3 text-body font-medium text-green">{done}</p> : null}
+      {error ? <p role="alert" className="rounded-xl bg-risk-high-tint px-4 py-3 text-body font-medium text-risk-high">{error}</p> : null}
+      {done ? <p role="status" className="rounded-xl bg-risk-low-tint px-4 py-3 text-body font-medium text-risk-low">{done}</p> : null}
 
       {voiceovers.length ? (
         <div className="grid gap-3">
@@ -180,12 +180,12 @@ export function VoicePanel({ scriptId, scenes, sector, platform, enabled, balanc
                   <li key={s.index} className="grid gap-1">
                     <span className="flex flex-wrap items-center justify-between gap-2 text-meta">
                       <span className="font-semibold">{s.index + 1}. sahne · {sec(s.seconds)}</span>
-                      <a href={`/api/generations/${v.id}/files/${j}`} download className="font-semibold text-blue">WAV indir<span className="sr-only">: {s.index + 1}. sahne</span></a>
+                      <a href={`/api/generations/${v.id}/files/${j}`} download className="font-semibold text-accent">WAV indir<span className="sr-only">: {s.index + 1}. sahne</span></a>
                     </span>
                     {/* The line's text is shown in the scene list above; this is its synthetic reading. */}
                     { }
                     <audio src={`/api/generations/${v.id}/files/${j}`} controls preload="none" aria-label={`${s.index + 1}. sahne seslendirmesi`} className="w-full" />
-                    {s.overrun ? <span className="text-meta text-coral-deep">Ses sahne süresinden uzun. Metni kısalt ya da hızı artır.</span> : null}
+                    {s.overrun ? <span className="text-meta text-risk-high">Ses sahne süresinden uzun. Metni kısalt ya da hızı artır.</span> : null}
                   </li>
                 ))}
               </ul>

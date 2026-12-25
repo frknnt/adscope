@@ -34,7 +34,7 @@ export function RuleTrustBand({ link = false, className = "" }: { link?: boolean
           </li>
         </ul>
         {link ? (
-          <Link href="/kurallar" className="inline-flex min-h-11 items-center text-body font-semibold text-blue sm:ml-auto">
+          <Link href="/kurallar" className="inline-flex min-h-11 items-center text-body font-semibold text-accent sm:ml-auto">
             Kartları ve kaynakları gör
           </Link>
         ) : null}

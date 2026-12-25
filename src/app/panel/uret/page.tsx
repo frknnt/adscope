@@ -7,6 +7,7 @@ import { CAMPAIGN_PACKAGE_CREDIT_COST, CAMPAIGN_PICK } from "@/lib/campaign/cost
 import type { CopyStored } from "@/lib/copy/service";
 import { COPY_LIMITS } from "@/lib/copy/limits";
 import { getRepo } from "@/lib/data";
+import { panelPrefs } from "@/lib/panel/prefs";
 import { PLATFORM_SHORT } from "@/lib/platforms";
 import type { ScriptStored } from "@/lib/script/service";
 import { getTtsProvider, type VoiceoverStored } from "@/lib/speech/voiceover";
@@ -29,6 +30,7 @@ export default async function GeneratePage({ searchParams }: { searchParams: Pro
   // The campaign package is the first tab; links to a copy result (?sonuc=) still open the text tab.
   const tab = sp.sekme === "gorsel" || sp.sekme === "video" || sp.sekme === "senaryo" || sp.sekme === "metin" ? sp.sekme : sp.sonuc ? "metin" : "paket";
   const [profile, brands, audiences, balance, recent] = await Promise.all([repo.getProfile(), repo.listBrands(), repo.listAudiences(), repo.getBalance(), repo.listGenerations(tab === "senaryo" ? "script" : tab === "paket" ? "campaign" : "copy", 8)]);
+  const { activeBrand } = await panelPrefs(brands);
   const aiOn = Boolean(getAiProvider()?.generateCopy);
   const resultId = typeof sp.sonuc === "string" ? sp.sonuc : null;
   const result = resultId && /^[0-9a-f-]{36}$/i.test(resultId) ? await repo.getGeneration(resultId) : null;
@@ -49,7 +51,7 @@ export default async function GeneratePage({ searchParams }: { searchParams: Pro
     <div>
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="font-display text-4xl font-semibold leading-tight">Üret</h1>
+          <h1 className="font-display text-title">Üret</h1>
           <p className="mt-2 max-w-2xl text-ink-soft">
             Ürün sayfandan tek akışta kampanya paketi hazırla ya da metin, görsel, video ve senaryoyu ayrı ayrı üret. Üretilen her metin kural motorundan geçer; riskli olanların yanında güvenli sürümü gösterilir.
           </p>
@@ -78,7 +80,7 @@ export default async function GeneratePage({ searchParams }: { searchParams: Pro
             pick={CAMPAIGN_PICK}
             initial={{
               url: typeof sp.adres === "string" && /^https?:\/\//i.test(sp.adres) ? sp.adres.slice(0, 2048) : "",
-              brandId: typeof sp.marka === "string" ? sp.marka : "",
+              brandId: typeof sp.marka === "string" ? sp.marka : (activeBrand ?? ""),
               auto: sp.basla === "1",
             }}
           />
@@ -119,7 +121,7 @@ export default async function GeneratePage({ searchParams }: { searchParams: Pro
                     const s = g.output as unknown as ScriptStored;
                     return (
                       <li key={g.id}>
-                        <Link href={`/panel/uret?sekme=senaryo&sonuc=${g.id}#senaryo`} className={`flex items-center justify-between gap-3 rounded-xl border px-4 py-2.5 text-small no-underline ${g.id === result?.id ? "border-blue bg-blue-tint/40" : "border-line bg-card hover:border-line-strong"}`}>
+                        <Link href={`/panel/uret?sekme=senaryo&sonuc=${g.id}#senaryo`} className={`flex items-center justify-between gap-3 rounded-xl border px-4 py-2.5 text-small no-underline ${g.id === result?.id ? "border-accent bg-accent-tint/40" : "border-line bg-card hover:border-line-strong"}`}>
                           <span className="min-w-0 truncate font-semibold text-ink">{s.input?.productName || "Ürün"} · {s.script?.duration ?? ""} sn</span>
                           <span className="shrink-0 text-meta text-muted">{dateFmt.format(new Date(g.createdAt))}</span>
                         </Link>
@@ -131,7 +133,7 @@ export default async function GeneratePage({ searchParams }: { searchParams: Pro
             ) : null}
           </div>
           <section id="senaryo" aria-labelledby="senaryo-baslik" className="min-w-0">
-            <h2 id="senaryo-baslik" className="font-display text-2xl font-semibold">{storedScript ? `Senaryo: ${storedScript.input.productName || "ürün"}` : "Senaryo"}</h2>
+            <h2 id="senaryo-baslik" className="font-display text-xl">{storedScript ? `Senaryo: ${storedScript.input.productName || "ürün"}` : "Senaryo"}</h2>
             <div className="mt-4">
               {storedScript ? (
                 <ScriptResults
@@ -184,7 +186,7 @@ export default async function GeneratePage({ searchParams }: { searchParams: Pro
                     const s = g.output as unknown as CopyStored;
                     return (
                       <li key={g.id}>
-                        <Link href={`/panel/uret?sonuc=${g.id}#sonuc`} className={`flex items-center justify-between gap-3 rounded-xl border px-4 py-2.5 text-small no-underline ${g.id === result?.id ? "border-blue bg-blue-tint/40" : "border-line bg-card hover:border-line-strong"}`}>
+                        <Link href={`/panel/uret?sonuc=${g.id}#sonuc`} className={`flex items-center justify-between gap-3 rounded-xl border px-4 py-2.5 text-small no-underline ${g.id === result?.id ? "border-accent bg-accent-tint/40" : "border-line bg-card hover:border-line-strong"}`}>
                           <span className="min-w-0 truncate font-semibold text-ink">{s.input?.productName || "Ürün"}</span>
                           <span className="shrink-0 text-meta text-muted">
                             {g.platform ? PLATFORM_SHORT[g.platform] : ""} · {dateFmt.format(new Date(g.createdAt))}
@@ -198,7 +200,7 @@ export default async function GeneratePage({ searchParams }: { searchParams: Pro
             ) : null}
           </div>
           <section id="sonuc" aria-labelledby="sonuc-baslik" className="min-w-0">
-            <h2 id="sonuc-baslik" className="font-display text-2xl font-semibold">{stored ? `Öneriler: ${stored.input.productName || "ürün"}` : "Öneriler"}</h2>
+            <h2 id="sonuc-baslik" className="font-display text-xl">{stored ? `Öneriler: ${stored.input.productName || "ürün"}` : "Öneriler"}</h2>
             <div className="mt-4">
               {stored && result?.platform ? (
                 <CopyResults copy={stored.copy} platform={result.platform} sector={brands.find((b) => b.id === result.brandId)?.sector ?? profile?.defaultSector ?? "genel"} limits={COPY_LIMITS[result.platform]} aiFailed={stored.aiFailed} brandId={result.brandId} />

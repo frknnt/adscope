@@ -18,7 +18,7 @@ export default async function OnboardingPage({ searchParams }: { searchParams: P
       <div className="mt-5 rounded-3xl border border-line bg-card p-6 shadow-raised sm:p-8">
         {noSite ? (
           <>
-            <h1 className="font-display text-3xl font-semibold leading-tight sm:text-4xl">Hoş geldin. {balance} analiz kredin hazır.</h1>
+            <h1 className="font-display text-title leading-tight sm:text-4xl">Hoş geldin. {balance} analiz kredin hazır.</h1>
             <p className="mt-3 text-ink-soft">İki küçük bilgi, raporlarını sektörüne göre ayarlamamıza yeter. Hepsini sonra Ayarlar&apos;dan değiştirebilirsin.</p>
             <OnboardingForm profile={profile} />
             <p className="mt-4 text-center text-small">
@@ -29,7 +29,7 @@ export default async function OnboardingPage({ searchParams }: { searchParams: P
           </>
         ) : (
           <>
-            <h1 className="font-display text-3xl font-semibold leading-tight sm:text-4xl">Hoş geldin. {balance} analiz kredin hazır.</h1>
+            <h1 className="font-display text-title leading-tight sm:text-4xl">Hoş geldin. {balance} analiz kredin hazır.</h1>
             <p className="mt-3 mb-6 text-ink-soft">
               <strong className="text-ink">Tek soru: siten ne?</strong> Adresini yaz; marka kitini, sektörünü ve sitende dikkat çeken ilk ifadeleri aynı ekranda gösterelim. Onaylarsan ilk kampanya paketin bu adresle hazırlanır.
             </p>

@@ -33,8 +33,8 @@ export default async function SharedReviewPage({ params }: { params: Promise<{ t
           ) : (
             <Logo href="/" />
           )}
-          <p className="mt-4 text-meta font-bold uppercase tracking-wide text-coral-deep">Avukat incelemesi için gönderildi</p>
-          <h1 className="mt-1 font-display text-3xl font-semibold leading-tight">{a.headline || a.primaryText.slice(0, 80) || "Reklam ön kontrol raporu"}</h1>
+          <p className="mt-4 text-meta font-bold uppercase tracking-wide text-risk-high">Avukat incelemesi için gönderildi</p>
+          <h1 className="mt-1 font-display text-3xl leading-tight">{a.headline || a.primaryText.slice(0, 80) || "Reklam ön kontrol raporu"}</h1>
           <p className="mt-1.5 text-sm text-muted">
             {[branding.brandName, branding.agencyName ? `Gönderen: ${branding.agencyName}` : null, SECTOR_LABEL[a.sector], PLATFORM_SHORT[a.platform], formatDateTimeTr(a.completedAt ?? a.createdAt)]
               .filter(Boolean)

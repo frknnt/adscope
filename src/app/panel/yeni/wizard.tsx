@@ -2,11 +2,13 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { IconAlert, IconImage, IconUpload, IconVideo } from "@/components/icons";
 import { LiveTextField } from "@/components/live-check";
-import { Button, Field, inputClass, selectClass, Stepper } from "@/components/ui";
+import { Button, Field, inputClass, selectClass } from "@/components/ui";
 import { creditCostFor } from "@/lib/analysis/cost";
+import { takeHandedOffFile } from "@/lib/panel/handoff";
+import { FocusBar } from "./focus-bar";
 import { AdPreview, PreviewFrame } from "./preview";
 import { analyzeAudio, extractVideoFrames, VIDEO_MIME, videoErrorMessage, type AudioInfo, type ExtractedVideo } from "@/lib/video/extract-frames";
 
@@ -15,6 +17,8 @@ import { isPlatform, PLATFORM_IDS, PLATFORM_INFO, PLATFORM_SHORT, type Platform 
 type BrandOpt = { id: string; name: string; sector: Sector };
 
 const STEPS = ["Kreatif", "Metin", "Sektör", "Beyanlar", "Ret mesajı", "Kontrol"] as const;
+/** The focus mode has no panel padding; the wizard brings its own. */
+const BODY = "mx-auto max-w-[76rem] px-4 pb-16 pt-6 sm:px-8 sm:pt-8";
 const FRAME_COUNT = 6;
 /** Seconds of audio sent for speech-to-text (only with consent). */
 const SPEECH_SECONDS = 90;
@@ -45,6 +49,7 @@ export type WizardInitial = {
   platform?: Platform;
   landingUrl?: string;
   media?: "image" | "video";
+  brandId?: string;
 };
 type Media = "image" | "video";
 const DRAFT_KEY = "adscope:yeni-analiz-taslak";
@@ -67,7 +72,7 @@ type Phase = { kind: "editing" } | { kind: "submitting" } | { kind: "error"; mes
 function Counter({ value, soft, max }: { value: string; soft: number; max: number }) {
   const n = [...value].length;
   return (
-    <span className={`tabular ${n > soft ? "text-amber" : "text-muted"}`}>
+    <span className={`tabular ${n > soft ? "text-risk-mid" : "text-muted"}`}>
       {n} / {max}
       {n > soft ? ` · ${soft} karakterden sonrası mobilde kesilebilir` : ""}
     </span>
@@ -89,12 +94,15 @@ export function AnalysisWizard({
   balance,
   speechEnabled = false,
   initial,
+  notice,
 }: {
   brands: BrandOpt[];
   defaultSector: Sector;
   balance: number;
   speechEnabled?: boolean;
   initial?: WizardInitial;
+  /** Server-rendered note above the form (template info). */
+  notice?: ReactNode;
 }) {
   const router = useRouter();
   const ids = useId();
@@ -121,7 +129,7 @@ export function AnalysisWizard({
   const [speechOptIn, setSpeechOptIn] = useState(false);
   const [shot, setShot] = useState<ShotState>(null);
   const [shotError, setShotError] = useState<string | null>(null);
-  const [brandId, setBrandId] = useState<string>("");
+  const [brandId, setBrandId] = useState<string>(initial?.brandId ?? "");
   const [flags, setFlags] = useState({
     influencerPost: false,
     aiHumanCharacter: false,
@@ -197,6 +205,13 @@ export function AnalysisWizard({
     return () => {
       cancelled = true;
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- one-time read on mount
+  }, []);
+
+  // Dropped on the "Oluştur" page: the file waits in memory for this mount.
+  useEffect(() => {
+     
+    acceptAny(takeHandedOffFile() ?? undefined);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- one-time read on mount
   }, []);
 
@@ -466,9 +481,12 @@ export function AnalysisWizard({
 
   if (phase.kind === "submitting") {
     return (
-      <div className="sheet mt-8 rounded-2xl border border-line px-6 py-12 text-center" role="status" aria-live="polite">
-        <div className="mx-auto size-12 animate-spin rounded-full border-[3px] border-line border-t-coral motion-reduce:animate-none" aria-hidden />
-        <p className="mt-6 font-display text-2xl font-semibold">Reklamın inceleniyor…</p>
+      <>
+      <FocusBar steps={[...STEPS, "Rapor"]} current={STEPS.length} />
+      <div className={BODY}>
+      <div className="px-6 py-20 text-center" role="status" aria-live="polite">
+        <div className="mx-auto size-12 animate-spin rounded-full border-[3px] border-line border-t-accent motion-reduce:animate-none" aria-hidden />
+        <p className="mt-6 font-display text-xl">Reklamın inceleniyor…</p>
         <p className="mx-auto mt-2 max-w-md text-ink-soft">
           {media === "video" ? "Video kareleri doğrulanıyor" : "Görsel doğrulanıyor"}
           {media === "video" && speechEnabled && speechOptIn && video?.wav ? ", konuşma yazıya dökülüyor" : ""}
@@ -476,6 +494,8 @@ export function AnalysisWizard({
           sayfadan ayrılma.
         </p>
       </div>
+      </div>
+      </>
     );
   }
 
@@ -484,6 +504,7 @@ export function AnalysisWizard({
       <AdPreview
         platform={platform}
         imageUrl={media === "video" ? (video?.frames[0]?.url ?? null) : (image?.url ?? null)}
+        ratio={media === "video" ? (video ? video.width / video.height : null) : image ? image.width / image.height : null}
         headline={headline}
         primaryText={primaryText}
         description={description}
@@ -492,6 +513,9 @@ export function AnalysisWizard({
     </PreviewFrame>
   );
 
+  const dirty = Boolean(
+    image || video || shot || transcript.trim() || rejection.trim() || landingUrl.trim() !== (initial?.landingUrl ?? "") || headline !== (initial?.headline ?? "") || primaryText !== (initial?.primaryText ?? "") || description !== (initial?.description ?? ""),
+  );
   const stepTitle = [
     media === "video" ? "Reklam videosunu seç" : "Reklam görselini yükle",
     "Reklam metnini gir",
@@ -502,7 +526,10 @@ export function AnalysisWizard({
   ][step];
 
   return (
-    <div className="mt-8">
+    <>
+    <FocusBar steps={[...STEPS, "Rapor"]} current={step} dirty={dirty} />
+    <div className={BODY}>
+      {notice}
       {fromShare ? (
         <p role="status" className="mb-6 max-w-3xl rounded-xl bg-info-tint px-4 py-3 text-body text-info">
           Telefonundan paylaştığın içerik aktarıldı. Göndermeden önce metni ve görseli kontrol et.
@@ -514,7 +541,7 @@ export function AnalysisWizard({
         </p>
       ) : null}
       {draft ? (
-        <div role="status" className="mb-6 flex max-w-3xl flex-wrap items-center justify-between gap-3 rounded-xl border border-blue/20 bg-blue-tint px-4 py-3">
+        <div role="status" className="mb-6 flex max-w-3xl flex-wrap items-center justify-between gap-3 rounded-xl border border-accent/20 bg-accent-tint px-4 py-3">
           <p className="text-body text-ink">
             Bu tarayıcıda kaydedilmiş bir metin taslağın var
             {draft.savedAt && !Number.isNaN(Date.parse(draft.savedAt))
@@ -532,27 +559,25 @@ export function AnalysisWizard({
           </span>
         </div>
       ) : null}
-      <Stepper steps={[...STEPS, "Rapor"]} current={step} />
-
-      <div className="mt-6 grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_19rem]">
+      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
         <section className="min-w-0 rounded-2xl border border-line bg-card p-5 shadow-card sm:p-8" aria-labelledby={`${ids}-h`}>
-          <h2 id={`${ids}-h`} ref={headingRef} tabIndex={-1} className="font-display text-2xl font-semibold outline-none">
+          <h2 id={`${ids}-h`} ref={headingRef} tabIndex={-1} className="font-display text-title outline-none">
             <span className="sr-only">Adım {step + 1} / 7: </span>
             {stepTitle}
           </h2>
 
           {phase.kind === "error" ? (
-            <div role="alert" className="mt-5 flex gap-3 rounded-xl bg-coral-tint px-4 py-3 text-body text-coral-deep">
+            <div role="alert" className="mt-5 flex gap-3 rounded-xl bg-risk-high-tint px-4 py-3 text-body text-risk-high">
               <IconAlert className="mt-0.5 size-5 shrink-0" />
               <div>
                 <p className="font-semibold">{phase.message}</p>
                 {phase.analysisId ? (
-                  <Link href={`/panel/analiz/${phase.analysisId}`} className="font-semibold text-coral-deep">
+                  <Link href={`/panel/analiz/${phase.analysisId}`} className="font-semibold text-accent">
                     Kaydı görüntüle
                   </Link>
                 ) : null}
                 {!phase.retryable ? (
-                  <Link href="/panel/krediler" className="ml-3 font-semibold text-coral-deep">
+                  <Link href="/panel/krediler" className="ml-3 font-semibold text-accent">
                     Kredi yükle
                   </Link>
                 ) : null}
@@ -571,7 +596,7 @@ export function AnalysisWizard({
                 ).map(([value, label, Icon]) => (
                   <label
                     key={value}
-                    className="flex cursor-pointer items-center gap-2 rounded-lg px-4 py-2 text-body font-semibold text-ink-soft has-[:checked]:bg-ink has-[:checked]:text-paper has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-coral"
+                    className="flex cursor-pointer items-center gap-2 rounded-lg px-4 py-2 text-body font-semibold text-ink-soft has-[:checked]:bg-ink has-[:checked]:text-paper has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-accent"
                   >
                     <input
                       type="radio"
@@ -601,14 +626,14 @@ export function AnalysisWizard({
                   setDragOver(false);
                   acceptAny(e.dataTransfer.files?.[0]);
                 }}
-                className={`mt-4 grid cursor-pointer place-items-center rounded-2xl border-2 border-dashed px-6 py-10 text-center transition-colors ${dragOver ? "border-coral bg-coral-tint/40" : "border-line-strong bg-paper/60 hover:bg-paper-2/60"}`}
+                className={`mt-4 grid cursor-pointer place-items-center rounded-2xl border-2 border-dashed px-6 py-10 text-center transition-colors ${dragOver ? "border-accent bg-accent-tint" : "border-line-strong bg-paper/60 hover:bg-paper-2/60"}`}
               >
                 {media === "image" && image ? (
                   // eslint-disable-next-line @next/next/no-img-element
                   <img src={image.url} alt="Yüklenecek reklam görselinin önizlemesi" className="max-h-72 rounded-lg border border-line object-contain shadow-sm" />
                 ) : media === "video" && videoBusy ? (
                   <span className="flex flex-col items-center gap-3 text-ink-soft" role="status">
-                    <span className="size-8 animate-spin rounded-full border-[3px] border-line border-t-coral motion-reduce:animate-none" aria-hidden />
+                    <span className="size-8 animate-spin rounded-full border-[3px] border-line border-t-accent motion-reduce:animate-none" aria-hidden />
                     <span className="font-semibold text-ink">Videodan kareler alınıyor…</span>
                   </span>
                 ) : media === "video" && video ? (
@@ -658,7 +683,7 @@ export function AnalysisWizard({
                     })}
                   </span>{" "}
                   MB{" "}
-                  <button type="button" className="ml-2 font-semibold text-coral-deep underline-offset-4 hover:underline" onClick={() => fileInput.current?.click()}>
+                  <button type="button" className="ml-2 font-semibold text-risk-high underline-offset-4 hover:underline" onClick={() => fileInput.current?.click()}>
                     Değiştir
                   </button>
                 </p>
@@ -676,7 +701,7 @@ export function AnalysisWizard({
                     })}
                   </span>{" "}
                   sn · <span className="tabular">{video.frames.length}</span> kare analiz edilecek{" "}
-                  <button type="button" className="ml-2 font-semibold text-coral-deep underline-offset-4 hover:underline" onClick={() => fileInput.current?.click()}>
+                  <button type="button" className="ml-2 font-semibold text-risk-high underline-offset-4 hover:underline" onClick={() => fileInput.current?.click()}>
                     Değiştir
                   </button>
                 </p>
@@ -688,7 +713,7 @@ export function AnalysisWizard({
                 </p>
               ) : null}
               {imageError ? (
-                <p id={`${ids}-file-err`} role="alert" className="mt-3 text-body font-medium text-coral-deep">
+                <p id={`${ids}-file-err`} role="alert" className="mt-3 text-body font-medium text-risk-high">
                   {imageError}
                 </p>
               ) : null}
@@ -785,7 +810,7 @@ export function AnalysisWizard({
                   {PLATFORM_IDS.map((p) => (
                     <label
                       key={p}
-                      className="flex h-10 flex-1 cursor-pointer items-center justify-center rounded-lg px-4 text-small font-semibold text-ink-soft has-[:checked]:bg-card has-[:checked]:text-ink has-[:checked]:shadow-card has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-blue"
+                      className="flex h-10 flex-1 cursor-pointer items-center justify-center rounded-lg px-4 text-small font-semibold text-ink-soft has-[:checked]:bg-card has-[:checked]:text-ink has-[:checked]:shadow-card has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-accent"
                     >
                       <input type="radio" name="platform" value={p} checked={platform === p} onChange={() => setPlatform(p)} className="sr-only" />
                       {PLATFORM_SHORT[p]}
@@ -929,9 +954,9 @@ export function AnalysisWizard({
                 Bu analiz <strong className="text-ink">{creditCostFor(media)} kredi</strong> kullanır{media === "video" ? " (video analizi 2 kredidir)" : ""} (bakiye:{" "}
                 <span className="tabular">{balance}</span>). Kredi yalnızca rapor tamamlanınca düşer.
                 {balance < creditCostFor(media) ? (
-                  <span className="mt-1 block font-semibold text-coral-deep">
+                  <span className="mt-1 block font-semibold text-risk-high">
                     Bakiyen bu analiz için yetmiyor.{" "}
-                    <Link href="/panel/krediler" className="text-coral-deep">
+                    <Link href="/panel/krediler" className="text-accent">
                       Kredi yükle
                     </Link>
                   </span>
@@ -960,7 +985,7 @@ export function AnalysisWizard({
             )}
           </div>
         </section>
-        <aside aria-label="Önizleme" className="hidden lg:sticky lg:top-24 lg:block">
+        <aside aria-label="Önizleme" className="hidden lg:sticky lg:top-20 lg:block">
           <div className="rounded-2xl border border-line bg-card p-4 shadow-card">{preview}</div>
         </aside>
       </div>
@@ -969,5 +994,6 @@ export function AnalysisWizard({
         <div className="mt-4">{preview}</div>
       </details>
     </div>
+    </>
   );
 }

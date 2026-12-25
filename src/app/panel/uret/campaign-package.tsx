@@ -22,7 +22,7 @@ type AudienceOpt = { id: string; brandId: string; name: string };
 
 const STEPS = ["Ürün", "10 metin", "Görseller", "Video", "Paket"];
 const RISK_TEXT = { ok: "Eşleşen kural yok", yellow: "Sarı bayrak", red: "Kırmızı bayrak" } as const;
-const RISK_BORDER = { ok: "border-line", yellow: "border-caution/60", red: "border-coral/45" } as const;
+const RISK_BORDER = { ok: "border-line", yellow: "border-risk-mid/60", red: "border-risk-high/45" } as const;
 const VIDEO_SECONDS = 9;
 const MIMES = ["video/mp4;codecs=avc1.42E01E", "video/mp4", "video/webm;codecs=vp9", "video/webm;codecs=vp8", "video/webm"];
 const pickMime = () => (typeof MediaRecorder === "undefined" ? null : (MIMES.find((m) => MediaRecorder.isTypeSupported(m)) ?? null));
@@ -274,8 +274,8 @@ export function CampaignPackage({
             {aiOn ? "Metinler yapay zekâyla yazılır." : "Yapay zekâ bu ortamda kapalı; metinler şablondan hazırlanır."} Önizlemeler ücretsiz; paketi indirmek {cost} kredi.
           </p>
         </div>
-        {busy ? <p className="rounded-xl bg-blue-tint px-4 py-3 text-small font-semibold text-ink">{busy}</p> : null}
-        {error ? <p role="alert" className="rounded-xl bg-coral-tint px-4 py-3 text-small font-medium text-coral-deep">{error}</p> : null}
+        {busy ? <p className="rounded-xl bg-accent-tint px-4 py-3 text-small font-semibold text-ink">{busy}</p> : null}
+        {error ? <p role="alert" className="rounded-xl bg-risk-high-tint px-4 py-3 text-small font-medium text-risk-high">{error}</p> : null}
       </form>
 
       {draft && product ? (
@@ -361,9 +361,9 @@ export function CampaignPackage({
                         />
                         <span className="text-meta font-semibold text-ink">{CREATIVE_SIZES[s].label}</span>
                         {item.warnings[s].length ? (
-                          <ul className="grid gap-1">{item.warnings[s].map((w) => <li key={w} className="rounded-md bg-amber-tint px-2 py-1 text-meta text-ink">{w}</li>)}</ul>
+                          <ul className="grid gap-1">{item.warnings[s].map((w) => <li key={w} className="rounded-md bg-risk-mid-tint px-2 py-1 text-meta text-ink">{w}</li>)}</ul>
                         ) : (
-                          <span className="text-meta text-green">Uyarı yok</span>
+                          <span className="text-meta text-risk-low">Uyarı yok</span>
                         )}
                       </li>
                     ))}
@@ -406,14 +406,14 @@ export function CampaignPackage({
             <p className="text-meta text-muted">Kredi tek seferde ve yalnızca paket başarıyla yazılınca düşer. Aynı paketi yeniden indirmek ücretlendirilmez.</p>
           </div>
           {balance < cost && done?.key !== key ? (
-            <p className="text-small text-coral-deep">
+            <p className="text-small text-risk-high">
               Paket için {cost} kredi gerekiyor, bakiyen {balance}. <Link href="/panel/krediler">Krediler</Link> sayfasından paket alabilirsin; önizlemeler ücretsiz.
             </p>
           ) : null}
           {done?.key === key ? (
-            <p role="status" className="rounded-xl bg-green-tint px-4 py-3 text-small text-green">
+            <p role="status" className="rounded-xl bg-risk-low-tint px-4 py-3 text-small text-risk-low">
               Paket hazır{done.video ? " (video dahil)" : ""}. {done.charged ? `${done.charged} kredi düştü.` : "Bu paket için yeniden ücret alınmadı."}{" "}
-              <a href={done.href} download className="font-semibold text-green underline">
+              <a href={done.href} download className="font-semibold text-risk-low underline">
                 Paketi yeniden indir{done.video ? " (videosuz kopya)" : ""}
               </a>
             </p>
