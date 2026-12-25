@@ -19,6 +19,7 @@ import {
   IconDoc,
   IconHistory,
   IconHome,
+  IconImage,
   IconKey,
   IconLogout,
   IconMenu,
@@ -50,6 +51,7 @@ const GROUPS: { title: string | null; items: Item[] }[] = [
     items: [
       { href: "/panel/uret", label: "Üret", Icon: IconSpark },
       { href: "/panel/araclar", label: "Görsel araçları", Icon: IconTools },
+      { href: "/panel/uretimlerim", label: "Üretimlerim", Icon: IconImage },
       { href: "/panel/itiraz", label: "İtiraz asistanı", Icon: IconAppeal },
     ],
   },
@@ -80,7 +82,9 @@ const EXTRA: Item[] = [
 const ALL_ITEMS = [...GROUPS.flatMap((g) => g.items), ...EXTRA];
 
 function isActive(path: string, it: Item) {
-  return it.exact ? path === it.href : path.startsWith(it.href) || (it.also ? path.startsWith(it.also) : false);
+  // Whole segments: /panel/uret must not light up on /panel/uretimlerim.
+  const under = (base: string) => path === base || path.startsWith(`${base}/`);
+  return it.exact ? path === it.href : under(it.href) || (it.also ? under(it.also) : false);
 }
 
 function NavLink({ it, path, narrow }: { it: Item; path: string; narrow: boolean }) {

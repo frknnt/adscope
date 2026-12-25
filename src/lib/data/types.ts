@@ -204,7 +204,50 @@ export interface GenerationRecord {
   /** Plain JSON. Storage paths inside it (files[].path) always start with the owner's id. */
   output: Record<string, unknown>;
   createdAt: string;
+  expiresAt: string;
+  /** The user's own name for it; null shows a name made from the output. */
+  title: string | null;
+  favorite: boolean;
+  folder: string | null;
 }
+
+/** What the owner may change on a generation (Üretimlerim). */
+export type GenerationPatch = Partial<Pick<GenerationRecord, "title" | "favorite" | "folder">>;
+
+export type ReferenceRole = "urun" | "kisi" | "stil" | "sahne";
+/** A reference photo saved to a brand and reused in AI pictures. */
+export interface BrandReference {
+  id: string;
+  brandId: string;
+  role: ReferenceRole;
+  name: string;
+  mime: string;
+  createdAt: string;
+}
+export type AddReferenceResult = { status: "created"; id: string } | { status: "limit" | "brand_not_found" | "error" };
+
+/** One queued AI picture or video. The payload is server-only and never reaches the browser. */
+export interface GenaiJobView {
+  requestId: string;
+  op: string;
+  label: string;
+  status: "queued" | "running" | "succeeded" | "failed";
+  creditCost: number;
+  /** Failure code of the worker (see genai/worker). */
+  error: string | null;
+  result: Record<string, unknown> | null;
+  createdAt: string;
+}
+export interface EnqueueGenaiInput {
+  requestId: string;
+  op: string;
+  model: string;
+  creditCost: number;
+  /** Provider cost estimate held against the monthly limit. */
+  usd: number;
+  payload: Record<string, unknown>;
+}
+export type EnqueueGenaiResult = { status: "created"; jobId: string } | { status: "exists" | "insufficient_credits" | "too_many" | "budget" | "error" };
 
 export interface RecordGenerationInput {
   clientRequestId: string;
@@ -504,6 +547,23 @@ export interface DataRepo {
   /** Reads a file of the caller's own generation; null unless the path is listed in its output. */
   readGenerationFile(generationId: string, path: string): Promise<{ bytes: Uint8Array; mime: string } | null>;
   removeGenerationFiles(paths: string[]): Promise<void>;
+  /** Newest first, every kind. Large text outputs come back without their body (see gallerySummary). */
+  listGallery(limit?: number): Promise<GenerationRecord[]>;
+  updateGeneration(id: string, patch: GenerationPatch): Promise<boolean>;
+  /** Removes the record and its files. Credits are not returned. */
+  deleteGeneration(id: string): Promise<boolean>;
+  /** Reads any file in the caller's own folder. For server code only: never pass a path from a request. */
+  readStoredFile(path: string): Promise<Uint8Array | null>;
+  /** Queues one AI generation and holds its credits; idempotent per request id. */
+  enqueueGenai(input: EnqueueGenaiInput): Promise<EnqueueGenaiResult>;
+  getGenaiJob(requestId: string): Promise<GenaiJobView | null>;
+  /** Open jobs and the ones that failed in the last day, newest first. */
+  listGenaiJobs(): Promise<GenaiJobView[]>;
+  /** Reference photos of the user's brands (or of one brand), newest first. */
+  listBrandReferences(brandId?: string): Promise<BrandReference[]>;
+  readBrandReference(id: string): Promise<{ ref: BrandReference; path: string; bytes: Uint8Array } | null>;
+  addBrandReference(input: { brandId: string; role: ReferenceRole; name: string; bytes: Uint8Array; mime: string; ext: string; consent: boolean }): Promise<AddReferenceResult>;
+  deleteBrandReference(id: string): Promise<boolean>;
   listPurchases(): Promise<PurchaseRecord[]>;
   /** The caller's agency package periods, newest first (refunded ones included). */
   listPlanPeriods(): Promise<PlanPeriod[]>;
@@ -692,7 +752,7 @@ export interface AdminCommissionRow extends CommissionView {
 
 /** Privileged operations not tied to a signed-in session (webhooks, cron). Server-only. */
 /** Background jobs (P7.1). The payload is never shown to users. */
-export type JobKind = "webhook_delivery";
+export type JobKind = "webhook_delivery" | "genai";
 export interface JobInput {
   userId: string | null;
   kind: JobKind;
@@ -708,6 +768,8 @@ export interface JobRecord {
   attempts: number;
   maxAttempts: number;
   payload: Record<string, unknown>;
+  /** Set right before a paid provider call; such a job is never sent again. */
+  dispatchedAt: string | null;
 }
 export type JobFinish = { ok: true; result?: Record<string, unknown> } | { ok: false; error: string; retryAt: string | null };
 /** Customer webhook (P7.2). The signing secret is shown once and never returned to the browser again. */
@@ -717,6 +779,17 @@ export interface WebhookView {
   active: boolean;
   lastStatus: string | null;
   lastDeliveryAt: string | null;
+  createdAt: string;
+}
+export type SpendStatus = "reserved" | "spent" | "uncertain" | "released";
+/** Estimated provider cost of one paid call (USD list price, not an invoice). */
+export interface ProviderSpendRow {
+  provider: "gemini" | "photoroom";
+  op: string;
+  model: string | null;
+  usd: number;
+  credits: number;
+  status: SpendStatus;
   createdAt: string;
 }
 export interface AdminFunnel {
@@ -846,6 +919,20 @@ export interface AdminRepo {
   /** Locks up to `limit` due jobs for `lockSec` seconds (skip locked); expired locks are reclaimed. */
   claimJobs(limit: number, lockSec: number): Promise<JobRecord[]>;
   finishJob(id: string, r: JobFinish): Promise<void>;
+  /** Locks open AI generation jobs (one by id, or up to `limit`). They are never handed out by claimJobs. */
+  claimGenaiJobs(limit: number, lockSec: number, jobId?: string): Promise<JobRecord[]>;
+  /** Marks the one moment a job may call the paid provider; false when it was already marked. */
+  markJobDispatched(id: string): Promise<boolean>;
+  // Provider cost (Üretim maliyeti) ----------------------------------------------------------------
+  settleJobSpend(jobId: string, p: { status: Exclude<SpendStatus, "reserved">; usd: number; model: string | null; credits: number }): Promise<void>;
+  recordSpend(p: Omit<ProviderSpendRow, "createdAt"> & { userId: string }): Promise<void>;
+  /** False when this much more spending would pass the monthly limit. True without a limit. */
+  budgetAllows(usd: number): Promise<boolean>;
+  getMonthlyLimit(): Promise<number | null>;
+  /** Writes the audit log. Null removes the limit. */
+  setMonthlyLimit(p: { adminId: string; usd: number | null }): Promise<boolean>;
+  /** Cost rows since the date, newest first, without any user. */
+  listSpend(sinceIso: string): Promise<ProviderSpendRow[]>;
   // Enterprise API (P7.2) ----------------------------------------------------------------------
   listWebhooks(userId: string): Promise<WebhookView[]>;
   createWebhook(userId: string, url: string, secret: string): Promise<"ok" | "limit" | "error">;

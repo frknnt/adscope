@@ -12,7 +12,8 @@ import { retryDelayMs } from "@/lib/webhooks/sign";
  * locked`, so the per-minute cron, `after()` hooks and several instances can run side by side
  * without taking the same job twice. A crashed worker's job is picked up again once its lock
  * expires. Heavy media work (video frames, creatives, bulk checks) stays in the browser or in the
- * request by design; the queue carries the work that must survive the request: webhook delivery.
+ * request by design; this runner carries webhook delivery. AI generations wait in the same table but
+ * are claimed apart (genai/service, claim_genai_jobs) because they need a longer lock.
  */
 const LOCK_SECONDS = 60;
 

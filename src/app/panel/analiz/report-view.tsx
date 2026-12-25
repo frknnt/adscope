@@ -347,6 +347,7 @@ export function ReportView({
   print = false,
   feedback,
   assetBase,
+  editHref,
   layout = "flow",
   appealSlot,
   shareSlot,
@@ -363,6 +364,8 @@ export function ReportView({
   feedback?: FindingFeedback[];
   /** Where creative files are served from (the review link page uses its own route). */
   assetBase?: string;
+  /** Area edit tool opened with this creative; own reports in the panel only. */
+  editHref?: string;
 }) {
   const base = assetBase ?? `/api/analyses/${a.id}/asset`;
   const fbMap = feedback ? new Map(feedback.map((x) => [x.findingId, x])) : null;
@@ -644,6 +647,11 @@ export function ReportView({
           <h2 id="reklam" className="sr-only">İncelenen reklam</h2>
           <CreativeMedia a={a} base={base} />
           <ImageMarks items={imageMarks} />
+          {editHref ? (
+            <p className="mt-2 text-center">
+              <Link href={editHref} className="inline-flex min-h-11 items-center text-small font-semibold">Görselin bir bölümünü düzelt</Link>
+            </p>
+          ) : null}
           <div className="mx-auto mt-8 max-w-[68ch]">{adTextNode}</div>
         </section>
 

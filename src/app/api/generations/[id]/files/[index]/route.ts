@@ -1,9 +1,10 @@
 import { NextResponse } from "next/server";
 import { getCurrentUser, getRepo } from "@/lib/data";
+import { thumbnail } from "@/lib/genai/pixels";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-/** A file of the caller's own generation (creative download, product photo, tool output). */
+/** A file of the caller's own generation (creative download, product photo, tool output). `?boy=kucuk` gives a small preview for lists. */
 export async function GET(req: Request, ctx: { params: Promise<{ id: string; index: string }> }) {
   const { id, index } = await ctx.params;
   const i = Number(index);
@@ -14,6 +15,11 @@ export async function GET(req: Request, ctx: { params: Promise<{ id: string; ind
   if (!gen || !entry?.path) return new NextResponse(null, { status: 404 });
   const file = await repo.readGenerationFile(id, entry.path);
   if (!file) return new NextResponse(null, { status: 404 });
+  if (new URL(req.url).searchParams.get("boy") === "kucuk") {
+    const small = file.mime.startsWith("image/") ? await thumbnail(file.bytes) : null;
+    if (!small) return new NextResponse(null, { status: 404 });
+    return new NextResponse(Buffer.from(small), { headers: { "Content-Type": "image/webp", "Cache-Control": "private, max-age=3600", "X-Content-Type-Options": "nosniff" } });
+  }
   const name = (entry.name ?? "adscope-dosya").replace(/[^a-z0-9._-]/gi, "-");
   const headers: Record<string, string> = {
     "Content-Type": file.mime,

@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import { ToastProvider } from "@/components/interactive";
 import { getCurrentUser, getRepo, getWorkspace } from "@/lib/data";
 import { panelPrefs } from "@/lib/panel/prefs";
+import { GenerationWatcher } from "./generation-watcher";
 import { PanelShell } from "./shell";
 
 export const metadata = { title: "Panel" };
@@ -25,7 +26,10 @@ export default async function PanelLayout({ children }: { children: ReactNode })
       theme={profile?.panelTheme ?? "koyu"}
       brands={{ list: brands.map((b) => ({ id: b.id, name: b.name })), active: prefs.activeBrand }}
     >
-      <ToastProvider>{children}</ToastProvider>
+      <ToastProvider>
+        {children}
+        <GenerationWatcher />
+      </ToastProvider>
     </PanelShell>
   );
 }

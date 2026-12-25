@@ -6,7 +6,7 @@ export const metadata: Metadata = { title: "Gizlilik politikası · AdScope" };
 
 export default function PrivacyPage() {
   return (
-    <LegalDoc title="Gizlilik politikası" updated="17.11.2026">
+    <LegalDoc title="Gizlilik politikası" updated="25.12.2026">
       <p>Bu politika AdScope&apos;un hangi verileri neden işlediğini, ne kadar sakladığını ve bu verileri nasıl silebileceğinizi açıklar. Veri sorumlusu: {COMPANY.name}.</p>
       <CompanyDetails heading="Veri sorumlusu" />
       <h2>Topladığımız veriler</h2>
@@ -18,6 +18,8 @@ export default function PrivacyPage() {
         <li><strong>Sezon hatırlatmaları (isteğe bağlı):</strong> açarsanız e-posta adresiniz ve varsayılan sektörünüz hatırlatma e-postası göndermek için kullanılır; hangi dönem için e-posta gönderildiği kaydedilir. Ayarlar sayfasından istediğiniz zaman kapatabilirsiniz.</li>
         <li><strong>Açılış sayfası bağlantısı:</strong> bağlantı verirseniz sayfa sunucumuzdan bir kez okunur. Sayfa metni yalnızca kontrol için kullanılır, saklanmaz; raporda bağlantı, sayfa başlığı ve kontrol sonuçları tutulur.</li>
         <li><strong>Markalar:</strong> marka adı, sektör, ton, yasaklı kelimeler, tercih edilen çağrı cümlesi, marka sesi notu ve isteğe bağlı logo. Logo özel depoda saklanır ve yalnızca raporlarınızda ve sizin oluşturduğunuz inceleme bağlantılarında gösterilir.</li>
+        <li><strong>Markaya kaydettiğiniz fotoğraflar (isteğe bağlı):</strong> ürün, stil, sahne ve kişi fotoğrafları özel depoda, siz silene ya da markayı veya hesabınızı silene kadar saklanır. Yalnızca bir üretimde seçtiğinizde kullanılır. Kişi fotoğrafı yalnızca kişinin yetişkin olduğunu ve açık rıza verdiğini beyan ederseniz kaydedilir; beyan zamanı da saklanır.</li>
+        <li><strong>Üretimler:</strong> ürettiğiniz görsel, video, ses ve metinler ile bunlara verdiğiniz ad ve klasör özel alanınızda 90 gün saklanır, sonra silinir. Yalnızca bir üretim için yüklediğiniz fotoğraf, üretim bitince silinir. Hizmetin maliyetini izlemek için araç, model, tahmini tutar ve zaman kaydedilir; bu kayıtta içerik bulunmaz ve hesabınız silinince hesabınızla bağı kopar.</li>
         <li><strong>Ekip (ajans modu):</strong> davet ettiğiniz kişinin e-posta adresi, davetin özeti ve süresi; davet kabul edilince üyelik kaydı. Ekip üyeleri analizlerinizi, raporlarınızı ve markalarınızı salt okunur görür. Davet bağlantısının kendisi saklanmaz.</li>
         <li><strong>Avukat inceleme bağlantıları:</strong> bağlantının özeti, süresi, isteğe bağlı notunuz ve kaç kez açıldığı. Bağlantıya sahip olan herkes o tek raporu süre dolana veya siz iptal edene kadar görebilir; bağlantıyı yalnızca güvendiğiniz kişiyle paylaşın.</li>
         <li><strong>Uyarı geri bildirimi:</strong> bir uyarıyı yararlı, anlaşılmadı veya yanlış olarak işaretlerseniz seçiminiz, nedeniniz ve isteğe bağlı notunuz kural kalitesini iyileştirmek için saklanır.</li>
@@ -43,7 +45,7 @@ export default function PrivacyPage() {
         <li>Konuşmayı yazıya dökme (açıksa ve onay verdiyseniz): OpenAI uyumlu bir konuşma tanıma hizmeti.</li>
         <li>Hatırlatma, bülten ve ekip daveti e-postaları: e-posta gönderim sağlayıcısı (Resend).</li>
         <li>İlham panosu araması: Meta Platforms (Reklam Kütüphanesi API). Yalnızca arama terimi ve ülke gönderilir.</li>
-        <li>Yapay zekâ görsel ve video üretimi (açıksa ve siz bir üretim başlattığınızda): Google (Gemini API). Yalnızca yazdığınız sahne açıklaması (e-posta, telefon ve bağlantılar silinerek) ve eklediyseniz dosya bilgileri silinmiş ürün fotoğrafı gönderilir; ad, e-posta veya hesap bilgisi gönderilmez. Google ürettiği görsellere görünmez SynthID filigranı ekler.</li>
+        <li>Yapay zekâ görsel ve video üretimi (açıksa ve siz bir üretim başlattığınızda): Google (Gemini API). Yalnızca yazdığınız sahne açıklaması (e-posta, telefon ve bağlantılar silinerek) ve o üretim için seçtiğiniz fotoğraflar (ürün, stil, sahne, kişi ya da düzenlemek istediğiniz görsel) dosya bilgileri silinerek gönderilir; ad, e-posta veya hesap bilgisi gönderilmez. Google ürettiği görsellere görünmez SynthID filigranı ekler.</li>
         <li>Türkçe dış ses (açıksa ve siz ön dinleme ya da seslendirme başlattığınızda): Google (Gemini API). Yalnızca okunacak dış ses satırı ve seçtiğiniz hazır ses gönderilir; ad, e-posta veya hesap bilgisi gönderilmez. Ses dosyaları özel alanınızda 90 gün saklanır, sonra silinir.</li>
         <li>Görsel araçları (açıksa ve siz bir işlem başlattığınızda): Photoroom. Arka plan kaldırma, büyütme ve ürün sahnesi için yalnızca yüklediğiniz fotoğraf, konum ve cihaz gibi dosya bilgileri silinerek gönderilir; ad, e-posta veya hesap bilgisi gönderilmez. Photoroom görselleri ABD&apos;deki sunucularda işler ve API görsellerini saklamadığını belirtir. Boyutlandırma, kırpma ve filigran cihazınızda yapılır, hiçbir yere gönderilmez.</li>
         <li>Kurumsal API webhook&apos;ları (siz bir adres eklediyseniz): yalnızca analiz kimliği, durum ve risk düzeyleri sizin belirlediğiniz adrese gönderilir; reklam metni gönderilmez.</li>

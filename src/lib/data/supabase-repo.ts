@@ -34,6 +34,15 @@ import type {
   AudienceInput,
   BrandTemplate,
   CreateTemplateResult,
+  AddReferenceResult,
+  BrandReference,
+  EnqueueGenaiInput,
+  EnqueueGenaiResult,
+  GenaiJobView,
+  GenerationPatch,
+  ProviderSpendRow,
+  ReferenceRole,
+  SpendStatus,
   GenerationKind,
   GenerationRecord,
   RecordGenerationInput,
@@ -72,7 +81,8 @@ import type {
 import { PANEL_THEMES } from "./types";
 import { APPROVAL_KEY_RE } from "@/lib/approval";
 import type { Platform } from "@/lib/platforms";
-import { generationFiles } from "./generation-files";
+import { gallerySummary, generationFiles } from "./generation-files";
+import { genaiJobView, jobInputPaths } from "./genai-shared";
 
 const BUCKET = "creatives";
 
@@ -105,7 +115,7 @@ function toBrand(r: Row): Brand {
   };
 }
 
-const GEN_COLS = "id,kind,brand_id,platform,credit_cost,output,created_at";
+const GEN_COLS = "id,kind,brand_id,platform,credit_cost,output,created_at,expires_at,title,favorite,folder";
 function toGeneration(r: Row): GenerationRecord {
   return {
     id: r.id as string,
@@ -115,7 +125,28 @@ function toGeneration(r: Row): GenerationRecord {
     creditCost: r.credit_cost as number,
     output: (r.output as Record<string, unknown>) ?? {},
     createdAt: r.created_at as string,
+    expiresAt: r.expires_at as string,
+    title: (r.title as string) ?? null,
+    favorite: Boolean(r.favorite),
+    folder: (r.folder as string) ?? null,
   };
+}
+
+const JOB_COLS = "payload,status,credit_cost,last_error,result,created_at";
+function toGenaiJob(r: Row): GenaiJobView {
+  return genaiJobView({
+    payload: (r.payload as Record<string, unknown>) ?? {},
+    status: r.status as GenaiJobView["status"],
+    creditCost: Number(r.credit_cost) || 0,
+    error: (r.last_error as string) ?? null,
+    result: (r.result as Record<string, unknown>) ?? null,
+    createdAt: r.created_at as string,
+  });
+}
+
+const REF_COLS = "id,brand_id,role,name,mime,storage_path,created_at";
+function toReference(r: Row): BrandReference {
+  return { id: r.id as string, brandId: r.brand_id as string, role: r.role as ReferenceRole, name: r.name as string, mime: r.mime as string, createdAt: r.created_at as string };
 }
 
 function brandRow(input: Partial<BrandInput>): Row {
@@ -393,7 +424,9 @@ export class SupabaseRepo implements DataRepo {
     const db = await this.db();
     const { data: b } = await db.from("brands").select("logo_path").eq("id", id).eq("user_id", u.id).maybeSingle();
     if (!b) return false;
-    if (b.logo_path) await db.storage.from(BUCKET).remove([b.logo_path]);
+    const { data: refs } = await db.from("brand_references").select("storage_path").eq("brand_id", id).eq("user_id", u.id);
+    const files = [b.logo_path, ...(refs ?? []).map((r) => r.storage_path)].filter((p): p is string => Boolean(p));
+    if (files.length) await db.storage.from(BUCKET).remove(files);
     const { error, count } = await db.from("brands").delete({ count: "exact" }).eq("id", id).eq("user_id", u.id);
     return !error && (count ?? 0) > 0;
   }
@@ -623,6 +656,113 @@ export class SupabaseRepo implements DataRepo {
     const u = await this.requireUser();
     const { data } = await (await this.db()).from("generations").select(GEN_COLS).eq("user_id", u.id).eq("kind", kind).order("created_at", { ascending: false }).limit(limit);
     return (data ?? []).map(toGeneration);
+  }
+
+  async listGallery(limit = 500) {
+    const u = await this.requireUser();
+    const { data } = await (await this.db()).from("generations").select(GEN_COLS).eq("user_id", u.id).order("created_at", { ascending: false }).limit(limit);
+    return (data ?? []).map(toGeneration).map(gallerySummary);
+  }
+
+  async updateGeneration(id: string, patch: GenerationPatch) {
+    const u = await this.requireUser();
+    const { error, count } = await (await this.db()).from("generations").update(patch, { count: "exact" }).eq("id", id).eq("user_id", u.id);
+    return !error && (count ?? 0) > 0;
+  }
+
+  async deleteGeneration(id: string) {
+    const g = await this.getGeneration(id);
+    const u = await this.requireUser();
+    if (!g) return false;
+    const { error, count } = await (await this.db()).from("generations").delete({ count: "exact" }).eq("id", id).eq("user_id", u.id);
+    if (error || !count) return false;
+    await this.removeGenerationFiles(generationFiles(g.output));
+    return true;
+  }
+
+  async readStoredFile(path: string) {
+    const u = await this.requireUser();
+    if (!path.startsWith(`${u.id}/`)) return null;
+    const { data, error } = await (await this.db()).storage.from(BUCKET).download(path);
+    return error || !data ? null : new Uint8Array(await data.arrayBuffer());
+  }
+
+  async enqueueGenai(p: EnqueueGenaiInput): Promise<EnqueueGenaiResult> {
+    const u = await this.requireUser();
+    const { data, error } = await this.admin().rpc("enqueue_genai_job", {
+      p_user_id: u.id,
+      p_request_id: p.requestId,
+      p_op: p.op,
+      p_model: p.model,
+      p_credit_cost: p.creditCost,
+      p_usd: p.usd,
+      p_payload: { ...p.payload, op: p.op, requestId: p.requestId, actorId: this.actorId },
+    });
+    const row = (data as { job_id: string | null; status: string }[] | null)?.[0];
+    if (error || !row) {
+      console.error("[genai] enqueue_failed");
+      return { status: "error" };
+    }
+    if (row.status === "created" && row.job_id) return { status: "created", jobId: row.job_id };
+    return row.status === "exists" || row.status === "insufficient_credits" || row.status === "too_many" || row.status === "budget" ? { status: row.status } : { status: "error" };
+  }
+
+  async getGenaiJob(requestId: string) {
+    const u = await this.requireUser();
+    // The payload is not readable by clients, so jobs are read by the server for this user only.
+    const { data } = await this.admin().from("jobs").select(JOB_COLS).eq("user_id", u.id).eq("dedupe_key", `genai:${u.id}:${requestId}`).maybeSingle();
+    return data ? toGenaiJob(data) : null;
+  }
+
+  async listGenaiJobs() {
+    const u = await this.requireUser();
+    const day = new Date(Date.now() - 86400_000).toISOString();
+    const { data } = await this.admin()
+      .from("jobs")
+      .select(JOB_COLS)
+      .eq("user_id", u.id)
+      .eq("kind", "genai")
+      .in("status", ["queued", "running", "failed"])
+      .order("created_at", { ascending: false })
+      .limit(30);
+    return (data ?? []).filter((j) => j.status !== "failed" || Date.parse(j.created_at) > Date.parse(day)).map(toGenaiJob);
+  }
+
+  async listBrandReferences(brandId?: string) {
+    const u = await this.requireUser();
+    let q = (await this.db()).from("brand_references").select(REF_COLS).eq("user_id", u.id);
+    if (brandId) q = q.eq("brand_id", brandId);
+    const { data } = await q.order("created_at", { ascending: false });
+    return (data ?? []).map(toReference);
+  }
+
+  async readBrandReference(id: string) {
+    const u = await this.requireUser();
+    const { data } = await (await this.db()).from("brand_references").select(REF_COLS).eq("user_id", u.id).eq("id", id).maybeSingle();
+    const bytes = data ? await this.readStoredFile(data.storage_path) : null;
+    return data && bytes ? { ref: toReference(data), path: data.storage_path as string, bytes } : null;
+  }
+
+  async addBrandReference(p: { brandId: string; role: ReferenceRole; name: string; bytes: Uint8Array; mime: string; ext: string; consent: boolean }): Promise<AddReferenceResult> {
+    const u = await this.requireUser();
+    const path = `${u.id}/brand-references/${crypto.randomUUID()}.${p.ext}`;
+    const storage = (await this.db()).storage.from(BUCKET);
+    const up = await storage.upload(path, p.bytes, { contentType: p.mime, upsert: false });
+    if (up.error) return { status: "error" };
+    const { data, error } = await this.admin().rpc("add_brand_reference", { p_user_id: u.id, p_brand_id: p.brandId, p_role: p.role, p_name: p.name, p_storage_path: path, p_mime: p.mime, p_consent: p.consent });
+    const row = (data as { reference_id: string | null; status: string }[] | null)?.[0];
+    if (!error && row?.status === "created" && row.reference_id) return { status: "created", id: row.reference_id };
+    await storage.remove([path]);
+    return { status: row?.status === "limit" || row?.status === "brand_not_found" ? row.status : "error" };
+  }
+
+  async deleteBrandReference(id: string) {
+    const u = await this.requireUser();
+    const db = await this.db();
+    const { data } = await db.from("brand_references").delete().eq("id", id).eq("user_id", u.id).select("storage_path");
+    if (!data?.length) return false;
+    await db.storage.from(BUCKET).remove(data.map((r) => r.storage_path));
+    return true;
   }
 
   async listPlanPeriods() {
@@ -872,6 +1012,12 @@ export class SupabaseRepo implements DataRepo {
     const { data: gens } = await admin.from("generations").select("output").eq("user_id", u.id);
     const genPaths = (gens ?? []).flatMap((g) => generationFiles((g.output as Record<string, unknown>) ?? {}));
     if (genPaths.length) await admin.storage.from(BUCKET).remove(genPaths);
+    const [{ data: refs }, { data: jobs }] = await Promise.all([
+      admin.from("brand_references").select("storage_path").eq("user_id", u.id),
+      admin.from("jobs").select("payload").eq("user_id", u.id).eq("kind", "genai").in("status", ["queued", "running"]),
+    ]);
+    const other = [...(refs ?? []).map((r) => r.storage_path as string), ...(jobs ?? []).flatMap((j) => jobInputPaths(j.payload))];
+    if (other.length) await admin.storage.from(BUCKET).remove(other);
     // 2) sign out everywhere, then delete the auth user (cascades all user-owned rows; purchases keep a null user_id)
     await (await this.db()).auth.signOut({ scope: "global" });
     const { error } = await admin.auth.admin.deleteUser(u.id);
@@ -1406,7 +1552,8 @@ export class SupabaseAdminRepo implements AdminRepo {
       .select("id, analysis_assets(storage_path)")
       .lt("expires_at", new Date().toISOString())
       .limit(500);
-    if (!expired?.length) return 0;
+    // Expired generations are removed on days without an expired analysis too.
+    if (!expired?.length) return this.purgeExpiredGenerations();
     const paths = expired.flatMap((a) => ((a.analysis_assets as { storage_path: string }[]) ?? []).map((x) => x.storage_path));
     if (paths.length) await this.admin.storage.from(BUCKET).remove(paths);
     await this.admin.from("analyses").delete().in("id", expired.map((a) => a.id));
@@ -2060,14 +2207,77 @@ export class SupabaseAdminRepo implements AdminRepo {
       console.error("[jobs] claim_failed");
       return [];
     }
-    return ((data ?? []) as { id: string; user_id: string | null; kind: JobRecord["kind"]; attempts: number; max_attempts: number; payload: Record<string, unknown> }[]).map((r) => ({
+    return ((data ?? []) as { id: string; user_id: string | null; kind: JobRecord["kind"]; attempts: number; max_attempts: number; payload: Record<string, unknown>; dispatched_at: string | null }[]).map((r) => ({
       id: r.id,
       userId: r.user_id,
       kind: r.kind,
       attempts: r.attempts,
       maxAttempts: r.max_attempts,
       payload: r.payload ?? {},
+      dispatchedAt: r.dispatched_at,
     }));
+  }
+
+  async claimGenaiJobs(limit: number, lockSec: number, jobId?: string): Promise<JobRecord[]> {
+    const { data, error } = await this.admin.rpc("claim_genai_jobs", { p_limit: limit, p_lock_seconds: lockSec, p_job_id: jobId ?? null });
+    if (error) {
+      console.error("[jobs] claim_failed");
+      return [];
+    }
+    return ((data ?? []) as Row[]).map((r) => ({
+      id: r.id as string,
+      userId: r.user_id as string,
+      kind: "genai" as const,
+      attempts: r.attempts as number,
+      maxAttempts: r.max_attempts as number,
+      payload: (r.payload as Record<string, unknown>) ?? {},
+      dispatchedAt: (r.dispatched_at as string) ?? null,
+    }));
+  }
+
+  async markJobDispatched(id: string) {
+    const { data, error } = await this.admin.from("jobs").update({ dispatched_at: new Date().toISOString() }).eq("id", id).eq("status", "running").is("dispatched_at", null).select("id");
+    return !error && (data ?? []).length === 1;
+  }
+
+  async settleJobSpend(jobId: string, p: { status: Exclude<SpendStatus, "reserved">; usd: number; model: string | null; credits: number }) {
+    const { error } = await this.admin.from("provider_spend").update({ ...p, settled_at: new Date().toISOString() }).eq("job_id", jobId);
+    if (error) console.error("[spend] settle_failed");
+  }
+
+  async recordSpend(p: Omit<ProviderSpendRow, "createdAt"> & { userId: string }) {
+    const { userId, ...row } = p;
+    const { error } = await this.admin.from("provider_spend").insert({ ...row, user_id: userId, settled_at: new Date().toISOString() });
+    if (error) console.error("[spend] record_failed");
+  }
+
+  async budgetAllows(usd: number) {
+    const { data, error } = await this.admin.rpc("provider_budget_allows", { p_usd: usd });
+    // Fails closed: a limit nobody can read must not be passed.
+    return !error && data === true;
+  }
+
+  async getMonthlyLimit() {
+    const { data } = await this.admin.from("provider_budget").select("monthly_limit_usd").eq("id", true).maybeSingle();
+    return data?.monthly_limit_usd == null ? null : Number(data.monthly_limit_usd);
+  }
+
+  async setMonthlyLimit(p: { adminId: string; usd: number | null }) {
+    const { error } = await this.admin.from("provider_budget").upsert({ id: true, monthly_limit_usd: p.usd, updated_at: new Date().toISOString() });
+    if (error) return false;
+    await this.recordAudit({ adminId: p.adminId, action: "monthly_limit", targetUserId: null, details: { usd: p.usd } });
+    return true;
+  }
+
+  async listSpend(sinceIso: string): Promise<ProviderSpendRow[]> {
+    const rows: ProviderSpendRow[] = [];
+    // The API returns at most 1000 rows per request.
+    for (let from = 0; from < 20_000; from += 1000) {
+      const { data } = await this.admin.from("provider_spend").select("provider,op,model,usd,credits,status,created_at").gte("created_at", sinceIso).order("created_at", { ascending: false }).range(from, from + 999);
+      rows.push(...(data ?? []).map((r) => ({ provider: r.provider, op: r.op, model: r.model, usd: Number(r.usd), credits: r.credits, status: r.status, createdAt: r.created_at }) as ProviderSpendRow));
+      if ((data ?? []).length < 1000) break;
+    }
+    return rows;
   }
 
   async finishJob(id: string, r: JobFinish) {

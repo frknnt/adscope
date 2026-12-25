@@ -4,6 +4,7 @@
  * docs/OLCUM.md table. Nothing here calls a provider, and nothing here keeps ad text: the report
  * only carries fixture ids, sectors and numbers.
  */
+import { unitPrice } from "@/lib/genai/costs";
 import { z } from "zod";
 import { CREDIT_PACKAGES } from "@/lib/payments/packages";
 import { PLATFORM_IDS } from "@/lib/platforms";
@@ -401,8 +402,9 @@ export function renderReport(r: ReportInput): string {
   }
   const gi = sum.find((s) => s.kind === "gemini_image");
   if (gi && r.videoSeconds == null) {
+    const videoCredits = unitPrice("ai_video", { seconds: 10 }).credits;
     const videoTl = 10 * p.geminiVideoUsdPerSec * p.usdTry;
-    L.push(`| Yapay zekâ videosu (fiyat varsayımıyla, 10 sn) | 8 | %${Math.round(marginAt(videoTl, 8, net) * 100)} | ${creditsForMargin(videoTl, net)} |`);
+    L.push(`| Yapay zekâ videosu (fiyat varsayımıyla, 10 sn) | ${videoCredits} | %${Math.round(marginAt(videoTl, videoCredits, net) * 100)} | ${creditsForMargin(videoTl, net)} |`);
   }
   L.push("");
   if (r.shapes.length) {

@@ -6,13 +6,14 @@ const nextConfig: NextConfig = {
   cacheComponents: false,
   poweredByHeader: false,
   // pdfkit reads its own font metrics from node_modules at runtime; the report fonts ship in assets/fonts.
-  serverExternalPackages: ["pdfkit"],
+  serverExternalPackages: ["pdfkit", "sharp"],
   outputFileTracingIncludes: {
     "/api/analyses/[id]/export": ["./assets/fonts/**/*"],
     "/inceleme/[token]/pdf": ["./assets/fonts/**/*"],
     // Creative fonts (P2.1): preview route and the Üret page's download action.
     // The "made with AI" notice on mannequin pictures is drawn with a creative font.
     "/api/genai": ["./assets/fonts/creative/**/*"],
+    "/api/cron/jobs": ["./assets/fonts/creative/**/*"],
     "/api/creative/preview": ["./assets/fonts/creative/**/*"],
     // Layered editor (P10.1): preview, download and template routes measure and draw with the same fonts.
     "/api/creative/editor": ["./assets/fonts/creative/**/*"],

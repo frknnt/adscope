@@ -42,7 +42,7 @@ import {
   type EvalRecord,
   type ReportInput,
 } from "../src/lib/eval/ai-eval";
-import { GENAI_OPS } from "../src/lib/genai/costs";
+import { GENAI_OPS, unitPrice } from "../src/lib/genai/costs";
 import { geminiFromEnv, type GeminiProvider } from "../src/lib/genai/gemini";
 import { imagePrompt, videoPrompt } from "../src/lib/genai/prompt";
 import { IMAGE_OPS } from "../src/lib/image/costs";
@@ -224,7 +224,7 @@ async function runGeminiImage(ad: EvalAd): Promise<EvalRecord> {
   const p = photo(ad.photo);
   observeGemini("Gemini görsel yanıtı");
   const started = Date.now();
-  const res = await gemini!.image({ prompt: imagePrompt(ad.scene, true, 0), refs: [{ bytes: p.bytes, mime: "image/jpeg" }], aspect: "1:1" });
+  const res = await gemini!.image({ prompt: imagePrompt(ad.scene, ["urun"], 0), refs: [{ bytes: p.bytes, mime: "image/jpeg" }], aspect: "1:1" });
   rec.ms = Date.now() - started;
   rec.ok = res.ok;
   rec.reason = res.ok ? null : res.reason;
@@ -311,12 +311,12 @@ async function main() {
       const rec = base(ad, "gemini_video");
       const p = photo(ad.photo);
       const started = Date.now();
-      const res = await gemini.video({ prompt: videoPrompt(ad.scene, true), start: { bytes: p.bytes, mime: "image/jpeg" }, aspect: "9:16" });
+      const res = await gemini.video({ prompt: videoPrompt(ad.scene, true, 10), start: { bytes: p.bytes, mime: "image/jpeg" }, aspect: "9:16", seconds: 10 });
       rec.ms = Date.now() - started;
       rec.ok = res.ok;
       rec.reason = res.ok ? null : res.reason;
       rec.schemaOk = res.ok;
-      // The model is asked for under 10 s; bill the upper bound until the real length is read.
+      // The longest length the product offers.
       rec.costUsd = res.ok ? 10 * prices.geminiVideoUsdPerSec : 0;
       return rec;
     });
@@ -340,7 +340,7 @@ async function main() {
       gemini_image: GENAI_OPS.ai_image.creditsPerResult,
       photoroom: IMAGE_OPS.remove_background.credits,
       tts: VOICEOVER_CREDIT_COST,
-      gemini_video: GENAI_OPS.ai_video.creditsPerResult,
+      gemini_video: unitPrice("ai_video", { seconds: 10 }).credits,
     },
     shapes,
     videoSeconds,

@@ -102,6 +102,9 @@ Sitede tek gösterişli hareket hero'daki reklam duvarı ve inceleme anıdır. P
 | `PanelShell` | app/panel/shell.tsx | Panel çerçevesi: gruplu sol menü (lg+), üst çubuk (konum izi, kredi çipi, Yeni analiz), mobil açılır menü ve alt çubuk |
 | `CommandPalette` | app/panel/shell.tsx | Ctrl/Cmd+K; combobox + listbox, ok tuşları ve Enter |
 | `RiskBadge` | panel-ui.tsx | Renk + sayı + düzey adı; renk tek başına anlam taşımaz |
+| `Options`, `GenSubmit`, `GenResults` | app/panel/araclar/gen-results.tsx | Yapay zekâ araçlarının ortak seçenek kartı, gönder düğmesi (fiyat, süre, kredi notu) ve sonuç listesi |
+| `AreaCanvas` | app/panel/araclar/area-canvas.tsx | Görselde alan işaretleme: kutu, fırça ve klavyeyle seçilen hazır alanlar; rengi `accent` belirtecinden alır |
+| `GenerationWatcher` | app/panel/generation-watcher.tsx | Arka planda biten üretimi hangi sayfada olunursa olunsun `useToast` ile haber verir |
 | `SegmentedLinks` | panel-ui.tsx | Izgara/liste gibi birbirini dışlayan bağlantılar (URL parametresi) |
 | `AdThumb` | panel-client.tsx | Kreatif ya da videonun ilk karesi; yüklenemezse sade simge |
 | `Menu` | panel-client.tsx | Üç nokta menüsü; ok tuşları, Home/End, Esc; ekranın altına taşacaksa yukarı açılır. Kaydırılan tablo içinde kullanma (kırpılır), satır içi düğme koy |
