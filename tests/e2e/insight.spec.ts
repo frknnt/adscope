@@ -1,6 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
-import { balance, noHorizontalScroll, onboard, signUp } from "./helpers";
+import { balance, noHorizontalScroll, onboard, signUp, signUpAdmin } from "./helpers";
 
 test("ads manager report: upload, column mapping, totals, best and worst ads, no raw file kept", async ({ page }) => {
   await signUp(page);
@@ -48,7 +48,7 @@ test("admin panel: only app_metadata admins get in; credit adjustments need a re
   await page.context().clearCookies();
   expect((await page.goto("/yonetim"))?.status()).toBe(404);
 
-  const email = await signUp(page, `admin-${Date.now()}-${Math.random().toString(36).slice(2, 6)}@yonetim.adscope.test`);
+  const email = await signUpAdmin(page, `${Date.now()}-${Math.random().toString(36).slice(2, 6)}`);
   const start = await balance(page);
   expect((await page.goto("/yonetim"))?.status()).toBe(200);
   await expect(page.getByRole("heading", { name: "Özet", level: 1 })).toBeVisible();
