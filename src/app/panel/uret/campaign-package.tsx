@@ -8,6 +8,7 @@ import { RiskBadge } from "@/components/panel-ui";
 import { buttonClass, Disclaimer, Field, inputClass, selectClass, Stepper } from "@/components/ui";
 import type { CampaignProduct, PreviewCheck } from "@/lib/campaign/service";
 import type { CampaignVariant, VariantText } from "@/lib/campaign/variants";
+import { BRIEF_LABEL, BRIEF_MAX, briefFromHash, type Brief } from "@/lib/inspiration/brief";
 import { LAYOUTS, type LayoutId } from "@/lib/creative/layouts";
 import { creativeQueryString, type CreativeQuery } from "@/lib/creative/request";
 import { CREATIVE_SIZE_IDS, CREATIVE_SIZES } from "@/lib/creative/sizes";
@@ -70,6 +71,7 @@ export function CampaignPackage({
   const [withVideo, setWithVideo] = useState(false);
   const [done, setDone] = useState<{ key: string; href: string; charged: number; video: boolean } | null>(null);
   const [progress, setProgress] = useState<number | null>(null);
+  const [brief, setBrief] = useState<Brief | null>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const started = useRef(false);
 
@@ -94,7 +96,7 @@ export function CampaignPackage({
       }
       setProduct({ value: read.product, fromPage: read.fromPage });
       setBusy("Metinler hazırlanıyor ve kural motorundan geçiyor (2/2)…");
-      const res = await campaignDraftAction({ product: read.product, brandId: f.brandId, audienceId: f.audienceId, platform: f.platform, sector: f.sector });
+      const res = await campaignDraftAction({ product: read.product, brandId: f.brandId, audienceId: f.audienceId, platform: f.platform, sector: f.sector, brief });
       setBusy(null);
       if (!res.ok) return setError(res.error);
       setDraft({ variants: res.variants, source: res.source, aiFailed: res.aiFailed, sector: res.sector, platform: f.platform, brandId: f.brandId });
@@ -108,8 +110,20 @@ export function CampaignPackage({
           .sort((a, b) => a - b),
       );
     },
-    [pick],
+    [pick, brief],
   );
+
+  // A brief from the inspiration board arrives in the address fragment, which never reaches the server.
+  useEffect(() => {
+    const b = briefFromHash(window.location.hash);
+    if (!b) return;
+    const id = window.setTimeout(() => {
+      window.history.replaceState(null, "", window.location.pathname + window.location.search);
+      setBrief(b.brief);
+      setForm((f) => ({ ...f, brandId: brands.some((x) => x.id === b.brandId) ? b.brandId : f.brandId, audienceId: audiences.some((x) => x.id === b.audienceId && x.brandId === b.brandId) ? b.audienceId : "" }));
+    }, 0);
+    return () => window.clearTimeout(id);
+  }, [brands, audiences]);
 
   useEffect(() => {
     if (initial.auto && initial.url && !started.current) {
@@ -258,6 +272,23 @@ export function CampaignPackage({
             </select>
           </Field>
         </div>
+        {brief ? (
+          <fieldset className="grid gap-3 rounded-xl bg-paper-2 p-4">
+            <legend className="sr-only">Brif</legend>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <p className="font-semibold">İlham panosundan gelen brif</p>
+              <button type="button" onClick={() => setBrief(null)} className="min-h-9 text-small font-semibold underline underline-offset-4">Brifi kaldır</button>
+            </div>
+            <div className="grid gap-3 lg:grid-cols-3">
+              {(["angle", "hook", "audience"] as const).map((k) => (
+                <Field key={k} label={BRIEF_LABEL[k]} htmlFor={`pk-brief-${k}`}>
+                  <textarea id={`pk-brief-${k}`} rows={3} value={brief[k]} maxLength={BRIEF_MAX[k]} onChange={(e) => setBrief({ ...brief, [k]: e.target.value })} className={inputClass} />
+                </Field>
+              ))}
+            </div>
+            <p className="text-meta text-muted">{aiOn ? "Metinler bu brife göre yazılır." : "Yapay zekâ bu ortamda kapalı olduğu için brif şablon metinlere yansımaz; ürün bilgisini kendin yaz."}</p>
+          </fieldset>
+        ) : null}
         <fieldset>
           <legend className="text-small font-semibold text-ink">Platform</legend>
           <div className="mt-2 flex flex-wrap gap-2">

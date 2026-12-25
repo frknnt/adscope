@@ -78,6 +78,8 @@ export interface ComposeCopyInput {
   platform: Platform;
   sector: Sector;
   audience: CopyAudience | null;
+  /** Campaign brief from the inspiration board; only the model can use it. */
+  brief?: { angle: string; hook: string; audience: string } | null;
 }
 
 /**
@@ -111,6 +113,7 @@ export async function composeCopy(repo: DataRepo, req: ComposeCopyInput): Promis
       product: { ...product, pageText: req.pageText },
       brand: ctx.brand ? { ...ctx.brand } : null,
       audience: req.audience,
+      brief: req.brief ?? null,
       avoid: rules.filter((r) => r.status === "active").flatMap((r) => r.riskyExamples),
     });
     if (res.ok) copy = processAiCopy(res.data, ctx, rules);

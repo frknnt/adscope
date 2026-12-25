@@ -42,6 +42,7 @@ import type {
   DataRepo,
   FindingFeedback,
   InspirationPinInput,
+  InspirationPinMeta,
   AdminAuditEntry,
   AdminErrorStats,
   AdminFunnel,
@@ -1194,13 +1195,17 @@ export class SupabaseRepo implements DataRepo {
     const u = await this.requireUser();
     const { data } = await (await this.db())
       .from("inspiration_pins")
-      .select("id,ad_archive_id,page_name,title,body,country,delivery_start,note,created_at")
+      .select("id,ad_archive_id,source_url,platform,folder,tags,page_name,title,body,country,delivery_start,note,created_at")
       .eq("user_id", u.id)
       .order("created_at", { ascending: false })
       .limit(PIN_LIMIT);
     return (data ?? []).map((p) => ({
       id: p.id,
       adArchiveId: p.ad_archive_id,
+      sourceUrl: p.source_url,
+      platform: p.platform,
+      folder: p.folder,
+      tags: p.tags ?? [],
       pageName: p.page_name,
       title: p.title,
       body: p.body,
@@ -1219,6 +1224,10 @@ export class SupabaseRepo implements DataRepo {
     const { error } = await db.from("inspiration_pins").insert({
       user_id: u.id,
       ad_archive_id: pin.adArchiveId,
+      source_url: pin.sourceUrl,
+      platform: pin.platform,
+      folder: pin.folder,
+      tags: pin.tags,
       page_name: pin.pageName,
       title: pin.title,
       body: pin.body,
@@ -1228,6 +1237,12 @@ export class SupabaseRepo implements DataRepo {
     });
     if (error?.code === "23505") return "exists" as const;
     return error ? ("error" as const) : ("ok" as const);
+  }
+
+  async updatePin(id: string, meta: InspirationPinMeta) {
+    const u = await this.requireUser();
+    const { error, count } = await (await this.db()).from("inspiration_pins").update({ note: meta.note, folder: meta.folder, tags: meta.tags }, { count: "exact" }).eq("id", id).eq("user_id", u.id);
+    return !error && (count ?? 0) > 0;
   }
 
   async deletePin(id: string) {

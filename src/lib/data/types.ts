@@ -1,5 +1,6 @@
 import type { AnalysisResult, AppealOut, ImageMeta, Level, RuleRecord, VideoMeta } from "@/lib/engine/types";
 import type { Sector } from "@/lib/rules/catalog";
+import type { PinPlatform } from "@/lib/inspiration/link";
 import type { Platform } from "@/lib/platforms";
 import type { BrandFontId } from "@/lib/brand/kit";
 import type { CalibrationResults } from "@/lib/calibration/calc";
@@ -130,19 +131,28 @@ export interface ApiKeyView {
   revokedAt: string | null;
 }
 
-/** An ad saved from the Meta Ad Library to the inspiration board. */
+/**
+ * A card on the inspiration board: an ad saved from the Meta Ad Library (`adArchiveId`), or a link saved
+ * from the browser extension (`sourceUrl`). A link never carries the advertiser's name, text or picture.
+ */
 export interface InspirationPin {
   id: string;
-  adArchiveId: string;
+  adArchiveId: string | null;
+  sourceUrl: string | null;
+  platform: PinPlatform;
+  folder: string;
+  tags: string[];
   pageName: string;
   title: string;
   body: string;
-  country: string;
+  country: string | null;
   deliveryStart: string | null;
   note: string;
   createdAt: string;
 }
 export type InspirationPinInput = Omit<InspirationPin, "id" | "createdAt">;
+/** The user's own words on a card; nothing else on it can change. */
+export type InspirationPinMeta = Pick<InspirationPin, "note" | "folder" | "tags">;
 
 export interface LedgerEntry {
   id: string;
@@ -552,6 +562,7 @@ export interface DataRepo {
 
   listPins(): Promise<InspirationPin[]>;
   savePin(pin: InspirationPinInput): Promise<"ok" | "exists" | "limit" | "error">;
+  updatePin(id: string, meta: InspirationPinMeta): Promise<boolean>;
   deletePin(id: string): Promise<boolean>;
 
   applyDemoPurchase(packageId: string, eventId: string): Promise<{ applied: boolean }>;

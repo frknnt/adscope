@@ -466,6 +466,17 @@ describe.skipIf(!reachable)("Supabase: agency mode, feedback, review links, API 
     expect(dup.error?.code).toBe("23505");
     const bad = await owner.client.from("inspiration_pins").insert({ ad_archive_id: "abc", country: "DE" });
     expect(bad.error).not.toBeNull();
+    // A saved link holds the address and the user's own words, never the advertiser's name or text.
+    const url = `https://ornek.com/${randomUUID()}`;
+    const link = await owner.client.from("inspiration_pins").insert({ source_url: url, platform: "tiktok", note: "Açılış güzel", folder: "Kış", tags: ["kahve"] }).select("id").single();
+    expect(link.error).toBeNull();
+    expect((await owner.client.from("inspiration_pins").insert({ source_url: url })).error?.code).toBe("23505");
+    expect((await owner.client.from("inspiration_pins").insert({ source_url: `${url}/2`, body: "Rakibin metni" })).error?.code).toBe("23514");
+    expect((await owner.client.from("inspiration_pins").insert({ source_url: "javascript:alert(1)" })).error?.code).toBe("23514");
+    expect((await owner.client.from("inspiration_pins").insert({ note: "kaynaksız" })).error?.code).toBe("23514");
+    expect((await owner.client.from("inspiration_pins").update({ note: "Yeni not", tags: ["çay"] }, { count: "exact" }).eq("id", link.data!.id)).count).toBe(1);
+    expect((await owner.client.from("inspiration_pins").update({ source_url: "https://baska.com" }).eq("id", link.data!.id)).error?.code).toBe("42501");
+    expect((await stranger.client.from("inspiration_pins").update({ note: "x" }, { count: "exact" }).eq("id", link.data!.id)).count ?? 0).toBe(0);
     const other = await viewer.client.from("inspiration_pins").select("id");
     expect(other.data ?? []).toHaveLength(0);
   });
@@ -555,6 +566,7 @@ describe.skipIf(!reachable)("Supabase: agency mode, feedback, review links, API 
   });
 
   it("calibration: samples use opted-in imports only, carry no ids, and clients can neither call nor read any of it", async () => {
+    const owner = await newUser();
     const a = (await startAnalysis(owner.id)).analysis_id;
     const done = await admin().from("analyses").update({ status: "completed", meta_risk_score: 5, creative_score: 50, legal_risk_level: "low", score_breakdown: { quality: { items: [{ key: "hook", score: 77 }] } } }).eq("id", a);
     expect(done.error).toBeNull();

@@ -9,6 +9,7 @@ import type { DataRepo, GenerationRecord } from "@/lib/data/types";
 import { packageImageName } from "@/lib/campaign/names";
 import { buildCampaignPdf } from "@/lib/export/campaign-pdf";
 import { toCsv } from "@/lib/export/csv";
+import type { Brief } from "@/lib/inspiration/brief";
 import { fetchLanding } from "@/lib/landing/fetch";
 import { PLATFORM_SHORT, ruleAppliesTo, type Platform } from "@/lib/platforms";
 import type { Sector } from "@/lib/rules/catalog";
@@ -49,9 +50,9 @@ async function variantBrand(repo: DataRepo, brandId: string | null): Promise<Var
 /** Step 2: ten rule-checked ads. Nothing is stored or charged here; the package price covers it. */
 export async function draftCampaign(
   repo: DataRepo,
-  p: { product: CampaignProduct; brandId: string | null; platform: Platform; sector: Sector; audience: CopyAudience | null },
+  p: { product: CampaignProduct; brandId: string | null; platform: Platform; sector: Sector; audience: CopyAudience | null; brief?: Brief | null },
 ): Promise<{ ok: true; variants: CampaignVariant[]; source: "ai" | "template"; aiFailed: boolean; sector: Sector } | { ok: false; error: string }> {
-  const composed = await composeCopy(repo, { product: p.product, pageText: "", brandId: p.brandId, platform: p.platform, sector: p.sector, audience: p.audience });
+  const composed = await composeCopy(repo, { product: p.product, pageText: "", brandId: p.brandId, platform: p.platform, sector: p.sector, audience: p.audience, brief: p.brief });
   if (!composed) return { ok: false, error: "Marka bulunamadı." };
   const variants = variantsFromCopy(composed.copy, composed.sector, await rulesFor(repo, composed.sector, p.platform), await variantBrand(repo, p.brandId));
   if (variants.length < CAMPAIGN_PICK) return { ok: false, error: "Yeterli metin çıkmadı. Ürünü biraz daha ayrıntılı anlatıp yeniden dene." };

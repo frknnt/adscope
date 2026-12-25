@@ -8,6 +8,7 @@ import { CAMPAIGN_PICK, CAMPAIGN_VARIANT_COUNT } from "@/lib/campaign/costs";
 import type { CampaignVariant } from "@/lib/campaign/variants";
 import { LAYOUT_IDS } from "@/lib/creative/layouts";
 import { getCurrentUser, getRepo } from "@/lib/data";
+import { briefInputSchema } from "@/lib/inspiration/brief";
 import { PLATFORM_IDS } from "@/lib/platforms";
 import { SECTOR_IDS } from "@/lib/sectors";
 import { hashKey, rateLimit } from "@/lib/security/rate-limit";
@@ -51,6 +52,7 @@ const draftSchema = z.object({
   audienceId: UUID,
   platform: z.enum(PLATFORM_IDS),
   sector: z.enum(SECTOR_IDS),
+  brief: briefInputSchema.nullable().default(null),
 });
 
 export type DraftResult = { ok: true; variants: CampaignVariant[]; source: "ai" | "template"; aiFailed: boolean; sector: (typeof SECTOR_IDS)[number] } | { ok: false; error: string };
@@ -69,7 +71,7 @@ export async function campaignDraftAction(raw: unknown): Promise<DraftResult> {
   try {
     const audience = d.audienceId ? await audienceForGeneration(repo, d.audienceId, d.brandId || null) : null;
     if (d.audienceId && !audience) return { ok: false, error: "Seçilen hedef kitle bu markaya ait değil." };
-    return await draftCampaign(repo, { product: d.product, brandId: d.brandId || null, platform: d.platform, sector: d.sector, audience });
+    return await draftCampaign(repo, { product: d.product, brandId: d.brandId || null, platform: d.platform, sector: d.sector, audience, brief: d.brief && (d.brief.angle || d.brief.hook || d.brief.audience) ? d.brief : null });
   } catch {
     console.error("[campaign] draft_failed");
     return { ok: false, error: "Metinler hazırlanamadı. Lütfen tekrar dene." };

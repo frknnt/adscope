@@ -1,17 +1,18 @@
 import Link from "next/link";
 import { Tabs } from "@/components/interactive";
-import { IconAlert, IconBoard, IconExternal, IconInfo, IconTrash } from "@/components/icons";
+import { IconAlert, IconExternal, IconInfo } from "@/components/icons";
 import { formatDateTr } from "@/components/rule-status";
-import { buttonClass, Disclaimer, inputClass, selectClass } from "@/components/ui";
+import { buttonClass, Disclaimer, EmptyState, inputClass, selectClass } from "@/components/ui";
 import { requirePanelUser } from "@/app/panel/guard";
 import { getAdLibrary, isLibraryCountry, LIBRARY_COUNTRIES, runningDays, type LibraryAd, type LibraryResult } from "@/lib/ads-library/meta";
 import { getRepo } from "@/lib/data";
 import { runRuleEngine } from "@/lib/engine/rule-engine";
 import type { RuleRecord } from "@/lib/engine/types";
+import { panelPrefs } from "@/lib/panel/prefs";
 import { ruleAppliesTo } from "@/lib/platforms";
 import { isSector, SECTOR_IDS, SECTOR_INFO, type Sector } from "@/lib/sectors";
 import { hashKey, rateLimit } from "@/lib/security/rate-limit";
-import { deletePinAction } from "./actions";
+import { PinBoard } from "./board";
 import { PinButton } from "./pin-button";
 import { CompetitorWatchSection } from "./watch-section";
 
@@ -51,7 +52,7 @@ function signals(ad: { title: string; body: string }, rules: RuleRecord[]) {
  * "Benzerini kontrol et" opens the wizard empty so the user writes their own ad there. The other
  * advertiser's text is never carried over: AdScope is not a tool for copying competitors' ads.
  */
-function checkHref(_title: string, _body: string) {
+function checkHref() {
   return "/panel/yeni#platform=meta&kaynak=ilham";
 }
 
@@ -110,7 +111,7 @@ function AdCard({ ad, country, rules, saved }: { ad: LibraryAd; country: string;
       <SignalLine s={s} />
       <div className="mt-auto flex flex-wrap items-center gap-2 border-t border-dashed border-line pt-3">
         <PinButton adArchiveId={ad.id} pageName={ad.pageName} title={title} body={body} country={country} deliveryStart={ad.deliveryStart} saved={saved} />
-        <Link href={checkHref(title, body)} className="rounded-full border border-line-strong px-3 py-1.5 text-meta font-semibold no-underline hover:bg-paper-2">
+        <Link href={checkHref()} className="rounded-full border border-line-strong px-3 py-1.5 text-meta font-semibold no-underline hover:bg-paper-2">
           Benzerini kontrol et<span className="sr-only"> (kendi metninle)</span>
         </Link>
         <a href={ad.libraryUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-meta font-semibold">
@@ -156,7 +157,8 @@ export default async function InspirationPage({ searchParams }: { searchParams: 
   const sp = await searchParams;
   const repo = getRepo();
   const library = getAdLibrary();
-  const [pins, allRules, profile] = await Promise.all([repo.listPins(), repo.listAllRules(), repo.getProfile()]);
+  const [pins, allRules, profile, brands, audiences] = await Promise.all([repo.listPins(), repo.listAllRules(), repo.getProfile(), repo.listBrands(), repo.listAudiences()]);
+  const { activeBrand } = await panelPrefs(brands);
 
   const searched = sp.ara === "1";
   const q = str(sp.q, 100);
@@ -185,8 +187,7 @@ export default async function InspirationPage({ searchParams }: { searchParams: 
     <div>
       <h1 className="font-display text-title">İlham panosu</h1>
       <p className="mt-2 max-w-2xl text-ink-soft">
-        Meta Reklam Kütüphanesi&apos;nde sektöründeki reklamları ara, beğendiklerini panoya kaydet. Her reklamın metni AdScope kural setiyle taranır; böylece hangi ifadelerin risk taşıdığını yayından
-        önce görürsün.
+        Meta Reklam Kütüphanesi&apos;nde sektöründeki reklamları ara, beğendiklerini notunla panoya kaydet. Notlarından kampanya paketi için brif hazırlanır.
       </p>
 
       <div className="mt-8">
@@ -281,50 +282,24 @@ export default async function InspirationPage({ searchParams }: { searchParams: 
               title: `Panom (${pins.length})`,
               content: (
                 <section id="panom" aria-labelledby="pano" className="scroll-mt-20">
-                  <h2 id="pano" className="flex items-center gap-2 font-display text-xl">
-                    <IconBoard className="size-6" aria-hidden /> Panom
-                  </h2>
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <h2 id="pano" className="font-display text-xl">Panom</h2>
+                    {pins.length ? <Link href="/panel/ilham/kaydet" className={buttonClass("ghost")}>Bağlantı kaydet</Link> : null}
+                  </div>
                   {pins.length ? (
-                    <ul className="mt-4 grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-                      {pins.map((p) => {
-                        const s = signals(p, rules);
-                        return (
-                          <li key={p.id} className="flex flex-col gap-3 rounded-2xl border border-line bg-card p-4">
-                            <div className="flex flex-wrap items-baseline justify-between gap-2">
-                              <p className="font-bold">{p.pageName || "Sayfa adı yok"}</p>
-                              <p className="text-meta text-muted">
-                                {LIBRARY_COUNTRIES[p.country as keyof typeof LIBRARY_COUNTRIES] ?? p.country} · kaydedildi {formatDateTr(p.createdAt)}
-                              </p>
-                            </div>
-                            {p.title ? <p className="font-semibold leading-snug">{p.title}</p> : null}
-                            {p.body ? <p className="line-clamp-6 whitespace-pre-line text-body text-ink-soft">{p.body}</p> : null}
-                            <SignalLine s={s} />
-                            <div className="mt-auto flex flex-wrap items-center gap-2 border-t border-dashed border-line pt-3">
-                              <Link href={checkHref(p.title, p.body)} className="rounded-full border border-line-strong px-3 py-1.5 text-meta font-semibold no-underline hover:bg-paper-2">
-                                Benzerini kontrol et<span className="sr-only"> (kendi metninle)</span>
-                              </Link>
-                              <a
-                                href={`https://www.facebook.com/ads/library/?id=${p.adArchiveId}`}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                className="inline-flex items-center gap-1 text-meta font-semibold"
-                              >
-                                Kütüphanede aç <IconExternal className="size-3.5" aria-hidden />
-                                <span className="sr-only">(yeni sekmede açılır)</span>
-                              </a>
-                              <form action={deletePinAction} className="ml-auto">
-                                <input type="hidden" name="id" value={p.id} />
-                                <button type="submit" className="inline-flex items-center gap-1 text-meta font-semibold text-risk-high" aria-label={`${p.pageName || "Reklamı"} panodan kaldır`}>
-                                  <IconTrash className="size-4" aria-hidden /> Kaldır
-                                </button>
-                              </form>
-                            </div>
-                          </li>
-                        );
+                    <PinBoard
+                      pins={pins.map((p) => {
+                        const s = p.title || p.body ? signals(p, rules) : null;
+                        return { ...p, countryLabel: p.country ? (LIBRARY_COUNTRIES[p.country as keyof typeof LIBRARY_COUNTRIES] ?? p.country) : null, signal: s ? { red: s.red, yellow: s.yellow } : null };
                       })}
-                    </ul>
+                      brands={brands.map((b) => ({ id: b.id, name: b.name }))}
+                      audiences={audiences.map((a) => ({ id: a.id, brandId: a.brandId, name: a.name }))}
+                      activeBrand={activeBrand ?? ""}
+                    />
                   ) : (
-                    <p className="mt-2 text-ink-soft">Henüz kayıtlı reklam yok. Arama sonuçlarında “Panoya kaydet” ile buraya ekleyebilirsin.</p>
+                    <EmptyState title="Panon henüz boş" className="mt-4" action={<Link href="/panel/ilham/kaydet" className={buttonClass("primary")}>Bağlantı kaydet</Link>}>
+                      Beğendiğin bir reklamı arama sonuçlarından ya da bağlantısıyla ekle, neyini beğendiğini yaz. Notlarından kampanya brifi hazırlanır.
+                    </EmptyState>
                   )}
                 </section>
               ),

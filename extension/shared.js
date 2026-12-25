@@ -35,6 +35,16 @@ export function checkUrl(site, { text = "", headline = "", landing = "" } = {}) 
   return `${site}/panel/yeni#${p.toString()}`;
 }
 
+/**
+ * Builds the address of the panel's "save to my board" form. Only the page address travels, in the URL
+ * fragment (#…); the page's text and pictures are never read.
+ */
+export function pinUrl(site, page) {
+  const p = new URLSearchParams();
+  if (/^https?:\/\//i.test(page)) p.set("url", String(page).slice(0, 2048));
+  return `${site}/panel/ilham/kaydet#${p.toString()}`;
+}
+
 /** Most variants the panel's platform-variant check takes at once (see src/lib/variants/paste.ts). */
 export const MAX_VARIANTS = 20;
 

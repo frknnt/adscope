@@ -31,7 +31,7 @@ import type {
   AssetUploadOptions,
   ApiKeyView,
   InspirationPin,
-  InspirationPinInput,
+  InspirationPinInput, InspirationPinMeta,
   AuthResult,
   Brand,
   BrandInput,
@@ -1161,11 +1161,20 @@ export class MemoryRepo implements DataRepo {
     const s = store();
     s.pins ??= [];
     const mine = s.pins.filter((p) => p.userId === u.id);
-    if (mine.some((p) => p.adArchiveId === pin.adArchiveId)) return "exists" as const;
+    if (mine.some((p) => (pin.adArchiveId ? p.adArchiveId === pin.adArchiveId : p.sourceUrl === pin.sourceUrl))) return "exists" as const;
     if (mine.length >= PIN_LIMIT) return "limit" as const;
     s.pins.push({ ...pin, id: randomUUID(), userId: u.id, createdAt: new Date().toISOString() });
     persist();
     return "ok" as const;
+  }
+
+  async updatePin(id: string, meta: InspirationPinMeta) {
+    const u = await this.requireUser();
+    const p = (store().pins ?? []).find((x) => x.id === id && x.userId === u.id);
+    if (!p) return false;
+    Object.assign(p, { note: meta.note, folder: meta.folder, tags: meta.tags });
+    persist();
+    return true;
   }
 
   async deletePin(id: string) {
