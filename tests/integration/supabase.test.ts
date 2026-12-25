@@ -286,6 +286,10 @@ describe.skipIf(!reachable)("Supabase: auth, RLS, storage, credits", () => {
     const own = await a.client.from("profiles").update({ season_reminders: true }).eq("id", a.id).select("season_reminders");
     expect(own.data?.[0]?.season_reminders).toBe(true);
     const other = await a.client.from("profiles").update({ season_reminders: true }).eq("id", b.id).select();
+    // The panel appearance follows the same rules, and only the three known values are stored.
+    expect((await a.client.from("profiles").update({ panel_theme: "acik" }).eq("id", a.id).select("panel_theme")).data).toEqual([{ panel_theme: "acik" }]);
+    expect((await a.client.from("profiles").update({ panel_theme: "mor" }).eq("id", a.id)).error).not.toBeNull();
+    expect((await a.client.from("profiles").update({ panel_theme: "acik" }).eq("id", b.id).select()).data).toEqual([]);
     expect(other.data ?? []).toHaveLength(0);
     expect((await a.client.from("season_reminder_log").insert({ user_id: a.id, event_key: "x-2027" })).error).not.toBeNull();
     expect((await admin().from("season_reminder_log").insert({ user_id: a.id, event_key: "efsane-cuma-2027" })).error).toBeNull();

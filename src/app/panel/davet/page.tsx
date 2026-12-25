@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { formatDateTimeTr } from "@/components/rule-status";
 import { DataTable } from "@/components/ui";
 import { getAdminRepo } from "@/lib/data";
@@ -83,7 +84,7 @@ export default async function InvitePage() {
           <li>Kendi hesabını davet edemezsin; aynı e-posta adresi (nokta ve +etiket farkları dahil) ikinci kez davet edilemez.</li>
           <li>Ödül yalnızca davet edilen kişinin ilk satın alımında, bir kez verilir.</li>
           <li>Ödeme iade edilirse ödül kredisi geri alınır; harcanmış kredi bakiyeyi eksiye düşürmez.</li>
-          <li>Tüm kredi hareketleri <a href="/panel/krediler" className="font-semibold text-accent">Krediler</a> sayfasındaki defterde görünür.</li>
+          <li>Tüm kredi hareketleri <Link href="/panel/krediler" className="font-semibold text-accent">Krediler</Link> sayfasındaki defterde görünür.</li>
         </ul>
       </section>
     </div>

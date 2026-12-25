@@ -31,7 +31,6 @@ import type {
   AuthResult,
   Brand,
   BrandInput,
-  Audience,
   AudienceInput,
   BrandTemplate,
   CreateTemplateResult,

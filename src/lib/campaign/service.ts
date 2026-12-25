@@ -4,7 +4,7 @@ import { productFromPage, type CopyAudience, type CopyContext } from "@/lib/copy
 import { composeCopy } from "@/lib/copy/service";
 import { LAYOUTS, type LayoutId } from "@/lib/creative/layouts";
 import { creativeContext, renderCreative, warningsFor } from "@/lib/creative/service";
-import { AD_SIZE_IDS, CREATIVE_SIZES } from "@/lib/creative/sizes";
+import { AD_SIZE_IDS } from "@/lib/creative/sizes";
 import type { DataRepo, GenerationRecord } from "@/lib/data/types";
 import { packageImageName } from "@/lib/campaign/names";
 import { buildCampaignPdf } from "@/lib/export/campaign-pdf";
