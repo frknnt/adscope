@@ -51,7 +51,7 @@ export default async function SpendPage() {
         <p className="mb-3 mt-1 max-w-3xl text-small text-ink-soft">Sınırı aşacak bir üretim başlamadan reddedilir ve kullanıcıya üretimin geçici olarak durduğu yazılır. Rapor ve metin analizi bu sınırdan etkilenmez.</p>
         <LimitForm limit={limit} />
       </section>
-      <section aria-labelledby="dagilim">
+      <section aria-labelledby="dagilim" className="min-w-0">
         <h2 id="dagilim" className="text-lg font-bold">Araca ve modele göre</h2>
         {s.groups.length ? (
           <div className="mt-3">

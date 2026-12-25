@@ -239,7 +239,8 @@ Yapay zekâ görsel ve video üretimi (18.11.2026, kullanıcı kararı: Google G
 - **Otomatik kontrol:** `npm run test:db` Docker olmadan düz PostgreSQL'de bütün migration'ları kurar; RLS, sahiplik, eşzamanlı kuyruk ve istemci yetkilerinin tam listesini (`tests/db/grants.txt`) denetler. `npm run scan:secrets` gizli anahtar arar.
 - **Migration:** `20261226080000_generation_studio.sql`. Canlıya geçerken koddan **önce** uygulanmalı.
 - **Düzeltilen eski hatalar:** Supabase'te süresi dolan üretimler, o gün süresi dolan analiz yoksa silinmiyordu; aynı dosya ikinci kez seçilemiyordu.
-- **Denenemeyenler:** gerçek Gemini, Photoroom ve Anthropic çağrısı; gerçek modelin bölge sınırında ne kadar doğal sonuç verdiği; 4K dosya boyutu; GitHub iş akışlarının kendisi (PR açılınca ilk kez çalışır); gerçek telefonda parmakla işaretleme (Playwright mobil öykünmesiyle denendi).
+- **Testler (25.12.2026):** tip denetimi ve lint hatasız; birim + entegrasyon 457/457 (yerel Supabase); `test:db`, `scan:secrets`, `supabase db advisors` ve `next build` temiz; GitHub'daki dört kontrol ilk çalışmada geçti. Uçtan uca: demo masaüstünün tamamı (104 test, 1 atlanan), demo mobilde ilgili 21 test, Supabase masaüstünde stüdyo ve yapay zekâ testleri (8). Mobil ve Supabase paketinin kalanı bu değişiklikten sonra koşulmadı.
+- **Denenemeyenler:** gerçek Gemini, Photoroom ve Anthropic çağrısı; gerçek modelin bölge sınırında ne kadar doğal sonuç verdiği; 4K dosya boyutu; gerçek telefonda parmakla işaretleme (Playwright mobil öykünmesiyle denendi).
 
 25.12.2026 (Faz 13, 14 ve 15–19): yeni görünüm, puan kalibrasyonu, ilham panosu, pazaryeri boyutları, manken ve çeviri.
 

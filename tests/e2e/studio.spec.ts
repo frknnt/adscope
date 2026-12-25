@@ -121,7 +121,8 @@ test("area edit with a box, a brush and the keyboard; canvas expansion; both kee
   const submit = page.getByRole("button", { name: "Seçili alanı değiştir · 1 kredi" });
   await page.getByLabel("Seçtiğin alanda ne değişsin?").fill("Rozeti kaldır, arka plan devam etsin");
   await expect(submit).toBeDisabled();
-  await canvas.scrollIntoViewIfNeeded();
+  // Centred, because the sticky top bar can cover the upper part of a picture that is only just in view.
+  await canvas.evaluate((el) => el.scrollIntoView({ block: "center" }));
   const drag = async (from: [number, number], to: [number, number]) => {
     const b = (await canvas.boundingBox())!;
     await page.mouse.move(b.x + b.width * from[0], b.y + b.height * from[1]);
