@@ -46,7 +46,7 @@ export function CopyForm({ brands, audiences, defaultSector, aiOn, balance }: { 
           <input id="copy-desc" name="description" maxLength={600} className={inputClass} placeholder="ör. Taze çekilmiş, üç farklı kavrum" />
         </Field>
       </div>
-      <div className="grid gap-4 sm:grid-cols-3">
+      <div className="grid gap-4 sm:grid-cols-3 xl:grid-cols-1">
         <Field label="Marka" htmlFor="copy-brand">
           <select id="copy-brand" name="brandId" value={brandId} onChange={(e) => setBrandId(e.target.value)} className={selectClass}>
             <option value="">Markasız</option>

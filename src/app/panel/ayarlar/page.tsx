@@ -4,6 +4,7 @@ import { emailConfigured } from "@/lib/email/provider";
 import { retentionDefaultDays } from "@/lib/env";
 import Link from "next/link";
 import { DeleteAccountForm, SettingsForm } from "../forms";
+import { setPanelThemeAction } from "../actions";
 import { setNewsletterAction } from "../agency-actions";
 
 export const metadata = { title: "Ayarlar" };
@@ -17,7 +18,7 @@ export default async function SettingsPage() {
       <p className="mt-2 text-ink-soft">Hesap: {user?.email}</p>
       <div className="mt-8 grid gap-8 lg:grid-cols-[13rem_minmax(0,1fr)] lg:items-start">
       <nav aria-label="Ayarlar bölümleri" className="-mx-1 flex gap-1 overflow-x-auto px-1 lg:sticky lg:top-24 lg:mx-0 lg:flex-col lg:overflow-visible lg:px-0">
-        {[["#profil", "Profil ve saklama"], ["#bulten", "Bülten"], ["#api", "API ve eklenti"], ["#veri", "Verilerin"], ["#sil", "Hesabı sil"]].map(([href, label]) => (
+        {[["#profil", "Profil ve saklama"], ["#gorunum", "Görünüm"], ["#bulten", "Bülten"], ["#api", "API ve eklenti"], ["#veri", "Verilerin"], ["#sil", "Hesabı sil"]].map(([href, label]) => (
           <a key={href} href={href} className={`inline-flex h-11 shrink-0 items-center whitespace-nowrap rounded-xl px-3 text-small font-semibold no-underline hover:bg-card ${href === "#sil" ? "text-accent" : "text-ink-soft hover:text-ink"}`}>{label}</a>
         ))}
       </nav>
@@ -26,6 +27,21 @@ export default async function SettingsPage() {
       <section aria-labelledby="profil" className="scroll-mt-24 rounded-2xl border border-line bg-card p-5 sm:p-7">
         <h2 id="profil" className="font-display text-xl">Profil ve saklama</h2>
         <div className="mt-5"><SettingsForm profile={profile} retentionDefault={retentionDefaultDays()} emailEnabled={emailConfigured()} /></div>
+      </section>
+
+      <section aria-labelledby="gorunum" className="mt-8 scroll-mt-24 rounded-2xl border border-line bg-card p-5 sm:p-7">
+        <h2 id="gorunum" className="font-display text-xl">Görünüm</h2>
+        <p className="mt-2 text-body text-ink-soft">Yalnızca panelin renklerini değiştirir. Seçimin hesabında saklanır, diğer cihazlarında da geçerli olur.</p>
+        <form action={setPanelThemeAction} className="mt-4 flex flex-wrap gap-2" role="group" aria-label="Panel görünümü">
+          {([["koyu", "Koyu"], ["acik", "Açık"], ["sistem", "Cihaz ayarı"]] as const).map(([id, label]) => {
+            const on = (profile?.panelTheme ?? "koyu") === id;
+            return (
+              <button key={id} type="submit" name="tema" value={id} aria-pressed={on} className={`min-h-11 rounded-xl border px-4 text-small font-semibold ${on ? "border-ink bg-ink text-paper" : "border-line-strong hover:border-ink"}`}>
+                {label}
+              </button>
+            );
+          })}
+        </form>
       </section>
 
       <section aria-labelledby="bulten" className="mt-8 scroll-mt-24 rounded-2xl border border-line bg-card p-5 sm:p-7">

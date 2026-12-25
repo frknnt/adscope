@@ -49,8 +49,8 @@
 }
 
 @media screen {
-  [data-surface="panel"],
-  :root:has([data-surface="panel"][data-root]) {
+  [data-surface="panel"]:not([data-theme="acik"], [data-theme="sistem"]),
+  :root:has([data-surface="panel"][data-root]:not([data-theme="acik"], [data-theme="sistem"])) {
     color-scheme: dark;
     --paper: #0b0b0d;
     --paper-2: #111114;
@@ -82,6 +82,43 @@
     --mark-high: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 12' preserveAspectRatio='none'%3E%3Cpath fill='%23ff6b5e' d='M2.4 7.6C46 4.2 122 2.6 197.6 4.4c1.6 1 1.8 3 .2 4C130 6.6 62 7.6 4 11 1.4 11 .8 8.6 2.4 7.6Z'/%3E%3C/svg%3E");
     --mark-mid: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 12' preserveAspectRatio='none'%3E%3Cpath fill='%23ffb547' d='M2.4 7.6C46 4.2 122 2.6 197.6 4.4c1.6 1 1.8 3 .2 4C130 6.6 62 7.6 4 11 1.4 11 .8 8.6 2.4 7.6Z'/%3E%3C/svg%3E");
     --mark-info: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 12' preserveAspectRatio='none'%3E%3Cpath fill='%238b9cb8' d='M2.4 7.6C46 4.2 122 2.6 197.6 4.4c1.6 1 1.8 3 .2 4C130 6.6 62 7.6 4 11 1.4 11 .8 8.6 2.4 7.6Z'/%3E%3C/svg%3E");
+  }
+  /* "Cihaz ayarı": the same dark values, only on a device set to dark. tests/unit/theme-tokens.test.ts keeps both lists equal. */
+  @media (prefers-color-scheme: dark) {
+    [data-surface="panel"][data-theme="sistem"],
+    :root:has([data-surface="panel"][data-root][data-theme="sistem"]) {
+      color-scheme: dark;
+      --paper: #0b0b0d;
+      --paper-2: #111114;
+      --card: #18181c;
+      --field: #1f1f24;
+      --line: #26262c;
+      --line-strong: #3a3a43;
+      --ink: #ededef;
+      --ink-2: #ffffff;
+      --ink-soft: #a9a9b2;
+      --muted: #93939e;
+      --placeholder: #93939e;
+      --accent: #8b98ff;
+      --accent-hover: #a5afff;
+      --accent-tint: rgb(139 152 255 / 0.14);
+      --on-accent: #0b0b0d;
+      --risk-high: #ff7a6e;
+      --risk-high-tint: rgb(255 107 94 / 0.12);
+      --risk-mid: #ffb547;
+      --risk-mid-tint: rgb(255 181 71 / 0.12);
+      --risk-low: #3dd68c;
+      --risk-low-tint: rgb(61 214 140 / 0.12);
+      --info: #a9b8d0;
+      --info-tint: rgb(169 184 208 / 0.12);
+      --focus: #8b98ff;
+      --selection: rgb(139 152 255 / 0.35);
+      --scrim: rgb(0 0 0 / 0.65);
+      --elev: 0 0 0 1px var(--line-strong);
+      --mark-high: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 12' preserveAspectRatio='none'%3E%3Cpath fill='%23ff6b5e' d='M2.4 7.6C46 4.2 122 2.6 197.6 4.4c1.6 1 1.8 3 .2 4C130 6.6 62 7.6 4 11 1.4 11 .8 8.6 2.4 7.6Z'/%3E%3C/svg%3E");
+      --mark-mid: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 12' preserveAspectRatio='none'%3E%3Cpath fill='%23ffb547' d='M2.4 7.6C46 4.2 122 2.6 197.6 4.4c1.6 1 1.8 3 .2 4C130 6.6 62 7.6 4 11 1.4 11 .8 8.6 2.4 7.6Z'/%3E%3C/svg%3E");
+      --mark-info: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 12' preserveAspectRatio='none'%3E%3Cpath fill='%238b9cb8' d='M2.4 7.6C46 4.2 122 2.6 197.6 4.4c1.6 1 1.8 3 .2 4C130 6.6 62 7.6 4 11 1.4 11 .8 8.6 2.4 7.6Z'/%3E%3C/svg%3E");
+    }
   }
   [data-surface="panel"] {
     background-color: var(--paper);

@@ -336,7 +336,7 @@ export class MemoryRepo implements DataRepo {
     const user: StoredUser = { id: randomUUID(), email, salt, passwordHash: hashPassword(input.password, salt), createdAt: new Date().toISOString() };
     s.users.push(user);
     // Mirrors the auth.users trigger: profile + one-time bonus (idempotency key prevents a second grant).
-    s.profiles[user.id] = { id: user.id, displayName: null, companyName: null, defaultSector: null, onboardingCompletedAt: null, retentionDays: retentionDefaultDays(), seasonReminders: false, newsletter: false };
+    s.profiles[user.id] = { id: user.id, displayName: null, companyName: null, defaultSector: null, onboardingCompletedAt: null, retentionDays: retentionDefaultDays(), seasonReminders: false, panelTheme: "koyu", newsletter: false };
     insertLedger({ userId: user.id, delta: SIGNUP_BONUS_CREDITS, reason: "signup_bonus", note: "Kayıt hediyesi: 3 ücretsiz analiz", analysisId: null, idempotencyKey: `signup_bonus:${user.id}` });
     const now = new Date().toISOString();
     s.consents.push(

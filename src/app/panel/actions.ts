@@ -8,6 +8,7 @@ import { afterPurchase } from "@/lib/growth/service";
 import { SECTOR_IDS } from "@/lib/sectors";
 import { regenerateAppeal } from "@/lib/analysis/service";
 import { getCurrentUser, getRepo } from "@/lib/data";
+import { PANEL_THEMES } from "@/lib/data/types";
 import { demoPurchasesAllowed } from "@/lib/env";
 import { checkoutConsentGiven, LEGAL_VERSIONS } from "@/lib/legal";
 import { findPackage } from "@/lib/payments/packages";
@@ -76,6 +77,14 @@ export async function saveSettingsAction(_prev: ActionState, form: FormData): Pr
   if (!ok) return { error: "Ayarlar kaydedilemedi. Lütfen tekrar deneyin." };
   revalidatePath("/panel/ayarlar");
   return { error: null, ok: "Ayarlar kaydedildi. Yeni saklama süresi bundan sonraki analizlere uygulanır." };
+}
+
+/** Panel appearance: dark (default), light or the device's setting. */
+export async function setPanelThemeAction(form: FormData) {
+  await requireUser();
+  const theme = z.enum(PANEL_THEMES).safeParse(form.get("tema"));
+  if (theme.success) await getRepo().updateProfile({ panelTheme: theme.data });
+  revalidatePath("/panel", "layout");
 }
 
 /** Turns season reminder e-mails on or off from the calendar page. */

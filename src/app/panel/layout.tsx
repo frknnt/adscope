@@ -7,13 +7,13 @@ import { panelPrefs } from "@/lib/panel/prefs";
 import { PanelShell } from "./shell";
 
 export const metadata = { title: "Panel" };
-export const viewport: Viewport = { themeColor: "#0b0b0d", colorScheme: "dark" };
+export const viewport: Viewport = { themeColor: "#0b0b0d" };
 
 export default async function PanelLayout({ children }: { children: ReactNode }) {
   const user = await getCurrentUser();
   if (!user) redirect("/giris");
   const repo = getRepo();
-  const [balance, ws, brands] = await Promise.all([repo.getBalance(), getWorkspace(), repo.listBrands()]);
+  const [balance, ws, brands, profile] = await Promise.all([repo.getBalance(), getWorkspace(), repo.listBrands(), repo.getProfile()]);
   const prefs = await panelPrefs(brands);
 
   return (
@@ -22,6 +22,7 @@ export default async function PanelLayout({ children }: { children: ReactNode })
       email={user.email}
       workspace={ws.mode === "editor" ? { ownerLabel: ws.ownerLabel } : null}
       narrow={prefs.narrow}
+      theme={profile?.panelTheme ?? "koyu"}
       brands={{ list: brands.map((b) => ({ id: b.id, name: b.name })), active: prefs.activeBrand }}
     >
       <ToastProvider>{children}</ToastProvider>

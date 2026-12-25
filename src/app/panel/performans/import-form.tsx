@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { startTransition, useActionState, useEffect, useRef, useState } from "react";
+import { IconUpload } from "@/components/icons";
 import { Button, inputClass, selectClass } from "@/components/ui";
 import { FIELD_LABEL, PERF_FIELDS, REQUIRED_FIELDS, type Mapping } from "@/lib/performance/report";
 import { importReportAction, inspectReportAction, type ImportState, type InspectState } from "./actions";
@@ -38,15 +39,19 @@ export function ImportForm() {
   return (
     <div className="grid gap-4 rounded-2xl border border-line bg-card p-5">
       <div className="grid gap-1.5">
-        <label htmlFor="perf-file" className="text-sm font-semibold text-ink">Reklam Yöneticisi dışa aktarımı (CSV ya da XLSX)</label>
-        <input
-          ref={fileRef}
-          id="perf-file"
-          type="file"
-          accept=".csv,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
-          onChange={(e) => pick(e.target.files?.[0] ?? null)}
-          className="block w-full text-small file:mr-3 file:min-h-11 file:rounded-xl file:border-0 file:bg-ink file:px-4 file:font-semibold file:text-paper"
-        />
+        <label htmlFor="perf-file" className="flex min-h-24 cursor-pointer flex-col items-center justify-center gap-1.5 rounded-2xl border-2 border-dashed border-line-strong px-4 py-5 text-center hover:border-ink focus-within:border-ink focus-within:ring-2 focus-within:ring-accent/40">
+          <IconUpload className="size-6 text-ink-soft" aria-hidden />
+          <span className="font-semibold text-ink">Reklam Yöneticisi dışa aktarımı (CSV ya da XLSX)</span>
+          <span className="max-w-full truncate text-meta text-muted">{file ? file.name : "Dosya seçmek için dokun"}</span>
+          <input
+            ref={fileRef}
+            id="perf-file"
+            type="file"
+            accept=".csv,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+            onChange={(e) => pick(e.target.files?.[0] ?? null)}
+            className="sr-only"
+          />
+        </label>
         <p className="text-meta text-muted">En fazla 5 MB ve 20.000 satır. Dosya saklanmaz; yalnızca reklam başına toplamlar kaydedilir. Formül hücreleri hesaplanmaz, metin olarak okunur.</p>
       </div>
       {inspecting ? <p className="text-small text-ink-soft">Dosya okunuyor…</p> : null}

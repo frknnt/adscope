@@ -11,6 +11,9 @@ export interface SessionUser {
   email: string;
 }
 
+export const PANEL_THEMES = ["koyu", "acik", "sistem"] as const;
+export type PanelTheme = (typeof PANEL_THEMES)[number];
+
 export interface Profile {
   id: string;
   displayName: string | null;
@@ -20,6 +23,8 @@ export interface Profile {
   retentionDays: number;
   /** Opt-in: e-mail before season events (Sezon takvimi). */
   seasonReminders: boolean;
+  /** Appearance of the panel; the public site is always light. */
+  panelTheme: PanelTheme;
   /** Monthly regulation newsletter (latest marketing e-mail consent). */
   newsletter: boolean;
 }
@@ -459,7 +464,7 @@ export interface DataRepo {
   updatePassword(password: string): Promise<"ok" | "weak_password" | "same_password" | "error">;
 
   getProfile(): Promise<Profile | null>;
-  updateProfile(patch: Partial<Pick<Profile, "displayName" | "companyName" | "defaultSector" | "onboardingCompletedAt" | "retentionDays" | "seasonReminders">>): Promise<boolean>;
+  updateProfile(patch: Partial<Pick<Profile, "displayName" | "companyName" | "defaultSector" | "onboardingCompletedAt" | "retentionDays" | "seasonReminders" | "panelTheme">>): Promise<boolean>;
   /** Records a new marketing e-mail consent row (monthly regulation newsletter). */
   setNewsletter(enabled: boolean, documentVersion: string): Promise<boolean>;
   /** Records the pre-information and distance sales consents given right before a paid checkout. */

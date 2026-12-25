@@ -106,8 +106,8 @@ export function GenaiTool(props: { op: Op; perResult: number; maxResults: number
   }
 
   return (
-    <div className="mt-4 grid gap-6">
-      <p className="rounded-xl bg-risk-mid-tint px-4 py-3 text-small text-ink">
+    <div className="mt-4 grid grid-cols-[minmax(0,1fr)] items-start gap-6 xl:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
+      <p className="rounded-xl xl:col-span-2 bg-risk-mid-tint px-4 py-3 text-small text-ink">
         {op === "ai_model" ? "Manken gerçek bir kişi değildir; bu araç yalnızca yetişkin manken üretir. İç giyim, mayo ve çocuk giysisi için kullanılamaz. " : ""}Üretilen {op === "ai_video" ? "video" : "görsel"} gerçek bir çekim değildir. Ürününün gerçeğinden farklı görünen (rengi, etiketi, içeriği, sonucu) bir kreatif tüketiciyi yanıltabilir. Yayından önce ürünle karşılaştır, reklam metnini Yeni analiz ile kontrol et ve gerçekçi insan içeriyorsa platformun yapay zekâ etiketini kullan.
       </p>
       <form
@@ -197,6 +197,9 @@ export function GenaiTool(props: { op: Op; perResult: number; maxResults: number
         {error ? <p role="alert" className="rounded-xl bg-risk-high-tint px-4 py-3 text-body font-medium text-risk-high">{error}</p> : null}
       </form>
 
+      {!results.length ? (
+        <p className="rounded-2xl border border-dashed border-line-strong px-6 py-12 text-center text-small text-ink-soft">{op === "ai_video" ? "Ürettiğin video" : "Ürettiğin görseller"} burada, gerçek oranında görünür.</p>
+      ) : null}
       {results.length ? (
         <section aria-labelledby={`sonuc-${op}`}>
           <h3 id={`sonuc-${op}`} className="text-lg font-bold">Sonuçlar</h3>
@@ -206,7 +209,7 @@ export function GenaiTool(props: { op: Op; perResult: number; maxResults: number
               <strong>{MANNEQUIN_NOTICE}.</strong> {stamped ? "Bildirim dosyanın köşesinde yer alıyor." : "Dosyada bildirim yok; reklam metninde belirt."} İnsandan ayırt edilemeyen yapay zekâ karakterinin reklamda açıkça belirtilmesi gerekir. <Link href={`/kurallar#${MANNEQUIN_RULE_ID}`}>Kural kartını oku</Link>. Kıyafetin rengini, desenini ve kesimini gerçek ürünle karşılaştır.
             </p>
           ) : null}
-          <ul className={`mt-3 grid gap-4 ${results.length > 1 ? "grid-cols-2" : "max-w-sm"}`}>
+          <ul className={`mt-3 grid gap-4 ${results.length > 1 ? "grid-cols-2" : "max-w-md"}`}>
             {results.map((r, i) => (
               <li key={r.href} className="overflow-hidden rounded-2xl border border-line bg-card">
                 {r.mime === "video/mp4" ? (

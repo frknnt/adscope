@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { requirePanelUser } from "@/app/panel/guard";
 import { RiskBadge } from "@/components/panel-ui";
-import { Disclaimer } from "@/components/ui";
+import { Marker } from "@/components/marker";
+import { Disclaimer, EmptyState } from "@/components/ui";
 import { getRepo } from "@/lib/data";
 import type { PerformanceRow } from "@/lib/data/types";
 import { bestAndWorst, metricsOf, riskVsPerformance, totals, type RankBy } from "@/lib/performance/report";
@@ -86,7 +87,13 @@ export default async function PerformancePage({ searchParams }: { searchParams: 
 
         <section id="rapor" aria-labelledby="rapor-baslik" className="min-w-0">
           {!report || !view ? (
-            <p className="rounded-2xl border border-dashed border-line-strong bg-card px-6 py-10 text-center text-ink-soft">Henüz rapor yok. Soldan bir dışa aktarım dosyası yükle.</p>
+            <EmptyState title="Henüz rapor yok">
+              <p>Reklam Yöneticisi dosyanı yüklediğinde harcama, dönüşüm ve ROAS burada, AdScope&apos;un ret riskiyle yan yana durur. Böylece riskli metnin gerçekten daha iyi çalışıp çalışmadığını görürsün.</p>
+              <p className="mt-4 inline-flex flex-wrap items-center justify-center gap-2 text-small">
+                <RiskBadge level="high" score={75} /> <Marker level="high">Garantili sonuç</Marker> <span className="tabular">TO %0,9 · ROAS 1,4x</span>
+              </p>
+              <p className="mt-1 text-meta text-muted">Örnek satır; gerçek bir hesaba ait değildir.</p>
+            </EmptyState>
           ) : (
             <div className="grid gap-6">
               <div className="flex flex-wrap items-start justify-between gap-3">

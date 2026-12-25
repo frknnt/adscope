@@ -70,6 +70,7 @@ import type {
   ApprovalSubmitResult,
   SharedApproval,
 } from "./types";
+import { PANEL_THEMES } from "./types";
 import { APPROVAL_KEY_RE } from "@/lib/approval";
 import type { Platform } from "@/lib/platforms";
 import { generationFiles } from "./generation-files";
@@ -330,6 +331,7 @@ export class SupabaseRepo implements DataRepo {
       onboardingCompletedAt: data.onboarding_completed_at,
       retentionDays: data.retention_days,
       seasonReminders: Boolean(data.season_reminders),
+      panelTheme: PANEL_THEMES.includes(data.panel_theme) ? data.panel_theme : "koyu",
       newsletter: Boolean(consent?.granted),
     };
   }
@@ -360,6 +362,7 @@ export class SupabaseRepo implements DataRepo {
     if (patch.onboardingCompletedAt !== undefined) row.onboarding_completed_at = patch.onboardingCompletedAt;
     if (patch.retentionDays !== undefined) row.retention_days = patch.retentionDays;
     if (patch.seasonReminders !== undefined) row.season_reminders = patch.seasonReminders;
+    if (patch.panelTheme !== undefined) row.panel_theme = patch.panelTheme;
     const { error } = await (await this.db()).from("profiles").update(row).eq("id", u.id);
     return !error;
   }

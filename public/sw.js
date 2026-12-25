@@ -5,7 +5,7 @@
  * - Share target: POST /paylas (from the OS share sheet) is kept in a short-lived local cache and the
  *   user is sent to the new-analysis wizard, which reads it once and deletes it.
  */
-const VERSION = "v1";
+const VERSION = "v2";
 const STATIC = `adscope-static-${VERSION}`;
 const SHARE = "adscope-share";
 const OFFLINE = "/offline.html";

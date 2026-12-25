@@ -1,5 +1,6 @@
 "use client";
 
+import type { PanelTheme } from "@/lib/data/types";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useId, useMemo, useRef, useState, type ComponentType, type SVGProps } from "react";
@@ -276,12 +277,13 @@ function CommandPalette({ open, onClose }: { open: boolean; onClose: () => void 
   );
 }
 
-export function PanelShell({ balance, email, workspace = null, narrow: initialNarrow = false, brands = { list: [], active: null }, children }: {
+export function PanelShell({ balance, email, workspace = null, narrow: initialNarrow = false, theme = "koyu", brands = { list: [], active: null }, children }: {
   balance: number;
   email: string;
   workspace?: { ownerLabel: string } | null;
   /** Remembered icon-only menu (cookie, so the first paint is already right). */
   narrow?: boolean;
+  theme?: PanelTheme;
   brands?: BrandSwitch;
   children: React.ReactNode;
 }) {
@@ -317,7 +319,7 @@ export function PanelShell({ balance, email, workspace = null, narrow: initialNa
   ];
 
   return (
-    <div data-surface="panel" data-root className={`min-h-dvh flex-1 ${focus ? "" : narrow ? "lg:pl-16" : "lg:pl-[14.5rem]"}`}>
+    <div data-surface="panel" data-root data-theme={theme} className={`min-h-dvh flex-1 ${focus ? "" : narrow ? "lg:pl-16" : "lg:pl-[14.5rem]"}`}>
       {focus ? null : (
         <aside className={`no-print fixed inset-y-0 left-0 z-30 hidden flex-col border-r border-line bg-paper-2 lg:flex ${narrow ? "w-16" : "w-[14.5rem]"}`}>
           <div className={`flex h-14 items-center ${narrow ? "justify-center" : "justify-between pl-5 pr-2"}`}>

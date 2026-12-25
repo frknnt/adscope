@@ -327,8 +327,8 @@ export function CreativeEditor(props: {
   const textBg = layer && textual(layer) ? (layer.type === "text" ? colorUnder(frame, layerIndex, layer.x + layer.w / 2, layer.y + Math.min(layer.h, layer.size ?? 40) / 2) : (layer.fill ?? frame.background.color)) : null;
 
   return (
-    <div className="grid grid-cols-[minmax(0,1fr)] gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,24rem)] xl:grid-rows-[auto_1fr]" onKeyDown={onKeyDownRoot}>
-      <div className="min-w-0">
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,20rem)] xl:grid-rows-[auto_auto_1fr] 2xl:grid-cols-[17rem_minmax(0,1fr)_20rem] 2xl:grid-rows-[auto_1fr]" onKeyDown={onKeyDownRoot}>
+      <div className="min-w-0 xl:row-span-2 2xl:col-start-2 2xl:row-span-1 2xl:row-start-1">
         <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Boyut">
           {SIZE_GROUPS.flatMap((g) => g.ids).map((s) => (
             <button key={s} type="button" aria-pressed={s === size} onClick={() => { setSize(s); setSelected(null); }} className="inline-flex min-h-11 items-center rounded-xl border border-line-strong bg-card px-3 text-small font-semibold text-ink aria-pressed:border-ink aria-pressed:bg-ink aria-pressed:text-paper">
@@ -454,7 +454,8 @@ export function CreativeEditor(props: {
 
       </div>
 
-      <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] content-start gap-4 xl:col-start-2 xl:row-span-2 xl:row-start-1">
+      {/* Studio zones: layers on the left (wide screens), canvas in the middle, settings on the right. */}
+      <div className="min-w-0 xl:col-start-2 xl:row-start-1 2xl:col-start-1 2xl:row-span-2">
         <section aria-labelledby="ed-katmanlar" className="rounded-2xl border border-line bg-card p-4">
           <h2 id="ed-katmanlar" className="text-lg font-bold">Katmanlar</h2>
           <p className="text-meta text-muted">Üstteki katman önde çizilir.</p>
@@ -485,7 +486,9 @@ export function CreativeEditor(props: {
           </div>
           <input ref={fileFor} type="file" accept="image/png,image/jpeg,image/webp" className="sr-only" tabIndex={-1} aria-label="Görsel dosyası seç" onChange={(e) => { void onFile(e.target.files?.[0]); e.target.value = ""; }} />
         </section>
+      </div>
 
+      <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] content-start gap-4 xl:col-start-2 xl:row-span-2 xl:row-start-2 2xl:col-start-3 2xl:row-start-1">
         {layer ? (
           <section aria-labelledby="ed-ozellik" className="grid gap-4 rounded-2xl border border-line bg-card p-4">
             <div className="flex items-center justify-between gap-2">
@@ -567,7 +570,7 @@ export function CreativeEditor(props: {
         </section>
       </div>
       {/* Download and template come after the layer panels on small screens. */}
-      <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] content-start">
+      <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] content-start xl:col-start-1 xl:row-start-3 2xl:col-start-2 2xl:row-start-2">
         <section aria-labelledby="ed-indir" className="grid gap-3 rounded-2xl border border-line bg-card p-4">
           <h2 id="ed-indir" className="text-lg font-bold">İndir</h2>
           <div className="flex flex-wrap gap-2">

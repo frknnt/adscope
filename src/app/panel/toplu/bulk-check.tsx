@@ -2,8 +2,9 @@
 
 import Link from "next/link";
 import { useActionState, useEffect, useRef, useState } from "react";
-import { LevelPill } from "@/components/risk";
-import { Button, Field, inputClass, selectClass } from "@/components/ui";
+import { Marker, MARK_OF } from "@/components/marker";
+import { RiskBadge } from "@/components/panel-ui";
+import { Button, EmptyState, Field, inputClass, selectClass } from "@/components/ui";
 import { toCsv } from "@/lib/export/csv";
 import { PLATFORM_IDS, PLATFORM_INFO, PLATFORM_SHORT } from "@/lib/platforms";
 import { SECTOR_IDS, SECTOR_INFO } from "@/lib/sectors";
@@ -12,6 +13,9 @@ import { CopyButton } from "../forms";
 
 const initial: BulkState = { status: "idle" };
 const DISCLAIMER = "Risk değerlendirmesidir, hukuki görüş değildir. Reklamın onaylanacağını garanti etmez.";
+
+/** Columns of a result row: number, copy, two badges, counts. On phones the badges wrap under the copy. */
+const ROW = "grid grid-cols-[2.5rem_auto_auto_minmax(0,1fr)] items-center gap-x-4 gap-y-1.5 px-4 md:grid-cols-[2.5rem_minmax(0,1fr)_8rem_7rem_7rem]";
 
 export function BulkCheck({ brands, defaultSector, activeBrand = null }: { brands: { id: string; name: string }[]; defaultSector: string; activeBrand?: string | null }) {
   const [state, action, pending] = useActionState(bulkCheckAction, initial);
@@ -76,17 +80,17 @@ export function BulkCheck({ brands, defaultSector, activeBrand = null }: { brand
           <textarea id="b-texts" name="texts" {...bind("texts")} rows={12} required className={inputClass} placeholder={"Yazın en hafif desteği! 7 günde fark gör.\n\nSon gün %50 indirim, kaçırma.\n\nCildine doğal bakım, dermatolog önerisi."} />
         </Field>
         <div className="flex flex-wrap items-center gap-3">
-          <Button type="submit" variant="accent" disabled={pending}>{pending ? "Kontrol ediliyor…" : `${count || ""} reklamı kontrol et`.trim()}</Button>
+          <Button type="submit" variant="accent" disabled={pending}>{pending ? "Kontrol ediliyor…" : count ? `${count} reklamı kontrol et` : "Reklamları kontrol et"}</Button>
           <p className="text-meta text-muted">Kredi harcamaz. Yalnızca metin kontrol edilir; metinler kaydedilmez.</p>
         </div>
       </form>
 
       <div aria-live="polite" className="min-w-0">
         {state.status === "idle" ? (
-          <div className="hidden rounded-2xl border border-dashed border-line-strong px-6 py-16 text-center xl:block">
-            <p className="font-display text-xl">Sonuçlar burada listelenir.</p>
-            <p className="mt-2 text-ink-soft">En riskli reklam en üstte; her satırda risk düzeyi, ilk bulgu ve güvenli metin önerisi.</p>
-          </div>
+          <EmptyState title="En riskli reklam en üstte listelenir" className="hidden xl:block">
+            <p>Her satırda risk düzeyi, takılan ifade ve güvenli metin önerisi olur. Örneğin:</p>
+            <p className="mt-3 text-ink">“<Marker level="high">Garantili sonuç</Marker> veren yeni serimiz mağazada.”</p>
+          </EmptyState>
         ) : null}
         {state.status === "error" ? <p role="alert" className="rounded-xl bg-risk-high-tint px-4 py-3 font-medium text-risk-high">{state.message}</p> : null}
         {state.status === "done" ? (
@@ -97,37 +101,55 @@ export function BulkCheck({ brands, defaultSector, activeBrand = null }: { brand
               </h2>
               <button type="button" onClick={download} className="rounded-full border border-line-strong px-4 py-2 text-small font-semibold hover:bg-paper-2">Tabloyu indir (CSV)</button>
             </div>
-            <ol className="mt-4 grid gap-3">
-              {[...state.rows].sort((a, b) => b.red - a.red || b.yellow - a.yellow || a.n - b.n).map((r) => (
-                <li key={r.n} className={`rounded-2xl border bg-card p-4 ${r.red ? "border-risk-high/45" : r.yellow ? "border-risk-mid/60" : "border-line"}`}>
-                  <div className="flex flex-wrap items-center gap-2 text-meta">
-                    <span className="font-bold tabular">#{r.n}</span>
-                    <span className="text-muted">{PLATFORM_SHORT[state.platform]} ret riski</span>
-                    <span className="font-semibold tabular">{r.platformScore}</span>
-                    <LevelPill level={r.platformLevel} />
-                    <span className="ml-2 text-muted">Mevzuat</span>
-                    <LevelPill level={r.legalLevel} />
-                    <span className="ml-auto text-muted tabular">{r.red} kırmızı · {r.yellow} sarı · {r.info} bilgi</span>
-                  </div>
-                  <p className="mt-2 line-clamp-3 whitespace-pre-line text-body">{r.text}</p>
-                  {r.top.length ? (
-                    <ul className="mt-2 grid gap-1 text-small text-ink-soft">
-                      {r.top.map((t, i) => <li key={i}>{t.matched ? <strong className="text-ink">“{t.matched}”</strong> : null} {t.title}{t.ruleId ? <span className="text-muted"> · {t.ruleId}</span> : null}</li>)}
-                    </ul>
-                  ) : <p className="mt-2 text-small text-muted">Kural kartlarıyla eşleşen ifade yok.</p>}
-                  {r.red || r.yellow ? (
-                    <details className="mt-3 rounded-xl bg-paper px-3 py-2 text-small">
-                      <summary className="cursor-pointer font-semibold">Güvenli metin önerisi</summary>
-                      <p className="mt-2">{r.safeText}</p>
-                      <div className="mt-2"><CopyButton text={r.safeText} /></div>
+            <div className="mt-4 overflow-clip rounded-2xl border border-line bg-card">
+              <div className={`${ROW} sticky top-14 z-10 hidden min-h-11 border-b border-line bg-card text-meta font-semibold text-muted md:grid`} aria-hidden>
+                <span>Sıra</span>
+                <span>Reklam</span>
+                <span>{PLATFORM_SHORT[state.platform]} ret riski</span>
+                <span>Mevzuat</span>
+                <span>Bulgu</span>
+              </div>
+              <ol className="divide-y divide-line">
+                {[...state.rows].sort((a, b) => b.red - a.red || b.yellow - a.yellow || a.n - b.n).map((r, i) => (
+                  <li key={r.n}>
+                    <details open={i === 0} className="group">
+                      <summary className={`${ROW} min-h-12 cursor-pointer list-none py-2 hover:bg-paper-2 [&::-webkit-details-marker]:hidden`}>
+                        <span className="text-meta font-semibold tabular text-muted">#{r.n}</span>
+                        <span className="col-span-3 min-w-0 truncate text-small font-semibold text-ink group-open:whitespace-normal md:col-span-1">{r.text}</span>
+                        <RiskBadge level={r.platformLevel} score={r.platformScore} label={`${PLATFORM_SHORT[state.platform]} ret riski`} className="col-start-2 w-fit md:col-start-auto" />
+                        <RiskBadge level={r.legalLevel} label="Mevzuat riski" className="w-fit" />
+                        <span className="text-meta tabular text-muted">{r.red} kırmızı · {r.yellow} sarı</span>
+                      </summary>
+                      <div className="grid gap-3 px-4 pb-4 md:pl-[4.5rem]">
+                        {r.top.length ? (
+                          <ul className="grid gap-1.5 text-small text-ink-soft">
+                            {r.top.map((t, k) => (
+                              <li key={k}>
+                                {t.matched ? <><Marker level={MARK_OF[t.severity]}>{t.matched}</Marker>{" "}</> : null}
+                                {t.title}
+                                {t.ruleId ? <> · <Link href={`/kurallar#${t.ruleId}`}>Kural kartı</Link></> : null}
+                              </li>
+                            ))}
+                          </ul>
+                        ) : (
+                          <p className="text-small text-muted">Kural kartlarıyla eşleşen ifade yok.</p>
+                        )}
+                        {r.red || r.yellow ? (
+                          <div className="rounded-xl bg-paper-2 px-3 py-3 text-small">
+                            <p className="font-semibold">Güvenli metin önerisi</p>
+                            <p className="mt-1">{r.safeText}</p>
+                            <div className="mt-2"><CopyButton text={r.safeText} /></div>
+                          </div>
+                        ) : null}
+                        <Link href={`/panel/yeni#metin=${encodeURIComponent(r.text)}&platform=${state.platform}`} className="inline-flex min-h-11 w-fit items-center text-small font-medium">
+                          Görselle birlikte analiz et<span className="sr-only">: {r.n}. reklam</span>
+                        </Link>
+                      </div>
                     </details>
-                  ) : null}
-                  <Link href={`/panel/yeni#metin=${encodeURIComponent(r.text)}&platform=${state.platform}`} className="mt-2 inline-flex min-h-11 items-center text-small font-medium">
-                    Görselle birlikte analiz et<span className="sr-only">: {r.n}. reklam</span>
-                  </Link>
-                </li>
-              ))}
-            </ol>
+                  </li>
+                ))}
+              </ol>
+            </div>
             <p className="mt-4 text-meta text-muted">{DISCLAIMER} Görsel, video ve açılış sayfası kontrolü için tek tek analiz başlat.</p>
           </section>
         ) : null}
