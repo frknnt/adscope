@@ -103,3 +103,34 @@ test("AI images and AI video: Gemini request shape, per-result credits, nothing 
   expect((await part.body()).byteLength).toBe(10);
   expect(await balance(page)).toBe(23);
 });
+
+test("mannequin tool: fixed choices only, adult and likeness rules in the request, notice and rule card with the result", async ({ page }) => {
+  await signUp(page);
+  await onboard(page);
+  const start = await balance(page);
+  await page.goto("/panel/araclar?arac=manken");
+  await expect(page.getByText("bu araç yalnızca yetişkin manken üretir")).toBeVisible();
+  await expect(page.getByLabel(/Ne görmek istiyorsun/)).toHaveCount(0);
+  const submit = page.getByRole("button", { name: "1 görsel üret · 1 kredi" });
+  await expect(submit).toBeDisabled();
+  await page.locator("#yukle-ai_model").setInputFiles("tests/fixtures/ad.png");
+  await page.getByLabel("45–54").check();
+  await page.getByLabel("Büyük beden").check();
+  await page.getByLabel("Şehir sokağı").check();
+  const notice = page.getByLabel(/Görselin köşesine/);
+  await expect(notice).toBeChecked();
+  await noHorizontalScroll(page);
+  await axeClean(page);
+  await submit.click();
+  await expect(page.getByRole("img", { name: "Üretilen görsel 1" })).toBeVisible();
+  await expect(page.getByText("Bildirim dosyanın köşesinde yer alıyor.")).toBeVisible();
+  await expect(page.getByRole("link", { name: "Kural kartını oku" })).toHaveAttribute("href", "/kurallar#TR-RY-YZ-KARAKTER");
+  const text = received.at(-1)!.body.input.at(-1)!.text!;
+  expect(text).toContain("between 45 and 54 years old, plus-size build");
+  expect(text).toContain("Never show a child or a teenager");
+  expect(received.at(-1)!.body.input[0]).toMatchObject({ type: "image", mime_type: "image/png" });
+  const href = await page.locator('a[download="adscope-yz-manken.png"]').getAttribute("href");
+  const file = await (await page.request.get(href!)).body();
+  expect(file.equals(PNG)).toBe(false);
+  expect(await balance(page)).toBe(start - 1);
+});

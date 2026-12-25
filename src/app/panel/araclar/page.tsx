@@ -14,6 +14,7 @@ export const metadata = { title: "Görsel araçları" };
 
 const TOOLS = [
   { id: "yz-gorsel", label: "Yapay zekâ görseli", provider: "genai", price: `${GENAI_OPS.ai_image.creditsPerResult} kredi/görsel` },
+  { id: "manken", label: "Mankende göster", provider: "genai", price: `${GENAI_OPS.ai_model.creditsPerResult} kredi/görsel` },
   { id: "yz-video", label: "Yapay zekâ videosu", provider: "genai", price: `${GENAI_OPS.ai_video.creditsPerResult} kredi` },
   { id: "sahne", label: "Ürün sahnesi", provider: "photoroom", price: `${IMAGE_OPS.product_scene.credits} kredi` },
   { id: "arka-plan", label: "Arka plan kaldır", provider: "photoroom", price: `${IMAGE_OPS.remove_background.credits} kredi` },
@@ -79,6 +80,8 @@ export default async function ToolsPage({ searchParams }: { searchParams: Promis
           </div>
         ) : tool === "yz-gorsel" ? (
           <GenaiTool op="ai_image" perResult={GENAI_OPS.ai_image.creditsPerResult} maxResults={GENAI_OPS.ai_image.maxResults} balance={balance} aspects={[...IMAGE_ASPECTS]} />
+        ) : tool === "manken" ? (
+          <GenaiTool op="ai_model" perResult={GENAI_OPS.ai_model.creditsPerResult} maxResults={GENAI_OPS.ai_model.maxResults} balance={balance} aspects={[...IMAGE_ASPECTS].reverse()} />
         ) : tool === "yz-video" ? (
           <GenaiTool op="ai_video" perResult={GENAI_OPS.ai_video.creditsPerResult} maxResults={1} balance={balance} aspects={[...VIDEO_ASPECTS]} />
         ) : tool === "sahne" ? (

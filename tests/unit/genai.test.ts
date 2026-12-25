@@ -11,6 +11,7 @@ vi.mock("next/headers", () => ({
 }));
 
 const PNG = readFileSync("tests/fixtures/tiny.png");
+const AD = readFileSync("tests/fixtures/ad.png");
 const MP4 = Buffer.concat([Buffer.from([0, 0, 0, 0x18]), Buffer.from("ftypmp42"), Buffer.alloc(40, 1)]);
 
 beforeEach(() => {
@@ -101,6 +102,16 @@ describe("prompts", () => {
     expect(p).toContain('"Mermer tezgâhta şişe"');
     expect(p).toContain("Do not add any text");
     expect(p).toContain("Variation 2");
+    const { mannequinPrompt, MANNEQUIN_IDS } = await import("@/lib/genai/mannequin");
+    for (const age of MANNEQUIN_IDS.age) {
+      const m = mannequinPrompt({ look: "erkek", age, body: "orta", pose: "yuruyus", scene: "sokak" }, 0);
+      expect(m).toContain("fictional adult man");
+      expect(m).toContain("same colour, pattern, fabric, cut");
+      expect(m).toContain("must not resemble any real, famous or identifiable person");
+      expect(m).toContain("Never show a child or a teenager");
+      expect(m).toContain("no nudity");
+      expect(m).not.toMatch(/\b(1\d|2[0-4]) (and|years)/);
+    }
     expect(videoPrompt("yavaş yakınlaşma", false)).toContain("no voice-over");
   });
 });
@@ -117,13 +128,13 @@ describe("runGenaiJob (memory backend)", () => {
     await new MemoryAdminRepo().adminAdjustCredits({ adminId: r.userId, userId: r.userId, delta: 20, reason: "test", requestId: crypto.randomUUID() });
     return repo;
   }
-  function fakeProvider(results: ("ok" | "fail")[]) {
+  function fakeProvider(results: ("ok" | "fail")[], png: Buffer = PNG) {
     let i = 0;
     return {
       name: "Google Gemini",
       imageModel: "img",
       videoModel: "vid",
-      image: async () => (results[i++ % results.length] === "ok" ? { ok: true as const, bytes: new Uint8Array(PNG), mime: "image/png" as const } : { ok: false as const, reason: "rejected" as const }),
+      image: async () => (results[i++ % results.length] === "ok" ? { ok: true as const, bytes: new Uint8Array(png), mime: "image/png" as const } : { ok: false as const, reason: "rejected" as const }),
       video: async () => (results[0] === "ok" ? { ok: true as const, bytes: new Uint8Array(MP4), mime: "video/mp4" as const } : { ok: false as const, reason: "unavailable" as const }),
     };
   }
@@ -154,6 +165,37 @@ describe("runGenaiJob (memory backend)", () => {
     expect(await repo.getBalance()).toBe(start - 8);
     for (let i = 0; i < 2; i++) await runGenaiJob(repo, fakeProvider(["ok"]) as never, { requestId: crypto.randomUUID(), job, reference: null });
     expect(await runGenaiJob(repo, fakeProvider(["ok"]) as never, { requestId: crypto.randomUUID(), job, reference: null })).toMatchObject({ ok: false, error: "Bu işlem 8 kredi. Krediler sayfasından paket alabilirsin." });
+  });
+
+  it("mannequin: needs a garment photo, one credit per image, notice drawn unless it is turned off", async () => {
+    const repo = await setup();
+    const { runGenaiJob } = await import("@/lib/genai/service");
+    const start = await repo.getBalance();
+    const options = { look: "kadin", age: "35-44", body: "dolgun", pose: "ayakta", scene: "studyo" } as const;
+    const job = { op: "ai_model" as const, options, aspect: "9:16" as const, count: 2, notice: true };
+    expect(await runGenaiJob(repo, fakeProvider(["ok"]) as never, { requestId: crypto.randomUUID(), job, reference: null })).toMatchObject({ ok: false, error: "Önce kıyafetin fotoğrafını ekle." });
+    const reference = { bytes: new Uint8Array(AD), mime: "image/png" };
+    const id = crypto.randomUUID();
+    const r = await runGenaiJob(repo, fakeProvider(["ok"], AD) as never, { requestId: id, job, reference });
+    if (!r.ok) throw new Error(r.error);
+    expect(r.charged).toBe(2);
+    expect(r.generation).toMatchObject({ kind: "ai_image", output: { op: "ai_model", notice: true, options } });
+    const files = r.generation.output.files as { path: string; name: string }[];
+    expect(files[0].name).toBe("adscope-yz-manken-1.png");
+    // Another tool cannot reuse the request id even though both are stored as AI images.
+    expect(await runGenaiJob(repo, fakeProvider(["ok"]) as never, { requestId: id, job: { op: "ai_image", description: "Mermer tezgâhta şişe", aspect: "1:1", count: 1 }, reference: null })).toMatchObject({ ok: false });
+    // A file that cannot carry the notice is neither delivered nor charged.
+    expect(await runGenaiJob(repo, fakeProvider(["ok"], Buffer.from([0x89, 0x50, 0x4e, 0x47])) as never, { requestId: crypto.randomUUID(), job, reference })).toMatchObject({ ok: false });
+    expect(await repo.getBalance()).toBe(start - 2);
+  });
+
+  it("the notice changes only the bottom-left corner and keeps the size", async () => {
+    const { stampNotice } = await import("@/lib/genai/notice");
+    const { readDimensions } = await import("@/lib/security/file-validation");
+    const out = (await stampNotice(new Uint8Array(AD), "image/png"))!;
+    expect(readDimensions(out, "image/png")).toEqual(readDimensions(new Uint8Array(AD), "image/png"));
+    expect(Buffer.from(out).equals(AD)).toBe(false);
+    expect(await stampNotice(new Uint8Array([1, 2, 3]), "image/png")).toBeNull();
   });
 
   it("rejects a reference file that is not really an image", async () => {

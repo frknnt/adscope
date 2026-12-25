@@ -4,9 +4,10 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { buttonClass, inputClass } from "@/components/ui";
+import { MANNEQUIN_NOTICE, MANNEQUIN_RULE_ID, MODEL_AGES, MODEL_BODIES, MODEL_LOOKS, MODEL_POSES, MODEL_SCENES } from "@/lib/genai/mannequin";
 import { UploadField } from "./upload-field";
 
-type Op = "ai_image" | "ai_video";
+type Op = "ai_image" | "ai_model" | "ai_video";
 type Result = { name: string; href: string; mime: string };
 
 const COPY: Record<Op, { upload: string; uploadHint: string; placeholder: string; busy: string }> = {
@@ -16,6 +17,12 @@ const COPY: Record<Op, { upload: string; uploadHint: string; placeholder: string
     placeholder: "ör. Mermer tezgâhta sabah ışığında duran cam şişe, yanında taze nane yaprakları, sade ve ferah",
     busy: "Görseller üretiliyor, yarım dakika kadar sürebilir…",
   },
+  ai_model: {
+    upload: "Kıyafet fotoğrafı",
+    uploadHint: "Düz zeminde, tek kıyafetin tamamı görünen bir fotoğraf en iyi sonucu verir. JPG, PNG ya da WebP, en fazla 5 MB.",
+    placeholder: "",
+    busy: "Mankenli görsel üretiliyor, yarım dakika kadar sürebilir…",
+  },
   ai_video: {
     upload: "Başlangıç görseli ekle (isteğe bağlı)",
     uploadHint: "Video bu görselden başlar; ürün olduğu gibi korunur. JPG, PNG ya da WebP, en fazla 5 MB.",
@@ -24,12 +31,30 @@ const COPY: Record<Op, { upload: string; uploadHint: string; placeholder: string
   },
 };
 
+function Choice({ name, legend, options }: { name: string; legend: string; options: readonly { id: string; label: string }[] }) {
+  return (
+    <fieldset>
+      <legend className="text-small font-semibold text-ink">{legend}</legend>
+      <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-4">
+        {options.map((o, i) => (
+          <label key={o.id} className="flex min-h-12 cursor-pointer items-center justify-center gap-2 rounded-xl border border-line px-2 text-center text-small font-semibold has-[:checked]:border-ink has-[:checked]:bg-paper-2">
+            <input type="radio" name={name} value={o.id} defaultChecked={i === 0} className="accent-ink" />
+            {o.label}
+          </label>
+        ))}
+      </div>
+    </fieldset>
+  );
+}
+
 export function GenaiTool(props: { op: Op; perResult: number; maxResults: number; balance: number; aspects: { id: string; label: string }[] }) {
   const { op, perResult, balance } = props;
   const router = useRouter();
   const [file, setFile] = useState<File | null>(null);
   const [count, setCount] = useState(op === "ai_image" ? Math.min(2, props.maxResults) : 1);
+  const [notice, setNotice] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [stamped, setStamped] = useState(true);
   const [pending, setPending] = useState(false);
   const [elapsed, setElapsed] = useState(0);
   const [results, setResults] = useState<Result[]>([]);
@@ -55,7 +80,8 @@ export function GenaiTool(props: { op: Op; perResult: number; maxResults: number
     else data.delete("image");
     data.set("op", op);
     data.set("requestId", requestId);
-    if (op === "ai_image") data.set("count", String(count));
+    if (op !== "ai_video") data.set("count", String(count));
+    if (op === "ai_model") data.set("notice", notice ? "1" : "0");
     try {
       const res = await fetch("/api/genai", { method: "POST", body: data });
       const body = (await res.json().catch(() => ({}))) as { ok?: boolean; message?: string; files?: Result[]; charged?: number; partial?: boolean };
@@ -64,6 +90,7 @@ export function GenaiTool(props: { op: Op; perResult: number; maxResults: number
         return;
       }
       setResults(body.files ?? []);
+      setStamped(notice);
       const charged = body.charged ?? 0;
       setNote(
         charged
@@ -81,7 +108,7 @@ export function GenaiTool(props: { op: Op; perResult: number; maxResults: number
   return (
     <div className="mt-4 grid gap-6">
       <p className="rounded-xl bg-risk-mid-tint px-4 py-3 text-small text-ink">
-        Üretilen {op === "ai_video" ? "video" : "görsel"} gerçek bir çekim değildir. Ürününün gerçeğinden farklı görünen (rengi, etiketi, içeriği, sonucu) bir kreatif tüketiciyi yanıltabilir. Yayından önce ürünle karşılaştır, reklam metnini Yeni analiz ile kontrol et ve gerçekçi insan içeriyorsa platformun yapay zekâ etiketini kullan.
+        {op === "ai_model" ? "Manken gerçek bir kişi değildir; bu araç yalnızca yetişkin manken üretir. İç giyim, mayo ve çocuk giysisi için kullanılamaz. " : ""}Üretilen {op === "ai_video" ? "video" : "görsel"} gerçek bir çekim değildir. Ürününün gerçeğinden farklı görünen (rengi, etiketi, içeriği, sonucu) bir kreatif tüketiciyi yanıltabilir. Yayından önce ürünle karşılaştır, reklam metnini Yeni analiz ile kontrol et ve gerçekçi insan içeriyorsa platformun yapay zekâ etiketini kullan.
       </p>
       <form
         className="grid gap-4 rounded-2xl border border-line bg-card p-4 sm:p-5"
@@ -93,11 +120,11 @@ export function GenaiTool(props: { op: Op; perResult: number; maxResults: number
           if ((e.target as HTMLElement).getAttribute("type") !== "file") fresh();
         }}
       >
-        <div className="flex flex-col gap-1.5">
+        {op === "ai_model" ? null : <div className="flex flex-col gap-1.5">
           <label htmlFor={`aciklama-${op}`} className="text-sm font-semibold text-ink">Ne görmek istiyorsun?</label>
           <textarea id={`aciklama-${op}`} name="description" required minLength={10} maxLength={600} rows={4} className={inputClass} placeholder={COPY[op].placeholder} />
           <p className="text-meta text-muted">Sahneyi, ışığı ve havayı anlat. Görsele yazı, fiyat, indirim ya da sağlık iddiası eklenmez; metni kreatif stüdyosunda ya da reklam aracında kendin ekle. Kişi adı, telefon ve adres gönderilmeden silinir.</p>
-        </div>
+        </div>}
         <UploadField
           id={`yukle-${op}`}
           label={COPY[op].upload}
@@ -109,6 +136,15 @@ export function GenaiTool(props: { op: Op; perResult: number; maxResults: number
             fresh();
           }}
         />
+        {op === "ai_model" ? (
+          <>
+            <Choice name="look" legend="Manken" options={MODEL_LOOKS} />
+            <Choice name="age" legend="Yaş aralığı" options={MODEL_AGES} />
+            <Choice name="body" legend="Beden" options={MODEL_BODIES} />
+            <Choice name="pose" legend="Poz" options={MODEL_POSES} />
+            <Choice name="scene" legend="Sahne" options={MODEL_SCENES} />
+          </>
+        ) : null}
         <fieldset>
           <legend className="text-small font-semibold text-ink">Oran</legend>
           <div className={`mt-2 grid gap-2 ${props.aspects.length > 2 ? "grid-cols-3" : "grid-cols-2"}`}>
@@ -120,7 +156,7 @@ export function GenaiTool(props: { op: Op; perResult: number; maxResults: number
             ))}
           </div>
         </fieldset>
-        {op === "ai_image" ? (
+        {op !== "ai_video" ? (
           <fieldset>
             <legend className="text-small font-semibold text-ink">Kaç görsel?</legend>
             <div className="mt-2 grid grid-cols-4 gap-2">
@@ -135,10 +171,19 @@ export function GenaiTool(props: { op: Op; perResult: number; maxResults: number
         ) : (
           <p className="text-meta text-muted">Video 3–10 saniye, 720p ve seslidir (yalnızca müzik ve ortam sesi istenir).</p>
         )}
+        {op === "ai_model" ? (
+          <label className="flex min-h-11 cursor-pointer items-start gap-3 text-small text-ink">
+            <input type="checkbox" checked={notice} onChange={(e) => setNotice(e.target.checked)} className="mt-1 h-5 w-5 accent-ink" />
+            <span>
+              Görselin köşesine “{MANNEQUIN_NOTICE}” yaz.
+              {notice ? null : <span className="mt-1 block text-risk-mid">Bildirimi kapatırsan aynı bilgiyi reklam metninde açıkça vermen gerekir.</span>}
+            </span>
+          </label>
+        ) : null}
         <p className="text-meta text-muted">
-          Açıklama ve varsa görsel, dosya bilgileri silinerek Google Gemini API&apos;ye gönderilir; ad, e-posta ya da hesap bilgisi gönderilmez. Google, ürettiği görsellere görünmez SynthID filigranı ekler.
+          {op === "ai_model" ? "Fotoğraf ve yukarıdaki seçimler" : "Açıklama ve varsa görsel"}, dosya bilgileri silinerek Google Gemini API&apos;ye gönderilir; ad, e-posta ya da hesap bilgisi gönderilmez. Google, ürettiği görsellere görünmez SynthID filigranı ekler.
         </p>
-        <button type="submit" disabled={pending || noCredit} className={`${buttonClass("accent")} w-full sm:w-auto`}>
+        <button type="submit" disabled={pending || noCredit || (op === "ai_model" && !file)} className={`${buttonClass("accent")} w-full sm:w-auto`}>
           {pending ? `Üretiliyor… ${elapsed} sn` : `${op === "ai_video" ? "Video üret" : `${count} görsel üret`} · ${cost} kredi`}
         </button>
         {pending ? <p role="status" className="text-small text-ink-soft">{COPY[op].busy}</p> : null}
@@ -156,6 +201,11 @@ export function GenaiTool(props: { op: Op; perResult: number; maxResults: number
         <section aria-labelledby={`sonuc-${op}`}>
           <h3 id={`sonuc-${op}`} className="text-lg font-bold">Sonuçlar</h3>
           <p className="text-small text-muted">{note} Dosyalar 90 gün saklanır.</p>
+          {op === "ai_model" ? (
+            <p className="mt-3 rounded-xl bg-risk-mid-tint px-4 py-3 text-small text-ink">
+              <strong>{MANNEQUIN_NOTICE}.</strong> {stamped ? "Bildirim dosyanın köşesinde yer alıyor." : "Dosyada bildirim yok; reklam metninde belirt."} İnsandan ayırt edilemeyen yapay zekâ karakterinin reklamda açıkça belirtilmesi gerekir. <Link href={`/kurallar#${MANNEQUIN_RULE_ID}`}>Kural kartını oku</Link>. Kıyafetin rengini, desenini ve kesimini gerçek ürünle karşılaştır.
+            </p>
+          ) : null}
           <ul className={`mt-3 grid gap-4 ${results.length > 1 ? "grid-cols-2" : "max-w-sm"}`}>
             {results.map((r, i) => (
               <li key={r.href} className="overflow-hidden rounded-2xl border border-line bg-card">
