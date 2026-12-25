@@ -3,7 +3,7 @@ import { formatDateTimeTr } from "@/components/rule-status";
 import { getAdminRepo, getRepo } from "@/lib/data";
 import { siteUrl } from "@/lib/env";
 import { revokeApiKeyAction } from "../agency-actions";
-import { ApiKeyForm, WebhookForm } from "../agency-forms";
+import { ApiKeyForm, WebhookForm, WebhookTestButton } from "../agency-forms";
 import { deleteWebhookAction } from "./webhook-actions";
 
 const VERIFY_EXAMPLE = `// Node.js: gelen webhook'u doğrula
@@ -106,7 +106,7 @@ export default async function ApiPage() {
         <h2 id="webhooklar" className="font-display text-2xl font-semibold">Webhook</h2>
         <p className="mt-1 max-w-2xl text-body text-muted">
           Bir analiz tamamlandığında bu adrese <code>analysis.completed</code> olayı gönderilir. Olayda reklam metni yoktur; raporu analiz kimliğiyle API&apos;den çekersin.
-          2xx dışındaki yanıtlar beş kez yeniden denenir.
+          2xx dışındaki yanıtlar beş kez yeniden denenir. Test olayı (<code>test.ping</code>) bir kez gönderilir.
         </p>
         <div className="mt-5"><WebhookForm /></div>
         {hooks.length ? (
@@ -119,10 +119,13 @@ export default async function ApiPage() {
                     Eklendi {formatDateTimeTr(h.createdAt)} · {h.lastDeliveryAt ? `son gönderim ${formatDateTimeTr(h.lastDeliveryAt)} (${h.lastStatus})` : "henüz gönderim yok"}
                   </span>
                 </span>
-                <form action={deleteWebhookAction}>
-                  <input type="hidden" name="id" value={h.id} />
-                  <button type="submit" className="inline-flex min-h-11 items-center font-semibold text-coral-deep">Sil</button>
-                </form>
+                <span className="flex flex-wrap items-center gap-x-5">
+                  <WebhookTestButton id={h.id} />
+                  <form action={deleteWebhookAction} className="order-first">
+                    <input type="hidden" name="id" value={h.id} />
+                    <button type="submit" className="inline-flex min-h-11 items-center font-semibold text-coral-deep">Sil</button>
+                  </form>
+                </span>
               </li>
             ))}
           </ul>

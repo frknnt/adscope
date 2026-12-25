@@ -148,11 +148,10 @@ Diğer panel sayfaları (P6.3 Oturum 4, 17.11.2026): Toplu kontrol iki bölme (g
 18. `/api/cron/newsletter` ayda bir zamanlansın; bülten metni bir hukukçuya gösterilsin.
 19. Ücretsiz kontrol ve API hız sınırları bellek içidir; çok örnekli dağıtımda paylaşımlı depoya taşınsın. Ücretsiz kontrol için bot koruması (ör. Cloudflare Turnstile) değerlendirilsin.
 20. Tarayıcı eklentisi mağazada yayımlanacaksa geliştirici hesabı açılsın, gizlilik politikası bağlantısı eklensin.
-21. Uyarı geri bildirimleri için kural sahibinin okuyacağı bir yönetim görünümü eklensin.
 
 Kural kartı inceleme akışı (P0.4, 17.11.2026): `npm run rules:review:export` tüm kartları `docs/KURAL_INCELEME.md` tablosuna yazar (kimlik, başlık, durum, kaynak bağlantısı, dayanak, karar, not). Uzman "Karar" sütununa onay / düzeltme / kaldır yazar; `npm run rules:review:apply` tabloyu okur, kararları `src/lib/rules/review-decisions.json`'a yazar ve `supabase/seed.sql`'i yeniden üretir. Onaylanan kart `active` olur, son doğrulama tarihi bugün olur ve sürümü bir artar (seed eski sürümü önce `retired` yapar; Supabase deposu da kart başına yalnızca en yeni sürümü okur). Kaynak bağlantısı https olmayan kart hiçbir yoldan aktif olamaz; anlaşılmayan karar ya da bilinmeyen kimlik raporlanır, tahmin edilmez. Katalog tek kaynak olarak kalıyor; kararlar üstüne uygulanıyor. Birim testi: `tests/unit/rule-review.test.ts`. Betik geçici bir kopyada uçtan uca denendi. Şu an 63 karttan 46'sı doğrulama bekliyor.
 
-Üretim kurulumu (P0.2, 17.11.2026): `docs/KURULUM.md` yazıldı; en üstte kullanıcının yapacağı hesap ve anahtar adımları, ardından Supabase bulut projesi (göçler, kural kartı seed'i, Türkçe doğrulama e-postaları, Resend SMTP, site ve yönlendirme adresleri), Vercel ortam değişkenleri (herkese açık / gizli / boş kalacaklar), önizleme koruması, cron, Resend alan adı doğrulaması, alan adı ve yayın sonrası kontrol listesi var. `vercel.json` üç cron işini (retention her gün 02:00, sezon hatırlatmaları her gün 07:00, bülten her ayın 1'i 09:00, İstanbul saati) ve `fra1` bölgesini tanımlar. Türkçe kimlik doğrulama şablonları `supabase/templates/` altında; yerelde `config.toml` üzerinden kullanılır. Üretim kontrolleri gözden geçirildi; bulunan açık kapatıldı: `APP_MODE` unutulursa Vercel Production dağıtımı demo modunda açılıp gerçek veritabanına demo kredisi yazabilirdi, artık `VERCEL_ENV=production` her durumda üretim sayılıyor (birim testi `tests/unit/security.test.ts`). Bilinen eksik: "şifremi unuttum" akışı yok. Gerçek bir Vercel ve Supabase bulut projesinde denenmedi (hesap yok).
+Üretim kurulumu (P0.2, 17.11.2026): `docs/KURULUM.md` yazıldı; en üstte kullanıcının yapacağı hesap ve anahtar adımları, ardından Supabase bulut projesi (göçler, kural kartı seed'i, Türkçe doğrulama e-postaları, Resend SMTP, site ve yönlendirme adresleri), Vercel ortam değişkenleri (herkese açık / gizli / boş kalacaklar), önizleme koruması, cron, Resend alan adı doğrulaması, alan adı ve yayın sonrası kontrol listesi var. `vercel.json` üç cron işini (retention her gün 02:00, sezon hatırlatmaları her gün 07:00, bülten her ayın 1'i 09:00, İstanbul saati) ve `fra1` bölgesini tanımlar. Türkçe kimlik doğrulama şablonları `supabase/templates/` altında; yerelde `config.toml` üzerinden kullanılır. Üretim kontrolleri gözden geçirildi; bulunan açık kapatıldı: `APP_MODE` unutulursa Vercel Production dağıtımı demo modunda açılıp gerçek veritabanına demo kredisi yazabilirdi, artık `VERCEL_ENV=production` her durumda üretim sayılıyor (birim testi `tests/unit/security.test.ts`). Gerçek bir Vercel ve Supabase bulut projesinde denenmedi (hesap yok).
 
 Yasal metinler ve ödeme öncesi onay (P0.3, 17.11.2026): `/mesafeli-satis-sozlesmesi` ve `/on-bilgilendirme-formu` sayfaları eklendi (dijital hizmette cayma hakkı istisnası, Mesafeli Sözleşmeler Yönetmeliği m. 15/1-ğ; güncel paket tablosu; Shopier ile ödeme; tüketici hakem heyeti). Şirket bilgileri tek yerde, `src/lib/legal.ts` içindeki `COMPANY` nesnesinde; değerler kullanıcı verene kadar köşeli parantezli yer tutucu ve dört yasal sayfada aynı blokla gösteriliyor. KDV durumu da yer tutucu. Tüm yasal sayfalarda "Taslak metin, avukata kontrol ettirilecek" notu var. Krediler sayfasında ödeme sağlayıcısı açıkken iki onay kutusu (ön bilgilendirme okundu, mesafeli satış kabul ve cayma hakkı istisnası) işaretlenmeden ödeme düğmeleri açılmaz; `startCheckoutAction` onayı sunucuda yeniden denetler ve her ödeme başlangıcında `user_consents` tablosuna `pre_information` ve `distance_sales` satırlarını belge sürümüyle yazar (göç `20261117130927_checkout_consents.sql` yalnızca izin verilen tür listesini genişletir; RLS değişmedi). `LEGAL_VERSIONS` güncellendi (kullanım koşulları 17.11.2026, iki yeni belge). Testler: `tests/unit/legal.test.ts`, bellek deposu onay testi, entegrasyon testinde sahiplik ve tür kontrolü, `site.spec.ts` yeni sayfaları axe ile tarıyor. Onay kutularının uçtan uca testi Shopier sağlayıcısı açılınca (P0.1) eklenecek; Supabase entegrasyon testi yerel Supabase olmadığı için bu oturumda çalıştırılmadı.
 
@@ -218,6 +217,8 @@ Yapay zekâ görsel ve video üretimi (18.11.2026, kullanıcı kararı: Google G
 - Doğrulanacaklar: Nano Banana 2.1 ve Omni Flash fiyatları resmî fiyat sayfasında henüz yoktu; kredi tablosu (`src/lib/genai/costs.ts`) ikincil kaynaklardaki ~0,034 $/görsel ve ~0,07 $/sn ile 45 TL/$ varsayımına dayanır. Gemini ücretli API koşullarındaki veri kullanımı ve saklama maddeleri yayından önce okunmalı. Gerçek anahtarla ilk denemede yanıtın `steps[].content[]` yapısı ve uzun videolarda dosya bağlantısıyla (`uri`) indirme doğrulanmalı.
 
 ## Bitti
+
+25.12.2026: Kalan küçük eksikler. Şifremi unuttum akışı (`/sifremi-unuttum`, `/sifre-yenile`; tek kullanımlık bağlantı, imzalı 15 dakikalık kurtarma çerezi, hesabın varlığını söylemeyen yanıt), webhook için "Test olayı gönder" (`test.ping`), kupon ayırma düzeltmesi (`reserve_coupon` her geçerli kuponda 42702 hatası veriyordu, yani Supabase'te kupon hiç çalışmıyordu; göç `20261225080000_reserve_coupon_fix.sql`). Entegrasyon testleri ve `supabase db advisors` ilk kez Faz 9–12 göçleriyle birlikte yerel Supabase'te çalıştırıldı.
 
 20.11.2026 (P12.3): Ajans için aylık yenilenen paket.
 
@@ -316,8 +317,6 @@ Video/Reels analizi, açılış sayfası taraması ve sezon takvimi (MVP sonras�
 
 ## Sonraya (backlog)
 
-- `tests/integration/supabase.test.ts` içindeki "reserve_coupon holds the total limit under parallel calls" testi 19.11.2026'da yerel Supabase'te değişiklik yapılmadan da başarısız: paralel 8 çağrıdan bazıları `data: null` döndürüyor. İncelenmeli.
-
 Kapsam dışı (ürün kararı, 17.11.2026):
 
 - **Meta reklam hesabı bağlama ve gerçek kampanya verisi:** şirket kurulmadan Meta uygulama incelemesi ve işletme doğrulaması yapılamıyor.
@@ -326,4 +325,4 @@ Kapsam dışı (ürün kararı, 17.11.2026):
 
 Yapılmayan PDF maddesi: **Reklam Kurulu ilke kararları** kural tabanına eklenmedi; resmî karar metinleri okunmadan kart yazmak uydurma kaynak riski taşıyor. Ajans paketi P12.3'ten beri aylıktır ama kendiliğinden yenilenmez (Shopier'de tekrarlayan ödeme resmî belgeden doğrulanamadı); hatırlatma ve tek tıkla yenileme ile çalışır.
 
-Diğer: şifre sıfırlama ekranı, uyarı geri bildirimleri için yönetim görünümü, webhook için "test olayı gönder" düğmesi.
+

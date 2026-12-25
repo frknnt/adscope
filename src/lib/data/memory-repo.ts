@@ -1,8 +1,9 @@
 import "server-only";
-import { createHmac, randomUUID, scryptSync, timingSafeEqual } from "node:crypto";
+import { createHash, createHmac, randomUUID, scryptSync, timingSafeEqual } from "node:crypto";
 import { dirname } from "node:path";
 import { cookies } from "next/headers";
-import { appMode, demoSessionSecret, retentionDefaultDays } from "@/lib/env";
+import { getEmailProvider } from "@/lib/email/provider";
+import { appMode, demoSessionSecret, retentionDefaultDays, siteUrl } from "@/lib/env";
 import type { AnalysisResult, AppealOut, ImageMeta, RuleRecord, VideoMeta } from "@/lib/engine/types";
 import { RULE_CATALOG, type Sector } from "@/lib/rules/catalog";
 import type { Platform } from "@/lib/platforms";
@@ -147,6 +148,7 @@ interface Store {
   emailClaims?: string[];
   welcomeLog?: { userId: string; step: number; sentAt: string }[];
   welcomeOptOut?: string[];
+  passwordResets?: { userId: string; tokenHash: string; expiresAt: number }[];
   commissions?: (AdminCommissionRow & { inviteeId: string | null; purchaseRef: string })[];
   jobs?: (JobRecord & { status: "queued" | "running" | "succeeded" | "failed"; runAfter: string; lockedUntil: string | null; dedupeKey: string | null; lastError: string | null; result: Record<string, unknown> | null; createdAt: string; finishedAt: string | null })[];
   webhooks?: (WebhookView & { userId: string; secret: string })[];
@@ -361,6 +363,47 @@ export class MemoryRepo implements DataRepo {
 
   async signOut() {
     (await cookies()).delete(COOKIE);
+  }
+
+  async requestPasswordReset(email: string) {
+    const s = store();
+    const u = s.users.find((x) => x.email === email.trim().toLowerCase());
+    if (!u) return;
+    const token = randomUUID().replace(/-/g, "") + randomUUID().replace(/-/g, "");
+    s.passwordResets = (s.passwordResets ?? []).filter((r) => r.userId !== u.id);
+    s.passwordResets.push({ userId: u.id, tokenHash: createHash("sha256").update(token).digest("hex"), expiresAt: Date.now() + 3600_000 });
+    persist();
+    const link = `${siteUrl()}/auth/confirm?token_hash=${token}&type=recovery`;
+    await getEmailProvider()?.send({
+      idempotencyKey: `reset:${token.slice(0, 16)}`,
+      to: u.email,
+      subject: "AdScope şifreni yenile",
+      text: `Yeni bir şifre belirlemek için bağlantıyı aç:\n${link}\n\nBağlantı bir saat geçerlidir. Bunu sen istemediysen bu e-postayı yok say.`,
+      html: `<p>Yeni bir şifre belirlemek için bağlantıyı aç:</p><p><a href="${link}">Şifremi yenile</a></p><p>Bağlantı bir saat geçerlidir. Bunu sen istemediysen bu e-postayı yok say.</p>`,
+    });
+  }
+
+  async confirmPasswordReset(tokenHash: string): Promise<SessionUser | null> {
+    const s = store();
+    const h = createHash("sha256").update(tokenHash).digest("hex");
+    const r = (s.passwordResets ?? []).find((x) => x.tokenHash === h);
+    s.passwordResets = (s.passwordResets ?? []).filter((x) => x !== r);
+    persist();
+    const u = r && r.expiresAt > Date.now() ? s.users.find((x) => x.id === r.userId) : undefined;
+    if (!u) return null;
+    await this.setSession(u.id);
+    return { id: u.id, email: u.email };
+  }
+
+  async updatePassword(password: string) {
+    const me = await this.requireUser();
+    if (password.length < 8) return "weak_password" as const;
+    const u = store().users.find((x) => x.id === me.id)!;
+    if (hashPassword(password, u.salt) === u.passwordHash) return "same_password" as const;
+    u.salt = randomUUID();
+    u.passwordHash = hashPassword(password, u.salt);
+    persist();
+    return "ok" as const;
   }
 
   async getProfile() {

@@ -289,6 +289,26 @@ export class SupabaseRepo implements DataRepo {
     await (await this.db()).auth.signOut();
   }
 
+  async requestPasswordReset(email: string) {
+    const { error } = await (await this.db()).auth.resetPasswordForEmail(email, { redirectTo: `${siteUrl()}/sifre-yenile` });
+    if (error) console.error("[auth] reset_request_failed");
+  }
+
+  async confirmPasswordReset(tokenHash: string): Promise<SessionUser | null> {
+    const { data, error } = await (await this.db()).auth.verifyOtp({ token_hash: tokenHash, type: "recovery" });
+    if (error || !data.user) return null;
+    this._user = { id: data.user.id, email: data.user.email ?? "" };
+    return this._user;
+  }
+
+  async updatePassword(password: string) {
+    const db = await this.db();
+    const { error } = await db.auth.updateUser({ password });
+    if (error) return error.code === "same_password" ? "same_password" as const : error.code === "weak_password" ? "weak_password" as const : "error" as const;
+    await db.auth.signOut({ scope: "others" });
+    return "ok" as const;
+  }
+
   async getProfile() {
     const u = await this.getUser();
     if (!u) return null;

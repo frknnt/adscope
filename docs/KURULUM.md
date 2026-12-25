@@ -76,6 +76,7 @@ Authentication → Emails → Templates: Türkçe şablonları yapıştır.
 | Şablon | Konu | İçerik dosyası |
 | --- | --- | --- |
 | Confirm signup | AdScope hesabını doğrula | `supabase/templates/onay.html` |
+| Reset password | AdScope şifreni yenile | `supabase/templates/sifre-yenileme.html` |
 | Change email address | AdScope e-posta değişikliğini onayla | `supabase/templates/eposta-degisikligi.html` |
 
 Şablonlardaki bağlantılar `/auth/confirm?token_hash=...` biçimindedir. Uygulama bu adresi sunucuda doğrular, bu yüzden şablonu değiştirirken bağlantı biçimine dokunma. Yerel geliştirmede aynı şablonlar `supabase/config.toml` üzerinden otomatik kullanılır.
@@ -205,4 +206,4 @@ Yayına almadan önce gözden geçirilen kontroller:
 | Demo oturum çerezi | `src/lib/data/memory-repo.ts` | Yalnızca bellek içi depoda kullanılır; üretimde bu depo hiç açılmaz. |
 | Cron uçları | `src/app/api/cron/*` | `CRON_SECRET` sabit zamanlı karşılaştırmayla doğrulanır; 16 karakterden kısa gizli değer kabul edilmez. |
 
-Bilinen eksik: uygulamada henüz "şifremi unuttum" akışı yok. Kullanıcı şifresini unutursa Supabase panelinden elle sıfırlama bağlantısı gönderilmesi gerekir.
+"Şifremi unuttum" akışı `/sifremi-unuttum` sayfasındadır; Supabase'in "Reset Password" şablonuna `supabase/templates/sifre-yenileme.html` dosyasını yapıştırmayı unutma, yoksa bağlantı uygulamaya dönmez.

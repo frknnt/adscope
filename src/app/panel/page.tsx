@@ -31,9 +31,10 @@ function QuickTile({ href, title, cost, Icon, text }: { href: string; title: str
   );
 }
 
-export default async function DashboardPage() {
+export default async function DashboardPage({ searchParams }: { searchParams: Promise<{ durum?: string }> }) {
   await requirePanelUser();
   const repo = getRepo();
+  const { durum } = await searchParams;
   const [profile, balance, recent, rules, brands, team, packages] = await Promise.all([
     repo.getProfile(),
     repo.getBalance(),
@@ -66,6 +67,9 @@ export default async function DashboardPage() {
 
   return (
     <div className="space-y-10">
+      {durum === "sifre-yenilendi" ? (
+        <p role="status" className="rounded-xl bg-green-tint px-4 py-3 text-body font-medium text-green">Yeni şifren kaydedildi. Diğer cihazlardaki oturumların kapandı.</p>
+      ) : null}
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <h1 className="font-display text-4xl font-semibold leading-tight">{name ? `Merhaba ${name}.` : "Merhaba."}</h1>

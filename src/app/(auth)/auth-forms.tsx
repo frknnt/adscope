@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useActionState } from "react";
 import { Button, Field, inputClass } from "@/components/ui";
-import { signInAction, signUpAction, type AuthFormState } from "./actions";
+import { requestResetAction, signInAction, signUpAction, updatePasswordAction, type AuthFormState } from "./actions";
 
 const initial: AuthFormState = { error: null };
 
@@ -40,6 +40,7 @@ export function SignInForm({ next }: { next?: string }) {
       <Button type="submit" disabled={pending} className="mt-1 h-12">
         {pending ? "Giriş yapılıyor…" : "Giriş yap"}
       </Button>
+      <Link href="/sifremi-unuttum" className="-my-2 inline-flex min-h-11 items-center self-start text-body font-semibold text-accent">Şifremi unuttum</Link>
       <p className="text-body text-ink-soft">
         Hesabın yok mu? <Link href="/kayit" className="font-semibold text-coral-deep">Ücretsiz kaydol</Link>
       </p>
@@ -93,6 +94,40 @@ export function SignUpForm({ invite = null }: { invite?: string | null }) {
       <p className="text-body text-ink-soft">
         Zaten hesabın var mı? <Link href="/giris" className="font-semibold text-coral-deep">Giriş yap</Link>
       </p>
+    </form>
+  );
+}
+
+export function RequestResetForm() {
+  const [state, action, pending] = useActionState(requestResetAction, initial);
+  return (
+    <form action={action} className="flex flex-col gap-5" noValidate>
+      <FormMessage state={state} />
+      <Field label="E-posta" htmlFor="email">
+        <input id="email" name="email" type="email" autoComplete="email" required defaultValue={state.email} className={inputClass} />
+      </Field>
+      <Button type="submit" disabled={pending} className="mt-1 h-12">
+        {pending ? "Gönderiliyor…" : "Yenileme bağlantısı gönder"}
+      </Button>
+      <Link href="/giris" className="inline-flex min-h-11 items-center self-start text-body font-semibold text-accent">Giriş sayfasına dön</Link>
+    </form>
+  );
+}
+
+export function NewPasswordForm() {
+  const [state, action, pending] = useActionState(updatePasswordAction, initial);
+  return (
+    <form action={action} className="flex flex-col gap-5" noValidate>
+      <FormMessage state={state} />
+      <Field label="Yeni şifre" htmlFor="password" hint="En az 8 karakter.">
+        <input id="password" name="password" type="password" autoComplete="new-password" minLength={8} required className={inputClass} />
+      </Field>
+      <Field label="Yeni şifre (tekrar)" htmlFor="password2">
+        <input id="password2" name="password2" type="password" autoComplete="new-password" minLength={8} required className={inputClass} />
+      </Field>
+      <Button type="submit" disabled={pending} className="mt-1 h-12">
+        {pending ? "Kaydediliyor…" : "Şifreyi kaydet"}
+      </Button>
     </form>
   );
 }

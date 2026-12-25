@@ -1,4 +1,5 @@
 import "server-only";
+import { randomUUID } from "node:crypto";
 import { after } from "next/server";
 import { getAdminRepo } from "@/lib/data";
 import { siteUrl } from "@/lib/env";
@@ -71,6 +72,19 @@ async function runWebhook(job: JobRecord): Promise<JobOutcome> {
   await admin.recordWebhookDelivery(target.id, status);
   if (r.ok) return { ok: true, result: { status: r.status } };
   return { ok: false, error: `delivery_${r.code}`, permanent: r.code === "invalid_url" };
+}
+
+/** Sends one signed `test.ping` right away so the customer can check the receiver. Not retried. */
+export async function sendTestWebhook(userId: string, webhookId: string): Promise<{ ok: boolean; status: string } | null> {
+  const admin = getAdminRepo();
+  const target = await admin.getWebhookTarget(userId, webhookId);
+  if (!target || !target.active) return null;
+  const id = randomUUID();
+  const body = JSON.stringify({ id, type: "test.ping", created_at: new Date().toISOString(), data: {}, disclaimer: "Risk değerlendirmesidir, hukuki görüş değildir." });
+  const r = await deliverWebhook(target.url, target.secret, body, id);
+  const status = r.status ? String(r.status) : r.ok ? "ok" : r.code;
+  await admin.recordWebhookDelivery(target.id, status);
+  return { ok: r.ok, status };
 }
 
 /** Queues analysis.completed for every active webhook of the user (once per webhook and analysis). */

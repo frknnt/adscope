@@ -144,6 +144,23 @@ describe("job queue and webhooks (memory backend)", () => {
     expect((await admin.listWebhooks(userId))[0].lastStatus).toBe("204");
   });
 
+  it("sends a signed test event once, only to the owner's webhook", async () => {
+    const { admin, userId } = await setup();
+    const { sendTestWebhook } = await import("@/lib/jobs/runner");
+    await admin.createWebhook(userId, "https://hooks.ornek.com/t", "whsec_" + "t".repeat(32));
+    const hook = (await admin.listWebhooks(userId))[0];
+    deliveries.length = 0;
+    deliveryResult = { ok: true, status: 200 };
+    expect(await sendTestWebhook(crypto.randomUUID(), hook.id)).toBeNull();
+    expect(deliveries).toHaveLength(0);
+    expect(await sendTestWebhook(userId, hook.id)).toEqual({ ok: true, status: "200" });
+    expect(JSON.parse(deliveries[0].body)).toMatchObject({ type: "test.ping", data: {} });
+    deliveryResult = { ok: false, status: 500, code: "http" };
+    expect(await sendTestWebhook(userId, hook.id)).toEqual({ ok: false, status: "500" });
+    expect((await admin.listWebhooks(userId))[0].lastStatus).toBe("500");
+    expect(await admin.claimJobs(5, 60)).toHaveLength(0);
+  });
+
   it("retries a failed delivery later instead of dropping it", async () => {
     const { admin, userId } = await setup();
     const { processJobs } = await import("@/lib/jobs/runner");

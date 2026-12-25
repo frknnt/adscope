@@ -9,7 +9,7 @@ import type { ActionState } from "./actions";
 import { createApiKeyAction, createApprovalLinkAction, createReviewShareAction, findingFeedbackAction, inviteMemberAction, saveBrandAction, sendReportEmailAction, suggestBrandFromSiteAction, type SiteSuggestionState } from "./agency-actions";
 import { BRAND_FONTS, contrastNote, normalizeHex } from "@/lib/brand/kit";
 import { ActionMessage, CopyButton } from "./forms";
-import { createWebhookAction } from "./api/webhook-actions";
+import { createWebhookAction, testWebhookAction } from "./api/webhook-actions";
 
 const initial: ActionState = { error: null };
 
@@ -347,6 +347,17 @@ export function ApiKeyForm() {
           <Button type="button" variant="primary" onClick={() => setSeen(state.link ?? null)}>Kopyaladım, kapat</Button>
         </div>
       </Dialog>
+    </form>
+  );
+}
+
+export function WebhookTestButton({ id }: { id: string }) {
+  const [state, action, pending] = useActionState(testWebhookAction, initial);
+  return (
+    <form action={action} className="contents">
+      <input type="hidden" name="id" value={id} />
+      <button type="submit" disabled={pending} className="inline-flex min-h-11 items-center font-semibold text-accent disabled:opacity-60">{pending ? "Gönderiliyor…" : "Test olayı gönder"}</button>
+      <span role="status" className={`basis-full text-small empty:hidden ${state.error ? "text-coral-deep" : "text-green"}`}>{state.error ?? state.ok}</span>
     </form>
   );
 }

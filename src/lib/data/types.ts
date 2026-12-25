@@ -439,6 +439,12 @@ export interface DataRepo {
   signUp(input: SignUpInput): Promise<AuthResult>;
   signIn(email: string, password: string): Promise<AuthResult>;
   signOut(): Promise<void>;
+  /** Sends a reset link when the address has an account. Never tells the caller whether it does. */
+  requestPasswordReset(email: string): Promise<void>;
+  /** Signs in with the one-time hash from the reset e-mail; null when it is wrong, used or expired. */
+  confirmPasswordReset(tokenHash: string): Promise<SessionUser | null>;
+  /** Sets a new password for the signed-in user and ends the user's other sessions. */
+  updatePassword(password: string): Promise<"ok" | "weak_password" | "same_password" | "error">;
 
   getProfile(): Promise<Profile | null>;
   updateProfile(patch: Partial<Pick<Profile, "displayName" | "companyName" | "defaultSector" | "onboardingCompletedAt" | "retentionDays" | "seasonReminders">>): Promise<boolean>;
