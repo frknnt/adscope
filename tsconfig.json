@@ -44,7 +44,9 @@
     ".next-shot/types/**/*.ts",
     ".next-shot/dev/types/**/*.ts",
     ".next-audit/types/**/*.ts",
-    ".next-audit/dev/types/**/*.ts"
+    ".next-audit/dev/types/**/*.ts",
+    ".next-e2e-ai/types/**/*.ts",
+    ".next-e2e-ai/dev/types/**/*.ts"
   ],
   "exclude": [
     "node_modules"

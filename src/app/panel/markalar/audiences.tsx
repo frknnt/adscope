@@ -35,7 +35,7 @@ function AudiencePanel({ brandId, brandName, hasWebsite, aiOn, audiences }: { br
               </span>
               <form action={deleteAudienceAction}>
                 <input type="hidden" name="id" value={a.id} />
-                <button type="submit" className="inline-flex h-10 items-center text-small font-semibold text-coral-deep">Sil<span className="sr-only">: {a.name}</span></button>
+                <button type="submit" className="inline-flex h-10 items-center text-small font-semibold text-risk-high">Sil<span className="sr-only">: {a.name}</span></button>
               </form>
             </li>
           ))}
@@ -52,7 +52,7 @@ function AudiencePanel({ brandId, brandName, hasWebsite, aiOn, audiences }: { br
             </Button>
             {!hasWebsite ? <span className="text-meta text-muted">Önce marka kitine web sitesi ekle.</span> : null}
           </div>
-          {sug?.error ? <p role="alert" className="text-small font-medium text-coral-deep">{sug.error}</p> : null}
+          {sug?.error ? <p role="alert" className="text-small font-medium text-risk-high">{sug.error}</p> : null}
           {sug?.items ? (
             <ul className="grid gap-2" role="status">
               {sug.items.map((s, i) => (
@@ -93,7 +93,7 @@ function AudiencePanel({ brandId, brandName, hasWebsite, aiOn, audiences }: { br
             <input id={`aud-tone-${brandId}`} name="tone" maxLength={120} value={draft.tone} onChange={set("tone")} className={inputClass} placeholder="ör. Samimi, sen dili" />
           </Field>
         </div>
-        {hits.length ? <p role="alert" className="rounded-xl bg-amber-tint px-4 py-3 text-small text-ink">{sensitiveMessage(hits)}</p> : null}
+        {hits.length ? <p role="alert" className="rounded-xl bg-risk-mid-tint px-4 py-3 text-small text-ink">{sensitiveMessage(hits)}</p> : null}
         <div className="flex flex-wrap items-center gap-3">
           <Button type="submit" variant="primary" disabled={pending || hits.length > 0}>{pending ? "Kaydediliyor…" : "Profili kaydet"}</Button>
           <ActionMessage state={state} />

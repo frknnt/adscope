@@ -38,12 +38,12 @@ export default async function GuidePage({ params }: { params: Promise<{ sektor: 
     citation: g.sources.map((s) => ({ "@type": "CreativeWork", name: s.title, url: s.url })),
   };
   return (
-    <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6 sm:py-16">
+    <div className="mx-auto max-w-[77.5rem] px-5 py-12 sm:px-6 sm:py-16">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} />
       <nav aria-label="Konum" className="text-small text-muted">
         <Link href="/rehber" className="inline-flex min-h-11 items-center">Sektör rehberleri</Link> / <span aria-current="page">{g.label}</span>
       </nav>
-      <h1 className="mt-3 max-w-4xl font-display text-4xl font-semibold leading-tight sm:text-[3rem]">{g.title}</h1>
+      <h1 className="mt-3 max-w-4xl font-display text-4xl leading-tight sm:text-[3rem]">{g.title}</h1>
       <p className="mt-4 max-w-3xl text-lg leading-relaxed text-ink-soft">
         Bu sayfa AdScope&apos;un {g.label.toLocaleLowerCase("tr-TR")} kural kartlarından oluşturulur. Her madde bir karta, her kart resmî bir kaynağa dayanır.
         {g.lastVerified ? <> Kartların en son doğrulandığı tarih: <time dateTime={g.lastVerified}>{formatDateTr(g.lastVerified)}</time>.</> : null}
@@ -54,36 +54,36 @@ export default async function GuidePage({ params }: { params: Promise<{ sektor: 
 
       <div className="mt-12 grid gap-10 lg:grid-cols-2">
         <section aria-labelledby="riskli">
-          <h2 id="riskli" className="font-display text-2xl font-semibold">Sık reddedilen ya da riskli ifadeler</h2>
-          <ul className="mt-4 grid gap-2">
+          <h2 id="riskli" className="font-display text-2xl">Sık reddedilen ya da riskli ifadeler</h2>
+          <ul className="mt-4 divide-y divide-line border-y border-line">
             {g.risky.map((r, i) => (
-              <li key={i} className="flex flex-col gap-1 rounded-xl border border-line bg-card px-4 py-3 sm:flex-row sm:items-start sm:justify-between sm:gap-3">
+              <li key={i} className="flex flex-col py-1.5 sm:flex-row sm:items-center sm:justify-between sm:gap-3">
                 <span className="min-w-0 text-body text-ink">&ldquo;{r.text}&rdquo;</span>
-                <a href={`/kurallar#${r.ruleId}`} className="inline-flex min-h-11 items-center break-all text-meta font-semibold sm:shrink-0">{r.verified ? r.ruleId : `${r.ruleId} · doğrulanmadı`}</a>
+                <a href={`/kurallar#${r.ruleId}`} className="inline-flex min-h-11 items-center break-all font-mono text-meta sm:shrink-0">{r.verified ? r.ruleId : `${r.ruleId} · doğrulanmadı`}</a>
               </li>
             ))}
           </ul>
         </section>
-        <section aria-labelledby="guvenli">
-          <h2 id="guvenli" className="font-display text-2xl font-semibold">Daha güvenli yazım örnekleri</h2>
+        {g.safe.length ? <section aria-labelledby="guvenli">
+          <h2 id="guvenli" className="font-display text-2xl">Daha güvenli yazım örnekleri</h2>
           <p className="mt-2 text-small text-ink-soft">AdScope&apos;un güvenli metin önerisiyle, aynı kartın örneklerinden üretildi. Ürününe uymayan bir iddiayı ekleme.</p>
-          <ul className="mt-4 grid gap-2">
+          <ul className="mt-4 divide-y divide-line border-y border-line">
             {g.safe.map((s, i) => (
-              <li key={i} className="rounded-xl border border-line bg-card px-4 py-3 text-body">
-                <p className="text-ink-soft line-through decoration-coral/60">{s.from}</p>
+              <li key={i} className="py-3.5 text-body">
+                <p className="text-ink-soft line-through decoration-risk-high/60">{s.from}</p>
                 <p className="mt-1 text-ink">
-                  <span className="mr-1.5 rounded-md bg-green-tint px-1.5 py-0.5 text-fine font-bold text-green">Daha güvenli</span>
+                  <span className="mr-1.5 rounded-md bg-risk-low-tint px-1.5 py-0.5 text-fine font-bold text-risk-low">Daha güvenli</span>
                   {s.to}
                 </p>
                 {!s.verified ? <p className="mt-1 text-meta text-muted">Doğrulanmadı</p> : null}
               </li>
             ))}
           </ul>
-        </section>
+        </section> : null}
       </div>
 
       <section aria-labelledby="kartlar" className="mt-14">
-        <h2 id="kartlar" className="font-display text-2xl font-semibold">İlgili kural kartları</h2>
+        <h2 id="kartlar" className="font-display text-2xl">İlgili kural kartları</h2>
         <div className="mt-5 grid gap-4 md:grid-cols-2">
           {[...g.cards, ...g.general].map((r) => (
             <article key={r.id} className="flex flex-col rounded-2xl border border-line bg-card p-5">
@@ -106,7 +106,7 @@ export default async function GuidePage({ params }: { params: Promise<{ sektor: 
       </section>
 
       <section aria-labelledby="kaynaklar" className="mt-14">
-        <h2 id="kaynaklar" className="font-display text-2xl font-semibold">Resmî kaynaklar</h2>
+        <h2 id="kaynaklar" className="font-display text-2xl">Resmî kaynaklar</h2>
         <ul className="mt-4 grid gap-2 text-body">
           {g.sources.map((s) => (
             <li key={s.url}>
@@ -120,9 +120,9 @@ export default async function GuidePage({ params }: { params: Promise<{ sektor: 
       </section>
 
       <section aria-labelledby="kontrol" className="mt-16">
-        <h2 id="kontrol" className="font-display text-2xl font-semibold">Reklam metnini ücretsiz kontrol et</h2>
+        <h2 id="kontrol" className="font-display text-2xl">Reklam metnini ücretsiz kontrol et</h2>
         <p className="mt-2 max-w-2xl text-ink-soft">Üyelik gerekmez; metin saklanmaz.</p>
-        <div className="mt-6"><QuickCheck defaultSector={g.sector} /></div>
+        <div className="mt-6 max-w-3xl"><QuickCheck defaultSector={g.sector} full /></div>
       </section>
       <Disclaimer className="mt-12" />
     </div>

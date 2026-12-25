@@ -1,5 +1,7 @@
 # AdScope arayüz yönü: lacivert, açık tema, modern reklam-teknoloji SaaS'ı
 
+> Bu dosyanın yerini `docs/TASARIM_YONU_2.md` aldı. Geçmiş kararlar için saklanıyor.
+
 Bu dosya AdScope'un yeni görsel yönünü tanımlar. Hedef: AdCreative.ai gibi reklam-teknoloji SaaS'larının kullandığı modern, ferah, ürün odaklı tasarım dili; ana renk lacivert, yalnızca açık tema. Uygulandığında `DESIGN.md` bu dosyaya göre güncellenir.
 
 ## Sınır: aynı tarz, kopya değil

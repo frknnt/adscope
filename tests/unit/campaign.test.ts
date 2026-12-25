@@ -74,7 +74,7 @@ describe("campaign variants", () => {
 
   it("CSV rows carry the disclaimer and protect against formulas through toCsv", async () => {
     const { toCsv } = await import("@/lib/export/csv");
-    const rows = campaignCsvRows([{ n: 1, headline: "=HYPERLINK()", primaryText: "a", cta: "b", risk: "ok", metaScore: 0, metaLevel: "low", issues: [], safe: null, picked: true }], "Meta");
+    const rows = campaignCsvRows([{ n: 1, headline: "=HYPERLINK()", primaryText: "a", cta: "b", risk: "ok", metaScore: 0, metaLevel: "low", issues: [], quality: { items: [], total: null, weightsVersion: 1 }, safe: null, picked: true }], "Meta");
     const csv = toCsv(rows);
     expect(csv).toContain("'=HYPERLINK()");
     expect(csv).toContain("hukuki görüş değildir");

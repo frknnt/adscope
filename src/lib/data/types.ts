@@ -1,12 +1,18 @@
 import type { AnalysisResult, AppealOut, ImageMeta, Level, RuleRecord, VideoMeta } from "@/lib/engine/types";
 import type { Sector } from "@/lib/rules/catalog";
+import type { PinPlatform } from "@/lib/inspiration/link";
 import type { Platform } from "@/lib/platforms";
 import type { BrandFontId } from "@/lib/brand/kit";
+import type { CalibrationResults } from "@/lib/calibration/calc";
+import type { QualityWeights } from "@/lib/engine/quality";
 
 export interface SessionUser {
   id: string;
   email: string;
 }
+
+export const PANEL_THEMES = ["koyu", "acik", "sistem"] as const;
+export type PanelTheme = (typeof PANEL_THEMES)[number];
 
 export interface Profile {
   id: string;
@@ -17,6 +23,8 @@ export interface Profile {
   retentionDays: number;
   /** Opt-in: e-mail before season events (Sezon takvimi). */
   seasonReminders: boolean;
+  /** Appearance of the panel; the public site is always light. */
+  panelTheme: PanelTheme;
   /** Monthly regulation newsletter (latest marketing e-mail consent). */
   newsletter: boolean;
 }
@@ -128,19 +136,28 @@ export interface ApiKeyView {
   revokedAt: string | null;
 }
 
-/** An ad saved from the Meta Ad Library to the inspiration board. */
+/**
+ * A card on the inspiration board: an ad saved from the Meta Ad Library (`adArchiveId`), or a link saved
+ * from the browser extension (`sourceUrl`). A link never carries the advertiser's name, text or picture.
+ */
 export interface InspirationPin {
   id: string;
-  adArchiveId: string;
+  adArchiveId: string | null;
+  sourceUrl: string | null;
+  platform: PinPlatform;
+  folder: string;
+  tags: string[];
   pageName: string;
   title: string;
   body: string;
-  country: string;
+  country: string | null;
   deliveryStart: string | null;
   note: string;
   createdAt: string;
 }
 export type InspirationPinInput = Omit<InspirationPin, "id" | "createdAt">;
+/** The user's own words on a card; nothing else on it can change. */
+export type InspirationPinMeta = Pick<InspirationPin, "note" | "folder" | "tags">;
 
 export interface LedgerEntry {
   id: string;
@@ -175,7 +192,7 @@ export interface BrandTemplate {
 }
 export type CreateTemplateResult = { status: "created"; template: BrandTemplate } | { status: "limit" | "brand_not_found" | "error" };
 
-export type GenerationKind = "copy" | "creative" | "photo" | "tool" | "script" | "ai_image" | "ai_video" | "campaign" | "voiceover";
+export type GenerationKind = "copy" | "creative" | "photo" | "tool" | "script" | "ai_image" | "ai_video" | "campaign" | "voiceover" | "translation";
 
 /** A paid output that is not an analysis (ad copy, creative download, product photo). */
 export interface GenerationRecord {
@@ -439,9 +456,15 @@ export interface DataRepo {
   signUp(input: SignUpInput): Promise<AuthResult>;
   signIn(email: string, password: string): Promise<AuthResult>;
   signOut(): Promise<void>;
+  /** Sends a reset link when the address has an account. Never tells the caller whether it does. */
+  requestPasswordReset(email: string): Promise<void>;
+  /** Signs in with the one-time hash from the reset e-mail; null when it is wrong, used or expired. */
+  confirmPasswordReset(tokenHash: string): Promise<SessionUser | null>;
+  /** Sets a new password for the signed-in user and ends the user's other sessions. */
+  updatePassword(password: string): Promise<"ok" | "weak_password" | "same_password" | "error">;
 
   getProfile(): Promise<Profile | null>;
-  updateProfile(patch: Partial<Pick<Profile, "displayName" | "companyName" | "defaultSector" | "onboardingCompletedAt" | "retentionDays" | "seasonReminders">>): Promise<boolean>;
+  updateProfile(patch: Partial<Pick<Profile, "displayName" | "companyName" | "defaultSector" | "onboardingCompletedAt" | "retentionDays" | "seasonReminders" | "panelTheme">>): Promise<boolean>;
   /** Records a new marketing e-mail consent row (monthly regulation newsletter). */
   setNewsletter(enabled: boolean, documentVersion: string): Promise<boolean>;
   /** Records the pre-information and distance sales consents given right before a paid checkout. */
@@ -544,6 +567,7 @@ export interface DataRepo {
 
   listPins(): Promise<InspirationPin[]>;
   savePin(pin: InspirationPinInput): Promise<"ok" | "exists" | "limit" | "error">;
+  updatePin(id: string, meta: InspirationPinMeta): Promise<boolean>;
   deletePin(id: string): Promise<boolean>;
 
   applyDemoPurchase(packageId: string, eventId: string): Promise<{ applied: boolean }>;
@@ -703,6 +727,22 @@ export interface AdminFunnel {
   failedJobs: number;
 }
 
+/** Monthly calibration result (P13.2): totals and correlations only, no account or ad. */
+export interface CalibrationRunInput {
+  period: string;
+  status: "ok" | "insufficient";
+  adCount: number;
+  accountCount: number;
+  results: CalibrationResults | null;
+  suggestedWeights: QualityWeights["weights"] | null;
+}
+export interface CalibrationRun extends CalibrationRunInput {
+  id: string;
+  createdAt: string;
+  /** Weight version made from this run, once an administrator approved it. */
+  approvedVersion: number | null;
+}
+
 export interface AdminRepo {
   applyPurchase(p: {
     provider: string;
@@ -818,4 +858,15 @@ export interface AdminRepo {
   // Analytics (P7.3) ---------------------------------------------------------------------------
   /** Accounts created since the date, how many ran an analysis and how many bought credits (no personal data). */
   adminFunnel(sinceIso: string): Promise<AdminFunnel>;
+  // Calibration (P13.2) ------------------------------------------------------------------------
+  /** One untrusted line per matched ad of opted-in imports; accounts are numbered, never named. */
+  calibrationSamples(): Promise<unknown[]>;
+  /** Newest first. */
+  listCalibrationRuns(limit?: number): Promise<CalibrationRun[]>;
+  /** Creates the month's run or replaces one that had too little data; false when it cannot be written. */
+  saveCalibrationRun(r: CalibrationRunInput): Promise<boolean>;
+  /** Stores the run's suggested weights as the next version (once per run) and writes the audit log. */
+  approveCalibration(p: { adminId: string; runId: string }): Promise<{ ok: true; version: number } | { ok: false; reason: "not_found" | "exists" | "error" }>;
+  /** Null while no version was approved. */
+  latestQualityWeights(): Promise<QualityWeights | null>;
 }

@@ -3,6 +3,7 @@ import { createHash } from "node:crypto";
 import { z } from "zod";
 import { getAdminRepo } from "@/lib/data";
 import type { AdminRepo, ApprovalSubmission } from "@/lib/data/types";
+import { renderEmail } from "@/lib/email/layout";
 import { getEmailProvider } from "@/lib/email/provider";
 import { siteUrl } from "@/lib/env";
 import { limit } from "@/lib/security/limiter";
@@ -63,8 +64,6 @@ export async function submitApprovalForm(token: string, form: FormData, admin: A
   return { ok: true, message: "Teşekkürler, kararların ajansa iletildi. Bağlantı geçerli olduğu sürece kararlarını değiştirebilirsin." };
 }
 
-const esc = (t: string) => t.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
-
 async function notifyOwner(
   admin: AdminRepo,
   ownerId: string,
@@ -85,7 +84,10 @@ async function notifyOwner(
     idempotencyKey: `approval:${linkId}:${key}`,
     to: contact.email,
     subject: "Müşteri onayı geldi",
-    text: `Müşterin onay bağlantısından kararlarını gönderdi: ${summary}.\n\nAyrıntılar ve yorumlar raporda:\n${link}\n\nRisk değerlendirmesidir, hukuki görüş değildir.`,
-    html: `<p>Müşterin onay bağlantısından kararlarını gönderdi: <strong>${esc(summary)}</strong>.</p><p><a href="${link}">Ayrıntıları ve yorumları raporda gör</a></p><p style="color:#56607a;font-size:13px">Risk değerlendirmesidir, hukuki görüş değildir.</p>`,
+    ...renderEmail({
+      heading: "Müşteri onayı geldi",
+      blocks: [{ p: `Müşterin onay bağlantısından kararlarını gönderdi: ${summary}.` }, { button: "Ayrıntıları ve yorumları raporda gör", href: link }],
+      footer: [{ p: "Risk değerlendirmesidir, hukuki görüş değildir." }],
+    }),
   });
 }

@@ -22,6 +22,7 @@ test("client approval: the customer decides per item without an account; the own
   await onboard(page);
   const id = await runAnalysis(page);
 
+  await page.getByRole("tab", { name: "Paylaş" }).click();
   await page.getByLabel("Müşteriye not (isteğe bağlı)").fill("Cuma gününe kadar dönebilir misiniz?");
   await page.getByRole("button", { name: "Onay bağlantısı oluştur" }).click();
   const link = new URL(await page.locator("code").filter({ hasText: "/onay/" }).innerText());
@@ -60,7 +61,8 @@ test("client approval: the customer decides per item without an account; the own
   expect((await anon.request.get(new URL("/onay/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/gorsel", baseURL).toString())).status()).toBe(404);
 
   // The owner sees the decisions on the report and a badge in the list.
-  await page.goto(`/panel/analiz/${id}`);
+  await page.goto(`/panel/analiz/${id}#musteri`);
+  await page.reload();
   const section = page.locator("#musteri");
   await expect(section.getByText("Müşteri değişiklik istedi")).toBeVisible();
   await expect(section.getByText("Ürün daha büyük görünsün.")).toBeVisible();
@@ -71,7 +73,7 @@ test("client approval: the customer decides per item without an account; the own
   await expect(page.getByText("Değişiklik istendi").first()).toBeVisible();
 
   // Revoking the link closes the page.
-  await page.goto(`/panel/analiz/${id}`);
+  await page.goto(`/panel/analiz/${id}#musteri`);
   await page.locator("#musteri").getByRole("button", { name: "İptal et" }).click();
   await expect(page.locator("#musteri").getByText("İptal edildi")).toBeVisible();
   const gone = await customer.goto(new URL(path, baseURL).toString());

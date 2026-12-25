@@ -22,7 +22,7 @@ export interface BulkRow {
   red: number;
   yellow: number;
   info: number;
-  top: { title: string; matched: string | null; ruleId: string | null }[];
+  top: { title: string; matched: string | null; ruleId: string | null; severity: "red" | "yellow" | "info" }[];
   safeText: string;
 }
 
@@ -99,7 +99,7 @@ export async function bulkCheckAction(_prev: BulkState, form: FormData): Promise
         top: f
           .filter((x) => x.severity !== "info")
           .slice(0, 3)
-          .map((x) => ({ title: x.title, matched: x.matched_text, ruleId: x.rule_version_id ? (byVersion.get(x.rule_version_id)?.id ?? null) : null })),
+          .map((x) => ({ title: x.title, matched: x.matched_text, severity: x.severity, ruleId: x.rule_version_id ? (byVersion.get(x.rule_version_id)?.id ?? null) : null })),
         safeText: result.safe_text,
       });
     }

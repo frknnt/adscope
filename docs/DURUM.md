@@ -11,10 +11,10 @@
 | Yapay zekâ değerlendirmesi (Anthropic) | **Adaptör hazır, anahtar yok.** `ANTHROPIC_API_KEY` tanımlanınca devreye girer; yanıt şemayla doğrulanır, başarısız olursa kural motoruna düşer. Gerçek API ile denenmedi. |
 | Lemon Squeezy ödeme | **Adaptör + webhook doğrulama hazır, hesap yok.** İmza doğrulama birim testli; gerçek ödeme denenmedi. |
 | Shopier ödeme | **Yalnızca iskelet.** Resmî callback belgesi okunamadı; kapalı. Tekrarlayan ödeme (abonelik) desteği de resmî belgede bulunamadı (20.11.2026). |
-| Ajans aylık paketi (P12.3) | **Gerçek, demo modunda uçtan uca test edildi.** Her ödeme bir aylık dönem açar (`plan_periods`), krediler deftere `monthly_credits` nedeniyle yazılır. Otomatik çekim yok; bitişten 3 gün önce yenileme e-postası (`/api/cron/plan-reminders`, Vercel Cron her gün 06:00 UTC), Krediler sayfasında tek tıkla yenileme. Gerçek ödeme ve gerçek Resend gönderimi denenmedi; migration yerel Postgres 16'da elle denendi, Supabase entegrasyon testi yazıldı ama çalıştırılamadı. |
+| Ajans aylık paketi (P12.3) | **Gerçek, demo modunda uçtan uca test edildi.** Her ödeme bir aylık dönem açar (`plan_periods`), krediler deftere `monthly_credits` nedeniyle yazılır. Otomatik çekim yok; bitişten 3 gün önce yenileme e-postası (`/api/cron/plan-reminders`, Vercel Cron her gün 06:00 UTC), Krediler sayfasında tek tıkla yenileme. Gerçek ödeme ve gerçek Resend gönderimi denenmedi; Supabase entegrasyon testi yerel Supabase'te geçiyor (25.12.2026). |
 | Demo satın alma | **Demo.** Yalnızca `APP_MODE=demo` iken görünür, kayıtlarda "Demo (ödeme alınmadı)" yazar. |
 | Bellek içi veri katmanı | **Demo.** Supabase değişkenleri yokken kullanılır; aynı kredi ve sahiplik kurallarını taklit eder, süreç yeniden başlayınca silinir. |
-| PDF rapor | **Gerçek, sunucuda.** pdfkit ile üretilir, Manrope/Fraunces gömülü (Türkçe karakterler tam), marka logosu başlıkta, her sayfada uyarı ve sayfa numarası. Tarayıcıdan yazdırma da duruyor. |
+| PDF rapor | **Gerçek, sunucuda.** pdfkit ile üretilir, Schibsted Grotesk ve Geist gömülü (Türkçe karakterler tam), marka logosu başlıkta, her sayfada uyarı ve sayfa numarası. Tarayıcıdan yazdırma da duruyor. |
 | CSV dışa aktarma | **Gerçek.** Varyantlar ve DM metinleri; UTF-8 BOM, `;` ayraç (Excel Türkçe), formül enjeksiyonuna karşı hücre koruması, her satırda uyarı. |
 | Video / Reels analizi | **Gerçek.** 6 kare (3'ü ilk 3 saniyeden) tarayıcıda çıkarılır, sunucuda imzasından doğrulanır, özel depoda saklanır. Ses tarayıcıda ölçülür (başlangıç anı, sessiz oran). 2 kredi; maliyet her analizde `credit_cost` olarak saklanır ve `complete_analysis` tam o kadar düşer. Tarayıcının açamadığı formatlar (çoğu zaman MOV/HEVC) için MP4 (H.264) önerilir. |
 | Video kanca incelemesi (kanca puanı, altyazı, sessiz izleme, güvenli alan) | **Yapay zekâ gerekir.** Anthropic adaptöründen şemayla istenir; anahtar yokken raporda "Değerlendirilmedi" yazar. Gerçek API ile denenmedi. |
@@ -27,13 +27,13 @@
 | Google Ads ve TikTok | **Gerçek, kartlar doğrulanmadı.** Platform seçimi, platforma göre kural süzme ve etiketler çalışır; 10 platform kartının hepsi `requires_review`. Platformların kendi inceleme sistemleriyle kalibre edilmedi. |
 | WhatsApp / DM şablonu | **Gerçek, deterministik.** Kural motorundan tekrar geçer; marka yasaklı kelimeleri çıkarılır. |
 | Ajans modu (markalar, ekip, avukat bağlantısı, logolu PDF) | **Gerçek.** Yerel Supabase'te RLS ve yetki testleri, tarayıcıda uçtan uca test edildi. Davet e-postası Resend tanımlıysa gider; yoksa bağlantı ekranda bir kez gösterilir. |
-| Müşteri onay bağlantısı ve Düzenleyici rolü (P12.1) | **Gerçek, demo modunda uçtan uca test edildi.** Yeni tablolar `approval_links`, `approval_decisions`; `team_members.role` artık `viewer` ya da `editor`. Migration ve RLS/yetki davranışı yerel Postgres 16'da elle denendi; Supabase entegrasyon testi yazıldı, bu ortamda Docker olmadığı için çalıştırılamadı. Sahibine e-posta Resend tanımlıysa gider (demo modunda demo kutusuna). |
+| Müşteri onay bağlantısı ve Düzenleyici rolü (P12.1) | **Gerçek, demo modunda uçtan uca test edildi.** Yeni tablolar `approval_links`, `approval_decisions`; `team_members.role` artık `viewer` ya da `editor`. Supabase entegrasyon testi yerel Supabase'te geçiyor (25.12.2026). Sahibine e-posta Resend tanımlıysa gider (demo modunda demo kutusuna). |
 | Uyarı geri bildirimi | **Gerçek.** Kural sürümüyle birlikte saklanır. Geri bildirimleri okuyacak bir yönetim ekranı yok; veritabanından sorgulanır. |
 | Ücretsiz kontrol sayfası | **Gerçek.** Kural motoru, yapay zekâ yok, saklama yok. Hız sınırı veritabanında, tüm sunucularda ortaktır. |
 | Kurumsal API | **Gerçek.** Anahtar özeti veritabanında; anahtar başına dakikada 30 istek (veritabanında paylaşılan sayaç). OpenAPI 3.1 belgesi `/api/v1/openapi.json`, günlük kullanım grafiği `/panel/api`. |
 | MCP sunucusu (P12.2) | **Gerçek, sahte istemciyle test edildi.** `/api/mcp`, Streamable HTTP, durumsuz; araçlar `check_ad`, `list_rules`, `get_report`. Kimlik doğrulama, hız sınırı ve kullanım sayacı Kurumsal API ile aynıdır. Gerçek Claude ya da ChatGPT istemcisiyle denenmedi. |
 | Müşteri webhook'ları | **Gerçek, gerçek bir alıcıyla denenmedi.** `analysis.completed` olayı HMAC-SHA256 imzayla, iş kuyruğundan gönderilir; birim testte sahte gönderici, uçtan uca testte yönetim ekranı doğrulandı. |
-| İş kuyruğu ve paylaşılan hız sınırı | **Gerçek, şema yerel Postgres 16'da doğrulandı.** `claim_jobs` ve `rate_limit_hit` fonksiyonları denendi; yerel Supabase (Docker) bu ortamda yok, entegrasyon testleri yazıldı ama burada çalıştırılamadı. |
+| İş kuyruğu ve paylaşılan hız sınırı | **Gerçek, şema yerel Postgres 16'da doğrulandı.** `claim_jobs` ve `rate_limit_hit` fonksiyonları denendi; entegrasyon testleri yerel Supabase'te geçiyor (25.12.2026). |
 | Hata izleme (Sentry) | **Adaptör hazır, hesap yok.** `SENTRY_DSN` tanımlanınca temizlenmiş olay gönderilir; SDK kullanılmaz. Gerçek Sentry projesiyle denenmedi. |
 | Anonim ziyaret istatistiği | **Kapalı, sağlayıcı seçilmedi.** `ANALYTICS_SCRIPT_URL` ve `ANALYTICS_DOMAIN` tanımlanınca yalnızca herkese açık sayfalarda, onaydan sonra yüklenir. |
 | Kurulabilir uygulama (PWA) | **Gerçek.** Manifest, ikonlar, service worker (yalnızca derleme dosyalarını önbelleğe alır), çevrimdışı sayfa, telefondan paylaşma. Gerçek iOS ve Android cihazda denenmedi; adımlar aşağıda. |
@@ -41,17 +41,22 @@
 | Aylık mevzuat bülteni | **Adaptör hazır, hesap yok.** İçerik katalogdaki `lastVerifiedAt` tarihlerinden üretilir; Resend ve zamanlayıcı kurulmadı. |
 | Meta Reklam Kütüphanesi ilham panosu | **Adaptör hazır, anahtar yok.** Sahte Graph API sunucusuyla birim ve uçtan uca test edildi; gerçek API ile denenmedi. Ticari reklamlar API'de yalnızca AB için açık. |
 | Tarayıcı eklentisi | **Gerçek, mağazada değil.** Geliştirici modunda yüklenir; Chrome Web Mağazası hesabı gerekir. Yardımcı işlevleri birim testli; eklentinin kendisi tarayıcıda otomatik test edilmedi. |
-| Davet ve ortaklık programı | **Gerçek.** Davet edilen kişinin ilk satın alımında iki tarafa 5 kredi; ortaklık kodunda her satış için %20 (yönetimden değiştirilebilir) komisyon kaydı tutulur, ödeme elle yapılır. Bellek deposunda birim ve uçtan uca test edildi; Supabase entegrasyon testleri yazıldı, bu ortamda Docker olmadığı için çalıştırılamadı. |
-| Kuponlar ve kampanya şeridi | **Gerçek, yalnızca ek kredi.** Shopier her paket için sabit ödeme bağlantısı kullandığından ödeme tutarı sunucuda değiştirilemiyor; yüzde ve sabit indirim kuponları oluşturulabiliyor ama kullanıcıya "şu an uygulanamaz" denir. Supabase entegrasyon testleri çalıştırılamadı. |
+| Davet ve ortaklık programı | **Gerçek.** Davet edilen kişinin ilk satın alımında iki tarafa 5 kredi; ortaklık kodunda her satış için %20 (yönetimden değiştirilebilir) komisyon kaydı tutulur, ödeme elle yapılır. Bellek deposunda birim ve uçtan uca test edildi; Supabase entegrasyon testleri yerel Supabase'te geçiyor (25.12.2026). |
+| Kuponlar ve kampanya şeridi | **Gerçek, yalnızca ek kredi.** Shopier her paket için sabit ödeme bağlantısı kullandığından ödeme tutarı sunucuda değiştirilemiyor; yüzde ve sabit indirim kuponları oluşturulabiliyor ama kullanıcıya "şu an uygulanamaz" denir. Supabase entegrasyon testleri yerel Supabase'te geçiyor (25.12.2026). |
 | Karşılama e-posta dizisi (0/1/3/7/14. gün) | **Adaptör hazır, hesap yok.** Demo kutusuyla birim test edildi; Resend anahtarı ve `EMAIL_LINK_SECRET` tanımlanınca gider. 7. gün e-postası paket tanıttığı için yalnızca ticari ileti onayı olanlara gider. |
 | Kampanya paketi (P9.1) | **Gerçek, şablon modunda uçtan uca denendi.** Sayfa okuma, 10 metin, 3 metinle 4 boyutta önizleme, risk rozetleri, PNG + CSV + PDF ZIP'i ve tarayıcıda 9 saniyelik video. Yapay zekâ metni anahtar olmadığı için denenmedi (adaptör aynı, `composeCopy`). Paket ücreti `campaign` türü için yeni migration ister; bellek deposunda birim ve uçtan uca test edildi, Supabase'te çalıştırılamadı. |
 | Tek soruluk başlangıç (P9.2) | **Gerçek.** Site bir kez SSRF korumalı tarayıcıyla okunur; marka önerisi, sektör tahmini (anahtar kelime sayımı) ve kural motorunun ilk 3 ifadesi. Onaysız kayıt yok. Yerel fikstür sitesiyle uçtan uca test edildi. |
 | Platform varyantlarını kontrol (P9.3) | **Gerçek, deterministik.** Panelde 20, üyeliksiz 5 satır; kural motoru, kredisiz, saklama yok. Eklentinin yeni menüsü yalnızca yardımcı işlevleriyle test edildi; Chrome'un seçili metni tek satıra birleştirme davranışı gerçek tarayıcıda denenmedi. |
 | Katmanlı düzenleyici (P10.1) | **Gerçek.** Katman listesi JSON (Zod şeması), sunucuda mevcut `render.tsx` ile çizilir; önizleme ve indirilen PNG aynı plandan çıkar. Bellek deposunda birim ve uçtan uca (masaüstü ve mobil) test edildi. Gerçek dokunmatik cihazda sürükleme denenmedi (Playwright mobil öykünmesi). |
 | Canlı uyum göstergesi (P10.2) | **Gerçek, istemcide.** Paketlenmiş kural kataloğu tarayıcıda çalışır; kredi düşmez, sunucuya istek gitmez. Supabase modunda kartlar veritabanından gelir; katalog ile veritabanı aynı tohumdan üretildiği için aynı sonucu verir, ama veritabanında elle değiştirilen bir kart istemciye yansımaz (bkz. Varsayımlar). |
-| Markaya ait şablonlar (P10.3) | **Gerçek.** Yeni tablo `brand_templates` (RLS, `revoke all`, sahip yazar, ekip okur, marka başına 30, yarışa dayanıklı tetikleyici). Migration ve politikalar yerel Postgres 16'da denendi; Supabase entegrasyon testi yazıldı, bu ortamda Docker olmadığı için çalıştırılamadı. `supabase db advisors` çalıştırılamadı. |
+| Markaya ait şablonlar (P10.3) | **Gerçek.** Yeni tablo `brand_templates` (RLS, `revoke all`, sahip yazar, ekip okur, marka başına 30, yarışa dayanıklı tetikleyici). Migration ve politikalar yerel Postgres 16'da denendi; Supabase entegrasyon testi yerel Supabase'te geçiyor (25.12.2026). `supabase db advisors` çalıştırılamadı. |
 | Türkçe dış ses (P11.1) | **Adaptör hazır, anahtar yok.** Google Gemini 3.8 Flash TTS, `GEMINI_API_KEY` ile açılır (`TTS_DISABLED=true` kapatır). Sahte Gemini sunucusuyla birim ve uçtan uca test edildi; gerçek sesle, gerçek süre ve fiyatla denenmedi. |
 | Videoya ses, altyazı ve müzik (P11.2) | **Gerçek, tarayıcıda.** Senaryo dış sesi ya da yüklenen ses, SRT'den yakılan altyazı, kodda yazılmış özgün fon müziği ve kapatılamaz yapay zekâ ibaresi. Chromium'da (masaüstü ve mobil öykünmesi) sesli kayıt uçtan uca denendi; Safari ve Firefox'ta, gerçek telefonda denenmedi. |
+| Başka dile çeviri (P14.3) | **Adaptör hazır, anahtar yok.** İngilizce, Arapça, Almanca, Rusça. Anthropic adaptörüyle çevrilir, şemayla doğrulanır; Arapça görselde harf birleştirme ve sağdan sola düzen kodda yapılır. Sahte Anthropic sunucusuyla uçtan uca test edildi; gerçek çeviri kalitesi denenmedi. |
+| Mankende göster (P14.2) | **Adaptör hazır, anahtar yok.** Gemini görsel adaptörü. Yalnızca yetişkin manken; iç giyim, mayo ve çocuk giysisi reddedilir. Sahte Gemini sunucusuyla test edildi. |
+| Pazaryeri görsel boyutları (P14.1) | **Gerçek, kartlar doğrulanmadı.** Google Merchant, Trendyol ve Amazon için üç kart `requires_review`; yalnızca bilgi verir. Hepsiburada'nın görsel kuralları okunamadığı için eklenmedi. |
+| Puan kalibrasyonu (P13.2) | **Gerçek, gerçek veri yok.** `/api/cron/calibration` her ayın 2'sinde çalışır, sonuç `/yonetim/kalibrasyon` sayfasında görünür; puanı kendiliğinden değiştirmez. |
+| Panel görünümü (P19.4) | **Gerçek.** Koyu (varsayılan), açık ya da cihaz ayarı; seçim `profiles.panel_theme` sütununda. |
 | Saklama süresi temizliği | `/api/cron/retention` uç noktası hazır; zamanlayıcı (ör. Vercel Cron) kurulmadı. |
 
 ## Kabul kriterleri ve test karşılığı
@@ -148,11 +153,10 @@ Diğer panel sayfaları (P6.3 Oturum 4, 17.11.2026): Toplu kontrol iki bölme (g
 18. `/api/cron/newsletter` ayda bir zamanlansın; bülten metni bir hukukçuya gösterilsin.
 19. Ücretsiz kontrol ve API hız sınırları bellek içidir; çok örnekli dağıtımda paylaşımlı depoya taşınsın. Ücretsiz kontrol için bot koruması (ör. Cloudflare Turnstile) değerlendirilsin.
 20. Tarayıcı eklentisi mağazada yayımlanacaksa geliştirici hesabı açılsın, gizlilik politikası bağlantısı eklensin.
-21. Uyarı geri bildirimleri için kural sahibinin okuyacağı bir yönetim görünümü eklensin.
 
 Kural kartı inceleme akışı (P0.4, 17.11.2026): `npm run rules:review:export` tüm kartları `docs/KURAL_INCELEME.md` tablosuna yazar (kimlik, başlık, durum, kaynak bağlantısı, dayanak, karar, not). Uzman "Karar" sütununa onay / düzeltme / kaldır yazar; `npm run rules:review:apply` tabloyu okur, kararları `src/lib/rules/review-decisions.json`'a yazar ve `supabase/seed.sql`'i yeniden üretir. Onaylanan kart `active` olur, son doğrulama tarihi bugün olur ve sürümü bir artar (seed eski sürümü önce `retired` yapar; Supabase deposu da kart başına yalnızca en yeni sürümü okur). Kaynak bağlantısı https olmayan kart hiçbir yoldan aktif olamaz; anlaşılmayan karar ya da bilinmeyen kimlik raporlanır, tahmin edilmez. Katalog tek kaynak olarak kalıyor; kararlar üstüne uygulanıyor. Birim testi: `tests/unit/rule-review.test.ts`. Betik geçici bir kopyada uçtan uca denendi. Şu an 63 karttan 46'sı doğrulama bekliyor.
 
-Üretim kurulumu (P0.2, 17.11.2026): `docs/KURULUM.md` yazıldı; en üstte kullanıcının yapacağı hesap ve anahtar adımları, ardından Supabase bulut projesi (göçler, kural kartı seed'i, Türkçe doğrulama e-postaları, Resend SMTP, site ve yönlendirme adresleri), Vercel ortam değişkenleri (herkese açık / gizli / boş kalacaklar), önizleme koruması, cron, Resend alan adı doğrulaması, alan adı ve yayın sonrası kontrol listesi var. `vercel.json` üç cron işini (retention her gün 02:00, sezon hatırlatmaları her gün 07:00, bülten her ayın 1'i 09:00, İstanbul saati) ve `fra1` bölgesini tanımlar. Türkçe kimlik doğrulama şablonları `supabase/templates/` altında; yerelde `config.toml` üzerinden kullanılır. Üretim kontrolleri gözden geçirildi; bulunan açık kapatıldı: `APP_MODE` unutulursa Vercel Production dağıtımı demo modunda açılıp gerçek veritabanına demo kredisi yazabilirdi, artık `VERCEL_ENV=production` her durumda üretim sayılıyor (birim testi `tests/unit/security.test.ts`). Bilinen eksik: "şifremi unuttum" akışı yok. Gerçek bir Vercel ve Supabase bulut projesinde denenmedi (hesap yok).
+Üretim kurulumu (P0.2, 17.11.2026): `docs/KURULUM.md` yazıldı; en üstte kullanıcının yapacağı hesap ve anahtar adımları, ardından Supabase bulut projesi (göçler, kural kartı seed'i, Türkçe doğrulama e-postaları, Resend SMTP, site ve yönlendirme adresleri), Vercel ortam değişkenleri (herkese açık / gizli / boş kalacaklar), önizleme koruması, cron, Resend alan adı doğrulaması, alan adı ve yayın sonrası kontrol listesi var. `vercel.json` üç cron işini (retention her gün 02:00, sezon hatırlatmaları her gün 07:00, bülten her ayın 1'i 09:00, İstanbul saati) ve `fra1` bölgesini tanımlar. Türkçe kimlik doğrulama şablonları `supabase/templates/` altında; yerelde `config.toml` üzerinden kullanılır. Üretim kontrolleri gözden geçirildi; bulunan açık kapatıldı: `APP_MODE` unutulursa Vercel Production dağıtımı demo modunda açılıp gerçek veritabanına demo kredisi yazabilirdi, artık `VERCEL_ENV=production` her durumda üretim sayılıyor (birim testi `tests/unit/security.test.ts`). Gerçek bir Vercel ve Supabase bulut projesinde denenmedi (hesap yok).
 
 Yasal metinler ve ödeme öncesi onay (P0.3, 17.11.2026): `/mesafeli-satis-sozlesmesi` ve `/on-bilgilendirme-formu` sayfaları eklendi (dijital hizmette cayma hakkı istisnası, Mesafeli Sözleşmeler Yönetmeliği m. 15/1-ğ; güncel paket tablosu; Shopier ile ödeme; tüketici hakem heyeti). Şirket bilgileri tek yerde, `src/lib/legal.ts` içindeki `COMPANY` nesnesinde; değerler kullanıcı verene kadar köşeli parantezli yer tutucu ve dört yasal sayfada aynı blokla gösteriliyor. KDV durumu da yer tutucu. Tüm yasal sayfalarda "Taslak metin, avukata kontrol ettirilecek" notu var. Krediler sayfasında ödeme sağlayıcısı açıkken iki onay kutusu (ön bilgilendirme okundu, mesafeli satış kabul ve cayma hakkı istisnası) işaretlenmeden ödeme düğmeleri açılmaz; `startCheckoutAction` onayı sunucuda yeniden denetler ve her ödeme başlangıcında `user_consents` tablosuna `pre_information` ve `distance_sales` satırlarını belge sürümüyle yazar (göç `20261117130927_checkout_consents.sql` yalnızca izin verilen tür listesini genişletir; RLS değişmedi). `LEGAL_VERSIONS` güncellendi (kullanım koşulları 17.11.2026, iki yeni belge). Testler: `tests/unit/legal.test.ts`, bellek deposu onay testi, entegrasyon testinde sahiplik ve tür kontrolü, `site.spec.ts` yeni sayfaları axe ile tarıyor. Onay kutularının uçtan uca testi Shopier sağlayıcısı açılınca (P0.1) eklenecek; Supabase entegrasyon testi yerel Supabase olmadığı için bu oturumda çalıştırılmadı.
 
@@ -218,6 +222,32 @@ Yapay zekâ görsel ve video üretimi (18.11.2026, kullanıcı kararı: Google G
 - Doğrulanacaklar: Nano Banana 2.1 ve Omni Flash fiyatları resmî fiyat sayfasında henüz yoktu; kredi tablosu (`src/lib/genai/costs.ts`) ikincil kaynaklardaki ~0,034 $/görsel ve ~0,07 $/sn ile 45 TL/$ varsayımına dayanır. Gemini ücretli API koşullarındaki veri kullanımı ve saklama maddeleri yayından önce okunmalı. Gerçek anahtarla ilk denemede yanıtın `steps[].content[]` yapısı ve uzun videolarda dosya bağlantısıyla (`uri`) indirme doğrulanmalı.
 
 ## Bitti
+
+25.12.2026 (Faz 13, 14 ve 15–19): yeni görünüm, puan kalibrasyonu, ilham panosu, pazaryeri boyutları, manken ve çeviri.
+
+- **Yeni görünüm (Faz 15–18):** site beyaz, panel siyah; ortak imza riskli ifadenin altındaki el çizimi işaret (`Marker`). Ana sayfa, giriş, kayıt ve bütün herkese açık sayfalar; panelde ana sayfa, menü, analiz sihirbazı, rapor (solda reklam, sağda inceleme paneli), üretim ekranları, düzenleyici, araçlar, takvim, ilham, yönetim. Kurallar `DESIGN.md`'de, gerekçe `docs/TASARIM_YONU_2.md`'de.
+- **Kalite puanları, PDF ve e-postalar (P13.1, P19.3):** kreatif kalitesi alt puanlara ayrıldı; PDF ve e-postalar yeni dile geçti.
+- **Kalibrasyon (P13.2):** migration `20261225090000_calibration.sql`, aylık cron, yönetim sayfası. Öneri verir, ağırlıkları kendisi değiştirmez.
+- **İlham panosu (P13.3):** adresle kayıt, klasör ve not; eklenti 1.2.0. Migration `20261225100000_pin_links_folders.sql`.
+- **Pazaryeri boyutları (P14.1), mankende göster (P14.2), başka dilde (P14.3):** migration `20261225110000_translation_kind.sql`. Çeviri testi kendi demo sunucusunu (:3105) ve sahte Anthropic sunucusunu (:3195) açar.
+- **Durumlar (P19.1):** 404 ve hata sayfaları iki yüzeyde de var; `/panel` altında bilinmeyen adres panel içinde 404 verir. Hata sayfası teknik mesaj göstermez, yalnızca destek kodu yazar. Çevrimdışı sayfa açıldığı yüzeyin rengindedir.
+- **Açık tema (P19.4):** Ayarlar > Görünüm. Migration `20261225120000_panel_theme.sql`.
+- **Düzeltilen eski hatalar:** kuponlar Supabase'te hiç uygulanmıyordu; aynı rakip araması iki kez eklenebiliyordu; güvenli metinde eksik cümle parçaları kalabiliyordu; TikTok önizlemesindeki yazı koyu panelde okunmuyordu.
+- **Lighthouse (25.12.2026, yerel production derlemesi, demo modu; performans / erişilebilirlik / en iyi uygulamalar):**
+
+| Sayfa | Mobil | LCP | Masaüstü | LCP |
+|---|---|---|---|---|
+| Ana sayfa | 99 / 100 / 100 | 1,0 sn | 100 / 100 / 100 | 0,5 sn |
+| Fiyatlandırma | 99 / 100 / 100 | 0,7 sn | 100 / 100 / 100 | 0,2 sn |
+| Kurallar | 99 / 100 / 100 | 0,8 sn | 100 / 100 / 100 | 0,2 sn |
+| Panel ana sayfa | 100 / 100 / 100 | 0,9 sn | 100 / 100 / 100 | 0,3 sn |
+| Rapor | 99 / 100 / 100 | 0,8 sn | 100 / 100 / 100 | 0,2 sn |
+
+  Ölçüm aynı makinede ve ağ gecikmesi olmadan yapıldı; canlı sitede sayılar daha düşük çıkabilir.
+- **Denenemeyenler:** gerçek Anthropic, Gemini, Photoroom, Resend ve Shopier hesabı olmadığı için çeviri, manken, e-posta gönderimi ve ödeme yalnızca sahte hizmetlerle denendi. Hata sayfasının düzeni birim testle, 404 sayfaları tarayıcıda test edildi. Chrome eklentisinin yeni menüsü gerçek Chrome'da denenmedi.
+- Testler (25.12.2026): tip denetimi ve lint temiz, birim + entegrasyon 426/426 (yerel Supabase ile), `next build` temiz, `supabase db advisors --level warn` sorun bulmadı. Uçtan uca: demo masaüstü 98, demo mobil 96, Supabase masaüstü 98 test geçti. Atlananlar yalnızca o projeye ait olmayan testlerdir (Supabase'e özgü e-posta doğrulama, tek projede tutulan referans görüntüler, masaüstü menüsü). Yönetim testleri Supabase modunda ilk kez çalıştı: `signUpAdmin` rolü yalnızca yerel Supabase'te verir.
+
+25.12.2026: Kalan küçük eksikler. Şifremi unuttum akışı (`/sifremi-unuttum`, `/sifre-yenile`; tek kullanımlık bağlantı, imzalı 15 dakikalık kurtarma çerezi, hesabın varlığını söylemeyen yanıt), webhook için "Test olayı gönder" (`test.ping`), kupon ayırma düzeltmesi (`reserve_coupon` her geçerli kuponda 42702 hatası veriyordu, yani Supabase'te kupon hiç çalışmıyordu; göç `20261225080000_reserve_coupon_fix.sql`). Entegrasyon testleri ve `supabase db advisors` ilk kez Faz 9–12 göçleriyle birlikte yerel Supabase'te çalıştırıldı.
 
 20.11.2026 (P12.3): Ajans için aylık yenilenen paket.
 
@@ -316,8 +346,6 @@ Video/Reels analizi, açılış sayfası taraması ve sezon takvimi (MVP sonras�
 
 ## Sonraya (backlog)
 
-- `tests/integration/supabase.test.ts` içindeki "reserve_coupon holds the total limit under parallel calls" testi 19.11.2026'da yerel Supabase'te değişiklik yapılmadan da başarısız: paralel 8 çağrıdan bazıları `data: null` döndürüyor. İncelenmeli.
-
 Kapsam dışı (ürün kararı, 17.11.2026):
 
 - **Meta reklam hesabı bağlama ve gerçek kampanya verisi:** şirket kurulmadan Meta uygulama incelemesi ve işletme doğrulaması yapılamıyor.
@@ -326,4 +354,4 @@ Kapsam dışı (ürün kararı, 17.11.2026):
 
 Yapılmayan PDF maddesi: **Reklam Kurulu ilke kararları** kural tabanına eklenmedi; resmî karar metinleri okunmadan kart yazmak uydurma kaynak riski taşıyor. Ajans paketi P12.3'ten beri aylıktır ama kendiliğinden yenilenmez (Shopier'de tekrarlayan ödeme resmî belgeden doğrulanamadı); hatırlatma ve tek tıkla yenileme ile çalışır.
 
-Diğer: şifre sıfırlama ekranı, uyarı geri bildirimleri için yönetim görünümü, webhook için "test olayı gönder" düğmesi.
+

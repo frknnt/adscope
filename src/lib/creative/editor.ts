@@ -8,6 +8,7 @@ import { BRAND_FONT_IDS, textOn, type BrandFontId } from "@/lib/brand/kit";
 import { PLATFORM_IDS } from "@/lib/platforms";
 import { SECTOR_IDS } from "@/lib/sectors";
 import { planWarnings, ROLE_LABEL, type Plan, type PlanElement, type PlanWarning, type TextRole } from "./layouts";
+import { fontForText, isRtl, type CreativeFontId } from "./script";
 import { CREATIVE_SIZE_IDS, CREATIVE_SIZES, STORY_UNSAFE, type CreativeSizeId } from "./sizes";
 import { fitBlock, type Measurer } from "./text-fit";
 
@@ -48,7 +49,7 @@ export const LayerSchema = z.object({
   weight: z.union([z.literal(400), z.literal(800)]).optional(),
   size: z.number().finite().min(8).max(400).optional(),
   color: hex.optional(),
-  align: z.enum(["left", "center"]).optional(),
+  align: z.enum(["left", "center", "right"]).optional(),
   lineHeight: z.number().finite().min(0.8).max(2).optional(),
   underline: z.boolean().optional(),
   fill: hex.optional(),
@@ -71,12 +72,14 @@ export const DocSchema = z
     brandId: z.string().regex(UUID).nullable(),
     platform: z.enum(PLATFORM_IDS),
     sector: z.enum(SECTOR_IDS),
-    frames: z.object({ kare: FrameSchema, dikey: FrameSchema, hikaye: FrameSchema, yatay: FrameSchema }),
+    // Templates saved before the marketplace sizes hold only the four ad sizes.
+    frames: z.object({ kare: FrameSchema, dikey: FrameSchema, hikaye: FrameSchema, yatay: FrameSchema, "urun-kare": FrameSchema.optional(), "urun-dikey": FrameSchema.optional() }),
     /** Uploaded images (product photo, background) as data URLs, shared by every size. */
     assets: z.record(z.string().regex(ID), z.string().max(EDITOR_LIMITS.assetChars).regex(DATA_URL)).default({}),
   })
   .refine((d) => Object.keys(d.assets).length <= EDITOR_LIMITS.assets, { message: "too many images" })
-  .refine((d) => CREATIVE_SIZE_IDS.every((s) => new Set(d.frames[s].layers.map((l) => l.id)).size === d.frames[s].layers.length), { message: "duplicate layer id" });
+  .refine((d) => CREATIVE_SIZE_IDS.every((s) => new Set(d.frames[s]?.layers.map((l) => l.id)).size === (d.frames[s]?.layers.length ?? 0)), { message: "duplicate layer id" })
+  .transform((d) => ({ ...d, frames: { ...d.frames, "urun-kare": d.frames["urun-kare"] ?? carry(d.frames.kare, "kare", "urun-kare"), "urun-dikey": d.frames["urun-dikey"] ?? carry(d.frames.dikey, "dikey", "urun-dikey") } }));
 export type EditorDoc = z.infer<typeof DocSchema>;
 
 export function parseDoc(raw: unknown): EditorDoc | null {
@@ -91,7 +94,7 @@ export function layerLabel(l: EditorLayer): string {
 
 export interface DocEnv {
   /** Width measurement of a family and weight (the server's real font metrics). */
-  measure(font: BrandFontId, weight: 400 | 800): Measurer;
+  measure(font: CreativeFontId, weight: 400 | 800): Measurer;
   defaultFont: BrandFontId;
   hasLogo: boolean;
 }
@@ -114,7 +117,7 @@ export function colorUnder(frame: EditorFrame, index: number, x: number, y: numb
 function textEl(l: EditorLayer, env: DocEnv, box: { x: number; y: number; w: number; h: number }, on: string, maxLines: number, center: boolean, overflow: Set<TextRole>): PlanElement | null {
   const text = (l.text ?? "").trim();
   if (!text) return null;
-  const font = l.font ?? env.defaultFont;
+  const font = fontForText(l.font ?? env.defaultFont, text);
   const weight = l.weight ?? (l.type === "text" && l.role !== "headline" && l.role !== "brand" ? 400 : 800);
   const size = l.size ?? 40;
   const lineHeight = l.lineHeight ?? (l.type === "text" ? 1.2 : 1.2);
@@ -132,7 +135,7 @@ function textEl(l: EditorLayer, env: DocEnv, box: { x: number; y: number; w: num
     weight,
     color: l.color ?? textOn(on),
     on,
-    align: center ? "center" : (l.align ?? "left"),
+    align: center ? "center" : (l.align ?? (isRtl(text) ? "right" : "left")),
     lineHeight,
     underline: l.underline,
     font,
@@ -248,13 +251,35 @@ export function scaleLayer(l: EditorLayer, from: CreativeSizeId, to: CreativeSiz
   };
 }
 
-/** "Tüm boyutlara uygula": the layers and background of one size, carried to the other three. */
+const carry = (src: EditorFrame, from: CreativeSizeId, to: CreativeSizeId): EditorFrame => ({ background: { ...src.background }, layers: src.layers.map((l) => scaleLayer(l, from, to)) });
+
+/** Clean product image: white ground, the product centred at about 82 % of the frame, everything else hidden. */
+export function productOnly(frame: EditorFrame, size: CreativeSizeId): EditorFrame {
+  const { w, h } = CREATIVE_SIZES[size];
+  const main = frame.layers.filter((l) => l.type === "image").sort((a, b) => b.w * b.h - a.w * a.h)[0];
+  const box = { w: round(w * 0.82), h: round(h * 0.82) };
+  return {
+    background: { color: "#ffffff", asset: null },
+    layers: frame.layers.map((l) => (l === main ? { ...l, ...box, x: round((w - box.w) / 2), y: round((h - box.h) / 2), fit: "contain", radius: 0, hidden: false } : { ...l, hidden: true })),
+  };
+}
+
+/** Right-to-left version of a frame (and back): every layer mirrored, left and right aligned text swapped. */
+export function mirrorFrame(frame: EditorFrame, size: CreativeSizeId): EditorFrame {
+  const W = CREATIVE_SIZES[size].w;
+  return {
+    ...frame,
+    layers: frame.layers.map((l) => ({ ...l, x: round(W - l.x - l.w), ...(l.type === "text" && l.align !== "center" ? { align: l.align === "right" ? ("left" as const) : ("right" as const) } : {}) })),
+  };
+}
+
+/** "Tüm boyutlara uygula": the layers and background of one size, carried to the others. */
 export function applyToAllSizes(doc: EditorDoc, from: CreativeSizeId): EditorDoc {
   const src = doc.frames[from];
   const frames = { ...doc.frames };
   for (const to of CREATIVE_SIZE_IDS) {
     if (to === from) continue;
-    frames[to] = { background: { ...src.background }, layers: src.layers.map((l) => scaleLayer(l, from, to)) };
+    frames[to] = carry(src, from, to);
   }
   return { ...doc, frames };
 }
@@ -298,7 +323,7 @@ export function planToFrame(plan: Plan, texts: Partial<Record<TextRole, string>>
         // A hair of slack so the same text re-fits at the same size.
         x: round(e.x), y: round(e.y), w: round(e.w + 1), h: round(height + 2),
         // Underlined calls to action carry an arrow that the layout adds to the copy.
-        text: texts[e.role] !== undefined ? `${texts[e.role]}${e.underline && e.role === "cta" && texts[e.role] ? " →" : ""}` : e.lines.join(" "),
+        text: texts[e.role] !== undefined ? `${texts[e.role]}${e.lines.at(-1)?.endsWith("→") && e.role === "cta" && texts[e.role] ? " →" : ""}` : e.lines.join(" "),
         font, weight: e.weight, size: round(e.size), color: e.color, align: e.align, lineHeight: e.lineHeight, underline: e.underline,
       });
     }

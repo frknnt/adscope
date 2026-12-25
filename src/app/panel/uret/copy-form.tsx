@@ -26,14 +26,14 @@ export function CopyForm({ brands, audiences, defaultSector, aiOn, balance }: { 
     if (!state.id || handled.current === state.id) return;
     handled.current = state.id;
     // A new request id for the next run; the finished one stays idempotent on the server.
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- reset after a completed server action
+     
     setRequestId(crypto.randomUUID());
     router.replace(`/panel/uret?sonuc=${state.id}#sonuc`);
   }, [state.id, router]);
 
   const noCredit = aiOn && balance < 1;
   return (
-    <form action={action} className="grid gap-4 rounded-2xl border border-line bg-card p-5 shadow-card">
+    <form action={action} className="grid gap-4 rounded-2xl border border-line bg-card p-5">
       <input type="hidden" name="requestId" value={requestId} />
       <Field label="Ürün ya da hizmet sayfası" htmlFor="copy-url" hint="Sayfa sunucumuzdan bir kez okunur; metni saklanmaz.">
         <input id="copy-url" name="url" inputMode="url" maxLength={2048} value={url} onChange={(e) => setUrl(e.target.value)} placeholder={brand?.website ?? "https://markan.com/urun"} className={inputClass} />
@@ -46,7 +46,7 @@ export function CopyForm({ brands, audiences, defaultSector, aiOn, balance }: { 
           <input id="copy-desc" name="description" maxLength={600} className={inputClass} placeholder="ör. Taze çekilmiş, üç farklı kavrum" />
         </Field>
       </div>
-      <div className="grid gap-4 sm:grid-cols-3">
+      <div className="grid gap-4 sm:grid-cols-3 xl:grid-cols-1">
         <Field label="Marka" htmlFor="copy-brand">
           <select id="copy-brand" name="brandId" value={brandId} onChange={(e) => setBrandId(e.target.value)} className={selectClass}>
             <option value="">Markasız</option>
@@ -70,7 +70,7 @@ export function CopyForm({ brands, audiences, defaultSector, aiOn, balance }: { 
         <legend className="text-small font-semibold text-ink">Platform</legend>
         <div className="mt-2 inline-flex flex-wrap gap-1 rounded-xl bg-paper-2 p-1">
           {PLATFORM_IDS.map((p) => (
-            <label key={p} className={`inline-flex min-h-10 cursor-pointer items-center rounded-lg px-4 text-small font-semibold ${platform === p ? "bg-card text-ink shadow-card" : "text-ink-soft"}`}>
+            <label key={p} className={`inline-flex min-h-10 cursor-pointer items-center rounded-lg px-4 text-small font-semibold ${platform === p ? "bg-card text-ink" : "text-ink-soft"}`}>
               <input type="radio" name="platform" value={p} checked={platform === p} onChange={() => setPlatform(p)} className="sr-only" />
               {PLATFORM_SHORT[p]}
             </label>
@@ -86,8 +86,8 @@ export function CopyForm({ brands, audiences, defaultSector, aiOn, balance }: { 
         <Button type="submit" variant="accent" disabled={pending || noCredit}>{pending ? "Üretiliyor…" : "Metinleri üret"}</Button>
         <span className="text-small text-muted">{aiOn ? "1 kredi, yalnızca üretim başarıyla biterse düşer." : "Kredisiz"}</span>
       </div>
-      {noCredit ? <p className="text-small text-coral-deep">Kredin kalmadı. Krediler sayfasından paket alabilirsin.</p> : null}
-      {state.error ? <p role="alert" className="rounded-xl bg-coral-tint px-4 py-3 text-body font-medium text-coral-deep">{state.error}</p> : null}
+      {noCredit ? <p className="text-small text-risk-high">Kredin kalmadı. Krediler sayfasından paket alabilirsin.</p> : null}
+      {state.error ? <p role="alert" className="rounded-xl bg-risk-high-tint px-4 py-3 text-body font-medium text-risk-high">{state.error}</p> : null}
     </form>
   );
 }

@@ -3,7 +3,7 @@ import { formatDateTimeTr } from "@/components/rule-status";
 import { getAdminRepo, getRepo } from "@/lib/data";
 import { siteUrl } from "@/lib/env";
 import { revokeApiKeyAction } from "../agency-actions";
-import { ApiKeyForm, WebhookForm } from "../agency-forms";
+import { ApiKeyForm, WebhookForm, WebhookTestButton } from "../agency-forms";
 import { deleteWebhookAction } from "./webhook-actions";
 
 const VERIFY_EXAMPLE = `// Node.js: gelen webhook'u doğrula
@@ -28,7 +28,7 @@ function UsageChart({ rows }: { rows: { day: string; count: number }[] }) {
       <div aria-hidden className="mt-3 flex h-28 items-end gap-1 border-b border-line">
         {rows.map((r) => (
           <div key={r.day} className="flex h-full flex-1 flex-col justify-end" title={`${label(r.day)}: ${r.count}`}>
-            <div className="rounded-t-[3px] bg-blue" style={{ height: r.count ? `${Math.max(4, (r.count / max) * 100)}%` : "0" }} />
+            <div className="rounded-t-[3px] bg-accent" style={{ height: r.count ? `${Math.max(4, (r.count / max) * 100)}%` : "0" }} />
           </div>
         ))}
       </div>
@@ -64,14 +64,14 @@ export default async function ApiPage() {
   }'`;
   return (
     <div className="max-w-4xl">
-      <h1 className="font-display text-4xl font-semibold leading-tight">Kurumsal API</h1>
+      <h1 className="font-display text-title">Kurumsal API</h1>
       <p className="mt-2 max-w-2xl text-ink-soft">
         Kendi sistemlerinden reklam ön kontrolü başlat. Her analiz paneldeki gibi kredi kullanır (görsel 1 kredi) ve aynı rapor JSON olarak döner.
         Anahtar yalnızca senin hesabının verisine erişir; ekip analizlerine erişmez.
       </p>
 
       <section aria-labelledby="anahtarlar" className="mt-8 rounded-2xl border border-line bg-card p-5 sm:p-7">
-        <h2 id="anahtarlar" className="font-display text-2xl font-semibold">API anahtarları</h2>
+        <h2 id="anahtarlar" className="font-display text-xl">API anahtarları</h2>
         <p className="mt-1 text-body text-muted">En fazla 5 etkin anahtar. Anahtarın kendisi saklanmaz; yalnızca özeti tutulur, bu yüzden kaybedersen yenisini oluştur.</p>
         <div className="mt-5"><ApiKeyForm /></div>
         {keys.length ? (
@@ -88,7 +88,7 @@ export default async function ApiPage() {
                 {!k.revokedAt ? (
                   <form action={revokeApiKeyAction}>
                     <input type="hidden" name="id" value={k.id} />
-                    <button type="submit" className="inline-flex min-h-11 items-center font-semibold text-coral-deep">İptal et</button>
+                    <button type="submit" className="inline-flex min-h-11 items-center font-semibold text-risk-high">İptal et</button>
                   </form>
                 ) : null}
               </li>
@@ -98,15 +98,15 @@ export default async function ApiPage() {
       </section>
 
       <section aria-labelledby="istekler" className="mt-8 rounded-2xl border border-line bg-card p-5 sm:p-7">
-        <h2 id="istekler" className="font-display text-2xl font-semibold">İstek sayısı</h2>
+        <h2 id="istekler" className="font-display text-xl">İstek sayısı</h2>
         <UsageChart rows={usage} />
       </section>
 
       <section aria-labelledby="webhooklar" className="mt-8 rounded-2xl border border-line bg-card p-5 sm:p-7">
-        <h2 id="webhooklar" className="font-display text-2xl font-semibold">Webhook</h2>
+        <h2 id="webhooklar" className="font-display text-xl">Webhook</h2>
         <p className="mt-1 max-w-2xl text-body text-muted">
           Bir analiz tamamlandığında bu adrese <code>analysis.completed</code> olayı gönderilir. Olayda reklam metni yoktur; raporu analiz kimliğiyle API&apos;den çekersin.
-          2xx dışındaki yanıtlar beş kez yeniden denenir.
+          2xx dışındaki yanıtlar beş kez yeniden denenir. Test olayı (<code>test.ping</code>) bir kez gönderilir.
         </p>
         <div className="mt-5"><WebhookForm /></div>
         {hooks.length ? (
@@ -119,10 +119,13 @@ export default async function ApiPage() {
                     Eklendi {formatDateTimeTr(h.createdAt)} · {h.lastDeliveryAt ? `son gönderim ${formatDateTimeTr(h.lastDeliveryAt)} (${h.lastStatus})` : "henüz gönderim yok"}
                   </span>
                 </span>
-                <form action={deleteWebhookAction}>
-                  <input type="hidden" name="id" value={h.id} />
-                  <button type="submit" className="inline-flex min-h-11 items-center font-semibold text-coral-deep">Sil</button>
-                </form>
+                <span className="flex flex-wrap items-center gap-x-5">
+                  <WebhookTestButton id={h.id} />
+                  <form action={deleteWebhookAction} className="order-first">
+                    <input type="hidden" name="id" value={h.id} />
+                    <button type="submit" className="inline-flex min-h-11 items-center font-semibold text-risk-high">Sil</button>
+                  </form>
+                </span>
               </li>
             ))}
           </ul>
@@ -140,7 +143,7 @@ export default async function ApiPage() {
       </section>
 
       <section aria-labelledby="kullanim" className="mt-8 rounded-2xl border border-line bg-card p-5 sm:p-7">
-        <h2 id="kullanim" className="font-display text-2xl font-semibold">Kullanım</h2>
+        <h2 id="kullanim" className="font-display text-xl">Kullanım</h2>
         <p className="mt-1 text-body text-ink-soft">
           Tüm alanlar ve yanıtlar <a href="/api/v1/openapi.json" className="inline-flex min-h-11 items-center font-semibold">OpenAPI 3.1 belgesinde</a> tanımlı; Postman, Insomnia ya da kod üreticilere doğrudan verebilirsin.
         </p>
@@ -161,7 +164,7 @@ export default async function ApiPage() {
       </section>
 
       <section aria-labelledby="mcp" className="mt-8 rounded-2xl border border-line bg-card p-5 sm:p-7">
-        <h2 id="mcp" className="font-display text-2xl font-semibold">Claude ve ChatGPT&apos;ye bağla (MCP)</h2>
+        <h2 id="mcp" className="font-display text-xl">Claude ve ChatGPT&apos;ye bağla (MCP)</h2>
         <p className="mt-1 max-w-2xl text-body text-ink-soft">
           AdScope bir uzak MCP sunucusu da sunar. Yapay zekâ asistanın reklam metnini sohbetten kontrol eder, kural kartlarını listeler ve kendi raporlarını okur.
           Adres <code className="break-all">{base}/api/mcp</code>, kimlik doğrulama yukarıdaki API anahtarıyla yapılır ve aynı sınırlar geçerlidir (dakikada 30 istek).

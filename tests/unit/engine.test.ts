@@ -1,9 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { buildAppeal } from "@/lib/engine/appeal";
+import { markRanges } from "@/lib/engine/mark-ranges";
 import { runPipeline } from "@/lib/engine/pipeline";
 import { runRuleEngine } from "@/lib/engine/rule-engine";
 import { creativeScore, legalRisk, metaRisk } from "@/lib/engine/scoring";
-import { findMatches, fold } from "@/lib/engine/text";
+import { findMatches, fold, replaceFolded } from "@/lib/engine/text";
 import type { AdInput } from "@/lib/engine/types";
 import { catalogRules } from "@/lib/data/memory-repo";
 import { RULE_CATALOG, rulesForSector } from "@/lib/rules/catalog";
@@ -26,6 +27,19 @@ describe("text folding", () => {
     expect(fold(original)).toHaveLength(original.length);
     const m = findMatches(original, "garantili sonuc");
     expect(m[0].text).toBe("GARANTİLİ Sonuç");
+  });
+
+  it("cuts a phrase out without leaving a suffix or a lonely conjunction behind", () => {
+    expect(replaceFolded("Garantili kira getirisi, 5 yılda teslim.", "garantili\\s+kira getiri", "").trim()).toBe("5 yılda teslim.");
+    expect(replaceFolded("Ağrısız ve risksiz dolgu", "risksiz", "").replace(/ {2,}/g, " ")).toBe("Ağrısız dolgu");
+    expect(replaceFolded("Risksiz ve hızlı işlem", "risksiz", "").trim()).toBe("hızlı işlem");
+    expect(replaceFolded("Kesin sonuç veren krem", "kesin sonuc", "destek")).toBe("destek veren krem");
+  });
+
+  it("draws the mark under the whole word a rule matched by its stem", () => {
+    const text = "Dudak dolgusunda kesin sonuç";
+    expect(markRanges(text, [{ text: "dolgu", severity: "info" }, { text: "Kesin sonuç", severity: "red" }]).map((r) => text.slice(r.start, r.end))).toEqual(["dolgusunda", "kesin sonuç"]);
+    expect(markRanges(text, [{ text: "yok", severity: "red" }, { text: null, severity: "red" }])).toEqual([]);
   });
 });
 

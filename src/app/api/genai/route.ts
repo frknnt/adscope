@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { z } from "zod";
 import { getCurrentUser, getRepo } from "@/lib/data";
+import { MANNEQUIN_IDS } from "@/lib/genai/mannequin";
 import { getGenaiProvider, runGenaiJob, type GenaiJob } from "@/lib/genai/service";
 import { limit } from "@/lib/security/limiter";
 
@@ -13,6 +14,18 @@ const json = (status: number, body: Record<string, unknown>) => NextResponse.jso
 const description = z.string().trim().min(10, "Ne görmek istediğini en az birkaç kelimeyle anlat.").max(600, "Açıklama en fazla 600 karakter olabilir.");
 const schema = z.discriminatedUnion("op", [
   z.object({ op: z.literal("ai_image"), requestId: z.uuid(), description, aspect: z.enum(["1:1", "4:5", "9:16"]), count: z.coerce.number().int().min(1).max(4) }),
+  z.object({
+    op: z.literal("ai_model"),
+    requestId: z.uuid(),
+    look: z.enum(MANNEQUIN_IDS.look),
+    age: z.enum(MANNEQUIN_IDS.age),
+    body: z.enum(MANNEQUIN_IDS.body),
+    pose: z.enum(MANNEQUIN_IDS.pose),
+    scene: z.enum(MANNEQUIN_IDS.scene),
+    aspect: z.enum(["1:1", "4:5", "9:16"]),
+    count: z.coerce.number().int().min(1).max(2),
+    notice: z.enum(["1", "0"]).default("1"),
+  }),
   z.object({ op: z.literal("ai_video"), requestId: z.uuid(), description, aspect: z.enum(["9:16", "16:9"]) }),
 ]);
 
@@ -39,7 +52,12 @@ export async function POST(request: NextRequest) {
 
   const file = form.get("image");
   const reference = file instanceof File && file.size > 0 ? { bytes: new Uint8Array(await file.arrayBuffer()), mime: file.type } : null;
-  const job: GenaiJob = d.op === "ai_image" ? { op: d.op, description: d.description, aspect: d.aspect, count: d.count } : { op: d.op, description: d.description, aspect: d.aspect };
+  const job: GenaiJob =
+    d.op === "ai_image"
+      ? { op: d.op, description: d.description, aspect: d.aspect, count: d.count }
+      : d.op === "ai_model"
+        ? { op: d.op, options: { look: d.look, age: d.age, body: d.body, pose: d.pose, scene: d.scene }, aspect: d.aspect, count: d.count, notice: d.notice === "1" }
+        : { op: d.op, description: d.description, aspect: d.aspect };
   try {
     const res = await runGenaiJob(getRepo(), provider, { requestId: d.requestId, job, reference });
     if (!res.ok) return json(400, { ok: false, message: res.error });

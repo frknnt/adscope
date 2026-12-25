@@ -13,7 +13,7 @@ export default async function SignUpPage({ searchParams }: { searchParams: Promi
   return (
     <>
       <div>
-        <h1 className="font-display text-4xl font-semibold">Ücretsiz hesap oluştur</h1>
+        <h1 className="font-display text-4xl">Ücretsiz hesap oluştur</h1>
         <p className="mt-3 text-ink-soft">E-posta ve şifreyle kaydol; ilk 3 analiz bizden.</p>
         {invite ? (
           <p className="mt-4 rounded-xl bg-paper-2 px-4 py-3 text-small text-ink">

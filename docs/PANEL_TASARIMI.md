@@ -1,5 +1,7 @@
 # AdScope paneli: yeniden tasarım (P6.3)
 
+> Bu dosyanın yerini `docs/TASARIM_YONU_2.md` aldı. Geçmiş kararlar için saklanıyor.
+
 Bu dosya giriş yapılmış kullanıcının panelini, `docs/TASARIM_YONU.md`'deki lacivert ve açık tema diliyle yeniden tanımlar. Amaç: AdCreative.ai gibi modül odaklı, ferah, "araç kutusu" hissi veren bir müşteri paneli; içerik ve işlevler AdScope'un kendisi.
 
 ## Kaynak ve sınır

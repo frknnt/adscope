@@ -133,7 +133,7 @@ Toplam kart sayısı: 63.
 
 ## Yazı tipleri
 
-PDF raporda Manrope ve Fraunces gömülüdür. İkisi de SIL Open Font License 1.1 ile lisanslıdır; lisans metinleri `assets/fonts/OFL-Manrope.txt` ve `assets/fonts/OFL-Fraunces.txt` dosyalarındadır.
+Arayüz ve PDF raporları (25.12.2026): başlıkta Schibsted Grotesk, metinde Geist, sayı ve kodda Geist Mono; `@fontsource-variable` paketlerinden gelir, üçü de SIL Open Font License 1.1 ile lisanslıdır. PDF'e gömülen statik dosyalar (`assets/fonts/*.ttf`) aynı paketlerin latin ve latin-ext parçalarının birleştirilmiş, tek kalınlığa indirgenmiş hâlidir. Geist'te "₺" işareti olmadığı, Schibsted Grotesk'te sterline benzediği için bu tek işaret arayüzde de PDF'te de Manrope'tan (SIL OFL 1.1) alınır. Lisans metinleri `assets/fonts/OFL-*.txt` dosyalarındadır.
 
 Görsel üretici (P2.1, 17.11.2026) marka kitindeki yazı tipini görsele gömer: Inter, Manrope, Montserrat, Poppins, Nunito ve Playfair Display, her biri 400 ve 800 kalınlıkta statik TTF olarak `assets/fonts/creative/` altındadır. Dosyalar Google Fonts'tan (fonts.googleapis.com, TrueType çıktısı) indirildi; altısı da SIL Open Font License 1.1 ile lisanslıdır ve lisans metinleri aynı klasörde `OFL-<aile>.txt` adıyla durur (kaynak: github.com/google/fonts, `ofl/<aile>/OFL.txt`). Altı ailenin iki kalınlığı da Türkçe harflerin tamamını içerir (birim testi). Playfair Display'de "₺" işareti olmadığından bu ailede "TL" yazılır.
 
@@ -185,3 +185,17 @@ Shopier tekrarlayan ödeme (20.11.2026): "Shopier abonelik / tekrarlayan ödeme 
 
 - `/api/mcp` uzak MCP sunucusu resmî TypeScript SDK ile yazıldı: `@modelcontextprotocol/server` 2.4.0 (Apache-2.0). Testlerdeki sahte istemci `@modelcontextprotocol/client` 2.4.0 (Apache-2.0, yalnızca geliştirme bağımlılığı). Kaynak: https://github.com/modelcontextprotocol/typescript-sdk ve paketle gelen tip belgeleri (`createMcpHandler`, `McpServer.registerTool`). Sunucu Streamable HTTP üzerinden durumsuz çalışır; 2026-07-28 sürümlü istemcilere ve 2025 sürümlü istemcilere (`legacy: "stateless"`) yanıt verir.
 - Bağlantı notları (20.11.2026): Claude Code uzak sunucuya `--header` ile başlık gönderebilir (https://code.claude.com/docs/en/mcp). Claude.ai'nin "özel bağlayıcı" ekranı ve ChatGPT geliştirici modu bağlayıcıları başlık alanı sunmuyor, OAuth ya da kimliksiz sunucu bekliyor (https://claude.com/docs/connectors/custom, https://developers.openai.com/api/docs/guides/developer-mode). OpenAI Responses API'deki `mcp` aracı `authorization` alanıyla anahtar gönderebilir. AdScope'ta OAuth sunucusu yoktur; bu yüzden panel bu iki ekranı önermez.
+
+## Pazaryeri ürün görselleri (25.12.2026)
+
+- Google Merchant Center, `image_link`: https://support.google.com/merchants/answer/6324350. Okunan kurallar: tanıtım yazısı, filigran, çerçeve ve sonradan eklenmiş logo yok; ürün görselin %75–90'ını kaplar; 31.01.2027'den itibaren en az 500×500 piksel, 1500×1500 ve üzeri önerilir; en fazla 64 megapiksel ve 16 MB. Kart: `MP-GOOGLE-URUN-GORSELI`.
+- Trendyol Developers, Ürün Yaratma v2: https://developers.trendyol.com/docs/%C3%BCr%C3%BCn-yaratma-v2. Okunan kurallar: 1200×1800 piksel, 96 dpi, barkod başına en fazla 8 görsel. Zemin ve yazı kuralı bu sayfada yok, bu yüzden yazılmadı. Kart: `MP-TRENDYOL-GORSEL-BOYUTU`.
+- Amazon satıcı rehberi (genel, İngilizce): https://sell.amazon.com/blog/product-photos. Okunan kurallar: beyaz zemin (RGB 255, 255, 255), uzun kenar 500–10.000 piksel, yakınlaştırma için 1.000 pikselden büyük. Türkiye satıcı panelindeki görsel sayfası giriş istediği için okunamadı. Kart: `MP-AMAZON-URUN-GORSELI`.
+- Hepsiburada: herkese açık resmî bir görsel kuralı sayfası okunamadı; kural yazılmadı, arayüz satıcı paneline yönlendirir.
+- Üç kart da `requires_review` durumundadır, yalnızca ürün görseli boyutlarında "dikkat" notu üretir ve reklam kontrolünde kullanılmaz.
+
+## Çeviri ve Arapça görseller (25.12.2026)
+
+- Yazı tipi: Cairo (SIL Open Font License 1.1, https://github.com/Gue3bara/Cairo; `@fontsource/cairo` 5.3.1 paketinden 400 ve 800 ağırlık). Latin, Türkçe ve Arapça alt kümeleri tek dosyada birleştirildi; yatay oklar Manrope'tan (OFL) eklendi, yalnız duran harflerin sunum biçimleri aynı çizimlere bağlandı. Lisans: `assets/fonts/creative/OFL-cairo.txt`.
+- Harf birleştirme Unicode "Arabic Presentation Forms-B" bloğuna, sağdan sola sıralama Unicode çift yönlü yazı kurallarının (UAX #9, https://www.unicode.org/reports/tr9/) reklam satırları için gereken kısmına göre `src/lib/creative/script.ts` içinde yapılır. Hareke işaretleri görselde çizilmez.
+- Çeviride karakter sınırları platformun Türkçe için kullanılan sınırlarıyla aynıdır; dört dilin hiçbirinde çift genişlikli karakter yoktur. Hedef ülke mevzuatı için hiçbir kaynak okunmadı ve kural yazılmadı; arayüz bunu açıkça söyler.

@@ -53,8 +53,8 @@ export default async function ClientApprovalPage({ params }: { params: Promise<{
           ) : (
             <Logo href="/" />
           )}
-          <p className="mt-4 text-meta font-bold uppercase tracking-wide text-coral-deep">Müşteri onayı</p>
-          <h1 className="mt-1 font-display text-3xl font-semibold leading-tight">{a.headline || a.primaryText.slice(0, 80) || "Reklam onayı"}</h1>
+          <p className="mt-4 text-meta text-ink-soft">Müşteri onayı</p>
+          <h1 className="mt-1 font-display text-3xl leading-tight">{a.headline || a.primaryText.slice(0, 80) || "Reklam onayı"}</h1>
           <p className="mt-1.5 text-sm text-muted">
             {[branding.brandName, branding.agencyName ? `Gönderen: ${branding.agencyName}` : null, SECTOR_LABEL[a.sector], PLATFORM_SHORT[a.platform]].filter(Boolean).join(" · ")}
           </p>

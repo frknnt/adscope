@@ -2,6 +2,7 @@ import "server-only";
 import { ImageResponse } from "next/og";
 import type { LoadedFont } from "./fonts";
 import type { Plan, PlanElement } from "./layouts";
+import { visualLine } from "./script";
 
 function el(e: PlanElement, s: number, logo: string | null, i: number) {
   switch (e.kind) {
@@ -26,7 +27,7 @@ function el(e: PlanElement, s: number, logo: string | null, i: number) {
       );
     case "text":
       return (
-        <div key={i} style={{ position: "absolute", left: e.x * s, top: e.y * s, width: e.w * s, display: "flex", flexDirection: "column", alignItems: e.align === "center" ? "center" : "flex-start", fontFamily: e.font ? `F-${e.font}` : "Brand" }}>
+        <div key={i} style={{ position: "absolute", left: e.x * s, top: e.y * s, width: e.w * s, display: "flex", flexDirection: "column", alignItems: e.align === "center" ? "center" : e.align === "right" ? "flex-end" : "flex-start", fontFamily: e.font ? `F-${e.font}` : "Brand" }}>
           {e.lines.map((line, j) => (
             <div
               key={j}
@@ -41,7 +42,7 @@ function el(e: PlanElement, s: number, logo: string | null, i: number) {
                 textDecoration: e.underline ? "underline" : "none",
               }}
             >
-              {line}
+              {visualLine(line)}
             </div>
           ))}
         </div>

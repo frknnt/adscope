@@ -14,6 +14,7 @@ export const metadata = { title: "Görsel araçları" };
 
 const TOOLS = [
   { id: "yz-gorsel", label: "Yapay zekâ görseli", provider: "genai", price: `${GENAI_OPS.ai_image.creditsPerResult} kredi/görsel` },
+  { id: "manken", label: "Mankende göster", provider: "genai", price: `${GENAI_OPS.ai_model.creditsPerResult} kredi/görsel` },
   { id: "yz-video", label: "Yapay zekâ videosu", provider: "genai", price: `${GENAI_OPS.ai_video.creditsPerResult} kredi` },
   { id: "sahne", label: "Ürün sahnesi", provider: "photoroom", price: `${IMAGE_OPS.product_scene.credits} kredi` },
   { id: "arka-plan", label: "Arka plan kaldır", provider: "photoroom", price: `${IMAGE_OPS.remove_background.credits} kredi` },
@@ -41,28 +42,29 @@ export default async function ToolsPage({ searchParams }: { searchParams: Promis
 
   return (
     <div>
-      <h1 className="font-display text-4xl font-semibold leading-tight">Görsel araçları</h1>
+      <h1 className="font-display text-title">Görsel araçları</h1>
       <p className="mt-2 max-w-2xl text-ink-soft">
         Yapay zekâyla sıfırdan görsel ve kısa video üret, fotoğrafını işle, indir. Boyutlandırma, kırpma ve filigran cihazında çalışır ve ücretsizdir; diğer araçlar kredi kullanır.
       </p>
-      <nav aria-label="Araçlar" className="-mx-4 mt-6 overflow-x-auto px-4 sm:mx-0 sm:px-0">
-        <ul className="flex w-max gap-2 sm:w-auto sm:flex-wrap">
+      <div className="mt-6 grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[16.5rem_minmax(0,1fr)]">
+      <nav aria-label="Araçlar" className="-mx-4 overflow-x-auto px-4 lg:mx-0 lg:overflow-visible lg:px-0">
+        <ul className="flex w-max gap-2 lg:sticky lg:top-20 lg:grid lg:w-auto lg:gap-1">
           {TOOLS.map((t) => (
             <li key={t.id}>
               <Link
                 href={`/panel/araclar?arac=${t.id}`}
                 aria-current={t.id === tool ? "page" : undefined}
-                className={`inline-flex min-h-11 items-center gap-2 rounded-xl border px-4 text-small font-semibold no-underline ${t.id === tool ? "border-ink bg-ink text-paper" : "border-line bg-card text-ink hover:border-line-strong"}`}
+                className={`flex min-h-11 items-center justify-between gap-3 rounded-xl px-3.5 text-small font-semibold no-underline ${t.id === tool ? "bg-ink text-paper" : "bg-card text-ink hover:bg-paper-2 lg:bg-transparent"}`}
               >
                 {t.label}
-                <span className={`text-meta font-medium ${t.id === tool ? "text-paper/80" : "text-muted"}`}>{available(t) ? t.price : "kapalı"}</span>
+                <span className={`whitespace-nowrap text-meta font-medium ${t.id === tool ? "text-paper/80" : "text-muted"}`}>{available(t) ? t.price : "kapalı"}</span>
               </Link>
             </li>
           ))}
         </ul>
       </nav>
 
-      <section aria-labelledby="arac-baslik" className="mt-6 max-w-3xl">
+      <section aria-labelledby="arac-baslik" className="min-w-0 max-w-5xl">
         <h2 id="arac-baslik" className="text-2xl font-bold">{meta.label}</h2>
         {!connected ? (
           <div role="status" className="mt-4 rounded-2xl border border-dashed border-line-strong bg-card px-6 py-8 text-ink-soft">
@@ -79,6 +81,8 @@ export default async function ToolsPage({ searchParams }: { searchParams: Promis
           </div>
         ) : tool === "yz-gorsel" ? (
           <GenaiTool op="ai_image" perResult={GENAI_OPS.ai_image.creditsPerResult} maxResults={GENAI_OPS.ai_image.maxResults} balance={balance} aspects={[...IMAGE_ASPECTS]} />
+        ) : tool === "manken" ? (
+          <GenaiTool op="ai_model" perResult={GENAI_OPS.ai_model.creditsPerResult} maxResults={GENAI_OPS.ai_model.maxResults} balance={balance} aspects={[...IMAGE_ASPECTS].reverse()} />
         ) : tool === "yz-video" ? (
           <GenaiTool op="ai_video" perResult={GENAI_OPS.ai_video.creditsPerResult} maxResults={1} balance={balance} aspects={[...VIDEO_ASPECTS]} />
         ) : tool === "sahne" ? (
@@ -100,6 +104,7 @@ export default async function ToolsPage({ searchParams }: { searchParams: Promis
           <WatermarkTool brands={brands.filter((b) => b.hasLogo).map((b) => ({ id: b.id, name: b.name }))} />
         )}
       </section>
+      </div>
     </div>
   );
 }

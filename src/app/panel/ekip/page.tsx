@@ -31,19 +31,19 @@ export default async function TeamPage({ searchParams }: { searchParams: Promise
 
   return (
     <div>
-      <h1 className="font-display text-4xl font-semibold leading-tight">Ekip</h1>
+      <h1 className="font-display text-title">Ekip</h1>
       <p className="mt-2 max-w-2xl text-ink-soft">
         <strong>Salt okunur</strong> üyeler analizlerini, raporlarını ve markalarını görür; analiz başlatmaz, silmez, kredini kullanmaz.{" "}
         <strong>Düzenleyici</strong> üyeler senin alanında analiz başlatır ve kreatif üretir; kredi senin bakiyenden, yalnızca iş başarıyla bitince düşer.
         Düzenleyiciler markalarını, ekibi, bağlantıları ve ayarları değiştiremez, rapor silemez. Her davet tek kullanımlıktır ve yalnızca davet edilen e-posta ile kabul edilir.
       </p>
       {notice ? (
-        <p role={notice.ok ? "status" : "alert"} className={`mt-5 rounded-xl px-4 py-3 text-body font-medium ${notice.ok ? "bg-green-tint text-green" : "bg-coral-tint text-coral-deep"}`}>{notice.text}</p>
+        <p role={notice.ok ? "status" : "alert"} className={`mt-5 rounded-xl px-4 py-3 text-body font-medium ${notice.ok ? "bg-risk-low-tint text-risk-low" : "bg-risk-high-tint text-risk-high"}`}>{notice.text}</p>
       ) : null}
 
       <div className="mt-8 grid gap-6 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start">
         <section aria-labelledby="uyeler" className="min-w-0">
-          <h2 id="uyeler" className="font-display text-2xl font-semibold">Ekip üyeleri <span className="text-base font-normal text-muted tabular">· {team.members.length} / 10</span></h2>
+          <h2 id="uyeler" className="font-display text-xl">Ekip üyeleri <span className="text-base font-normal text-muted tabular">· {team.members.length} / 10</span></h2>
           <DataTable label="Ekip üyeleri tablosu" className="mt-4">
             <table className="w-full min-w-[34rem] text-left text-body">
               <thead className="border-b border-line bg-paper-2 text-meta text-muted">
@@ -69,8 +69,8 @@ export default async function TeamPage({ searchParams }: { searchParams: Promise
                         <input type="hidden" name="op" value="role" />
                         <input type="hidden" name="id" value={m.memberId} />
                         <input type="hidden" name="role" value={m.role === "editor" ? "viewer" : "editor"} />
-                        <span className={`rounded-full px-2.5 py-0.5 text-meta font-bold ${m.role === "editor" ? "bg-green-tint text-green" : "bg-blue-tint text-blue"}`}>{ROLE_LABEL[m.role]}</span>
-                        <button type="submit" className="inline-flex h-10 items-center text-meta font-semibold text-blue">
+                        <span className={`rounded-full px-2.5 py-0.5 text-meta font-bold ${m.role === "editor" ? "bg-risk-low-tint text-risk-low" : "bg-accent-tint text-accent"}`}>{ROLE_LABEL[m.role]}</span>
+                        <button type="submit" className="inline-flex h-10 items-center text-meta font-semibold text-accent">
                           {m.role === "editor" ? "Salt okunur yap" : "Düzenleyici yap"}<span className="sr-only">: {m.email}</span>
                         </button>
                       </form>
@@ -80,7 +80,7 @@ export default async function TeamPage({ searchParams }: { searchParams: Promise
                       <form action={teamAction}>
                         <input type="hidden" name="op" value="remove-member" />
                         <input type="hidden" name="id" value={m.memberId} />
-                        <button type="submit" className="inline-flex h-10 items-center font-semibold text-coral-deep">Ekipten çıkar<span className="sr-only">: {m.email}</span></button>
+                        <button type="submit" className="inline-flex h-10 items-center font-semibold text-risk-high">Ekipten çıkar<span className="sr-only">: {m.email}</span></button>
                       </form>
                     </td>
                   </tr>
@@ -91,7 +91,7 @@ export default async function TeamPage({ searchParams }: { searchParams: Promise
           {team.members.length === 0 ? <p className="mt-3 text-body text-muted">Henüz ekip üyesi yok. Sağdaki karttan davet gönder.</p> : null}
         </section>
 
-        <section aria-labelledby="davet" className="rounded-2xl border border-line bg-card p-5 shadow-card sm:p-6 lg:sticky lg:top-24">
+        <section aria-labelledby="davet" className="rounded-2xl border border-line bg-card p-5 sm:p-6 lg:sticky lg:top-24">
           <h2 id="davet" className="text-lg font-bold">Ekibine davet et</h2>
           <div className="mt-4"><InviteForm /></div>
           {team.invites.length ? (
@@ -106,7 +106,7 @@ export default async function TeamPage({ searchParams }: { searchParams: Promise
                       <form action={teamAction}>
                         <input type="hidden" name="op" value="revoke-invite" />
                         <input type="hidden" name="id" value={i.id} />
-                        <button type="submit" className="inline-flex h-10 items-center font-semibold text-coral-deep">Daveti iptal et</button>
+                        <button type="submit" className="inline-flex h-10 items-center font-semibold text-risk-high">Daveti iptal et</button>
                       </form>
                     </span>
                   </li>
@@ -118,8 +118,8 @@ export default async function TeamPage({ searchParams }: { searchParams: Promise
       </div>
 
       {team.memberships.length ? (
-        <section aria-labelledby="uyelik" className="mt-10 rounded-2xl border border-line bg-card p-5 shadow-card sm:p-7">
-          <h2 id="uyelik" className="font-display text-2xl font-semibold">Üyesi olduğun ekipler</h2>
+        <section aria-labelledby="uyelik" className="mt-10 rounded-2xl border border-line bg-card p-5 sm:p-7">
+          <h2 id="uyelik" className="font-display text-xl">Üyesi olduğun ekipler</h2>
           <ul className="mt-3 grid gap-2 text-body">
             {team.memberships.map((m) => (
               <li key={m.ownerId} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line bg-card px-4 py-2.5">
@@ -130,13 +130,13 @@ export default async function TeamPage({ searchParams }: { searchParams: Promise
                   {m.role === "editor" ? (
                     <form action={switchWorkspaceAction}>
                       <input type="hidden" name="ownerId" value={m.ownerId} />
-                      <button type="submit" className="inline-flex h-10 items-center font-semibold text-blue">Bu ekibin alanında çalış<span className="sr-only">: {m.ownerLabel}</span></button>
+                      <button type="submit" className="inline-flex h-10 items-center font-semibold text-accent">Bu ekibin alanında çalış<span className="sr-only">: {m.ownerLabel}</span></button>
                     </form>
                   ) : null}
                   <form action={teamAction}>
                     <input type="hidden" name="op" value="leave" />
                     <input type="hidden" name="id" value={m.ownerId} />
-                    <button type="submit" className="inline-flex h-10 items-center font-semibold text-coral-deep">Ekipten ayrıl</button>
+                    <button type="submit" className="inline-flex h-10 items-center font-semibold text-risk-high">Ekipten ayrıl</button>
                   </form>
                 </span>
               </li>

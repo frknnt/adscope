@@ -1,9 +1,11 @@
 import "server-only";
-import { createHmac, randomUUID, scryptSync, timingSafeEqual } from "node:crypto";
+import { createHash, createHmac, randomUUID, scryptSync, timingSafeEqual } from "node:crypto";
 import { dirname } from "node:path";
 import { cookies } from "next/headers";
-import { appMode, demoSessionSecret, retentionDefaultDays } from "@/lib/env";
-import type { AnalysisResult, AppealOut, ImageMeta, RuleRecord, VideoMeta } from "@/lib/engine/types";
+import { renderEmail } from "@/lib/email/layout";
+import { getEmailProvider } from "@/lib/email/provider";
+import { appMode, demoSessionSecret, retentionDefaultDays, siteUrl } from "@/lib/env";
+import type { AnalysisResult, AppealOut, ImageMeta, Level, RuleRecord, VideoMeta } from "@/lib/engine/types";
 import { RULE_CATALOG, type Sector } from "@/lib/rules/catalog";
 import type { Platform } from "@/lib/platforms";
 import { findPackage, SIGNUP_BONUS_CREDITS } from "@/lib/payments/packages";
@@ -29,7 +31,7 @@ import type {
   AssetUploadOptions,
   ApiKeyView,
   InspirationPin,
-  InspirationPinInput,
+  InspirationPinInput, InspirationPinMeta,
   AuthResult,
   Brand,
   BrandInput,
@@ -48,7 +50,8 @@ import type {
 } from "./types";
 import { BRAND_KIT_KEYS } from "./types";
 import type { AdminAuditEntry, AdminErrorStats, AdminFeedbackRow, AdminFunnel, AdminPurchaseRow, AdminUserRow, JobFinish, JobInput, JobRecord, WebhookView } from "./types";
-import type { CompetitorSummary, CompetitorWatch, PerformanceImport, PerformanceImportInput, PerformanceRow } from "./types";
+import type { QualityWeights } from "@/lib/engine/quality";
+import type { CalibrationRun, CalibrationRunInput, CompetitorSummary, CompetitorWatch, PerformanceImport, PerformanceImportInput, PerformanceRow } from "./types";
 import type { ApprovalDecisionView, ApprovalLinkView, ApprovalSubmission, ApprovalSubmitResult, SharedApproval, TeamRole } from "./types";
 import type { PlanPeriod } from "./types";
 import { nextPeriod } from "@/lib/payments/plan";
@@ -137,6 +140,8 @@ interface Store {
   newsletterLog?: { userId: string; period: string; sentAt: string }[];
   apiKeys?: (ApiKeyView & { userId: string; keyHash: string })[];
   pins?: (InspirationPin & { userId: string })[];
+  calibrationRuns?: Omit<CalibrationRun, "approvedVersion">[];
+  qualityWeights?: (QualityWeights & { runId: string })[];
   perfImports?: (PerformanceImport & { userId: string; rows: PerformanceRow[] })[];
   watches?: (CompetitorWatch & { userId: string; seenIds: string[] })[];
   audit?: AdminAuditEntry[];
@@ -147,6 +152,7 @@ interface Store {
   emailClaims?: string[];
   welcomeLog?: { userId: string; step: number; sentAt: string }[];
   welcomeOptOut?: string[];
+  passwordResets?: { userId: string; tokenHash: string; expiresAt: number }[];
   commissions?: (AdminCommissionRow & { inviteeId: string | null; purchaseRef: string })[];
   jobs?: (JobRecord & { status: "queued" | "running" | "succeeded" | "failed"; runAfter: string; lockedUntil: string | null; dedupeKey: string | null; lastError: string | null; result: Record<string, unknown> | null; createdAt: string; finishedAt: string | null })[];
   webhooks?: (WebhookView & { userId: string; secret: string })[];
@@ -330,7 +336,7 @@ export class MemoryRepo implements DataRepo {
     const user: StoredUser = { id: randomUUID(), email, salt, passwordHash: hashPassword(input.password, salt), createdAt: new Date().toISOString() };
     s.users.push(user);
     // Mirrors the auth.users trigger: profile + one-time bonus (idempotency key prevents a second grant).
-    s.profiles[user.id] = { id: user.id, displayName: null, companyName: null, defaultSector: null, onboardingCompletedAt: null, retentionDays: retentionDefaultDays(), seasonReminders: false, newsletter: false };
+    s.profiles[user.id] = { id: user.id, displayName: null, companyName: null, defaultSector: null, onboardingCompletedAt: null, retentionDays: retentionDefaultDays(), seasonReminders: false, panelTheme: "koyu", newsletter: false };
     insertLedger({ userId: user.id, delta: SIGNUP_BONUS_CREDITS, reason: "signup_bonus", note: "Kayıt hediyesi: 3 ücretsiz analiz", analysisId: null, idempotencyKey: `signup_bonus:${user.id}` });
     const now = new Date().toISOString();
     s.consents.push(
@@ -361,6 +367,50 @@ export class MemoryRepo implements DataRepo {
 
   async signOut() {
     (await cookies()).delete(COOKIE);
+  }
+
+  async requestPasswordReset(email: string) {
+    const s = store();
+    const u = s.users.find((x) => x.email === email.trim().toLowerCase());
+    if (!u) return;
+    const token = randomUUID().replace(/-/g, "") + randomUUID().replace(/-/g, "");
+    s.passwordResets = (s.passwordResets ?? []).filter((r) => r.userId !== u.id);
+    s.passwordResets.push({ userId: u.id, tokenHash: createHash("sha256").update(token).digest("hex"), expiresAt: Date.now() + 3600_000 });
+    persist();
+    const link = `${siteUrl()}/auth/confirm?token_hash=${token}&type=recovery`;
+    await getEmailProvider()?.send({
+      idempotencyKey: `reset:${token.slice(0, 16)}`,
+      to: u.email,
+      subject: "AdScope şifreni yenile",
+      ...renderEmail({
+        heading: "Şifreni yenile",
+        blocks: [{ p: "Yeni bir şifre belirlemek için düğmeyi kullan. Bağlantı bir saat geçerlidir." }, { button: "Şifremi yenile", href: link }],
+        footer: [{ p: "Bunu sen istemediysen bu e-postayı yok say." }],
+      }),
+    });
+  }
+
+  async confirmPasswordReset(tokenHash: string): Promise<SessionUser | null> {
+    const s = store();
+    const h = createHash("sha256").update(tokenHash).digest("hex");
+    const r = (s.passwordResets ?? []).find((x) => x.tokenHash === h);
+    s.passwordResets = (s.passwordResets ?? []).filter((x) => x !== r);
+    persist();
+    const u = r && r.expiresAt > Date.now() ? s.users.find((x) => x.id === r.userId) : undefined;
+    if (!u) return null;
+    await this.setSession(u.id);
+    return { id: u.id, email: u.email };
+  }
+
+  async updatePassword(password: string) {
+    const me = await this.requireUser();
+    if (password.length < 8) return "weak_password" as const;
+    const u = store().users.find((x) => x.id === me.id)!;
+    if (hashPassword(password, u.salt) === u.passwordHash) return "same_password" as const;
+    u.salt = randomUUID();
+    u.passwordHash = hashPassword(password, u.salt);
+    persist();
+    return "ok" as const;
   }
 
   async getProfile() {
@@ -1111,11 +1161,20 @@ export class MemoryRepo implements DataRepo {
     const s = store();
     s.pins ??= [];
     const mine = s.pins.filter((p) => p.userId === u.id);
-    if (mine.some((p) => p.adArchiveId === pin.adArchiveId)) return "exists" as const;
+    if (mine.some((p) => (pin.adArchiveId ? p.adArchiveId === pin.adArchiveId : p.sourceUrl === pin.sourceUrl))) return "exists" as const;
     if (mine.length >= PIN_LIMIT) return "limit" as const;
     s.pins.push({ ...pin, id: randomUUID(), userId: u.id, createdAt: new Date().toISOString() });
     persist();
     return "ok" as const;
+  }
+
+  async updatePin(id: string, meta: InspirationPinMeta) {
+    const u = await this.requireUser();
+    const p = (store().pins ?? []).find((x) => x.id === id && x.userId === u.id);
+    if (!p) return false;
+    Object.assign(p, { note: meta.note, folder: meta.folder, tags: meta.tags });
+    persist();
+    return true;
   }
 
   async deletePin(id: string) {
@@ -1961,6 +2020,72 @@ export class MemoryAdminRepo implements AdminRepo {
       queuedJobs: (s.jobs ?? []).filter((j) => j.status === "queued" || j.status === "running").length,
       failedJobs: (s.jobs ?? []).filter((j) => j.status === "failed" && j.createdAt >= sinceIso).length,
     };
+  }
+
+  async calibrationSamples(): Promise<unknown[]> {
+    const s = store();
+    const accounts: string[] = [];
+    const byAd = new Map<string, { account: number; currency: string; risk: Level | null; spend: number; impressions: number; clicks: number; conversions: number; revenue: number; scores: Record<string, number | null> }>();
+    for (const imp of (s.perfImports ?? []).filter((i) => i.shareConsent)) {
+      for (const r of imp.rows) {
+        const result = r.analysisId ? s.analyses.find((x) => x.id === r.analysisId && x.status === "completed")?.result : null;
+        const items = result?.score_breakdown.quality?.items;
+        if (!result || !items) continue;
+        if (!accounts.includes(imp.userId)) accounts.push(imp.userId);
+        const key = `${r.analysisId}:${imp.currency}`;
+        const x = byAd.get(key) ?? {
+          account: accounts.indexOf(imp.userId) + 1,
+          currency: imp.currency,
+          risk: result.meta_risk_level,
+          spend: 0,
+          impressions: 0,
+          clicks: 0,
+          conversions: 0,
+          revenue: 0,
+          scores: Object.fromEntries(items.map((q) => [q.key, q.score])),
+        };
+        for (const f of ["spend", "impressions", "clicks", "conversions", "revenue"] as const) x[f] += r[f];
+        byAd.set(key, x);
+      }
+    }
+    return [...byAd.values()];
+  }
+
+  async listCalibrationRuns(limit = 24): Promise<CalibrationRun[]> {
+    const s = store();
+    return [...(s.calibrationRuns ?? [])]
+      .sort((a, b) => b.period.localeCompare(a.period))
+      .slice(0, limit)
+      .map((r) => ({ ...r, approvedVersion: (s.qualityWeights ?? []).find((w) => w.runId === r.id)?.version ?? null }));
+  }
+
+  async saveCalibrationRun(r: CalibrationRunInput) {
+    const s = store();
+    s.calibrationRuns ??= [];
+    const old = s.calibrationRuns.find((x) => x.period === r.period);
+    if (old?.status === "ok") return false;
+    s.calibrationRuns = s.calibrationRuns.filter((x) => x !== old);
+    s.calibrationRuns.push({ ...r, id: old?.id ?? randomUUID(), createdAt: new Date().toISOString() });
+    persist();
+    return true;
+  }
+
+  async approveCalibration(p: { adminId: string; runId: string }) {
+    const s = store();
+    const run = (s.calibrationRuns ?? []).find((x) => x.id === p.runId);
+    if (!run || run.status !== "ok" || !run.suggestedWeights) return { ok: false as const, reason: "not_found" as const };
+    s.qualityWeights ??= [];
+    if (s.qualityWeights.some((w) => w.runId === run.id)) return { ok: false as const, reason: "exists" as const };
+    const version = Math.max(1, ...s.qualityWeights.map((w) => w.version)) + 1;
+    s.qualityWeights.push({ version, weights: run.suggestedWeights, runId: run.id });
+    persist();
+    await this.recordAudit({ adminId: p.adminId, action: "quality_weights", targetUserId: null, details: { version, runId: run.id } });
+    return { ok: true as const, version };
+  }
+
+  async latestQualityWeights(): Promise<QualityWeights | null> {
+    const w = [...(store().qualityWeights ?? [])].sort((a, b) => b.version - a.version)[0];
+    return w ? { version: w.version, weights: w.weights } : null;
   }
 
   repoForUser(user: SessionUser, opts?: { actorId?: string }): DataRepo {

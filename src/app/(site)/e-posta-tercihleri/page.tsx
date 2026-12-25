@@ -10,9 +10,9 @@ export default async function EmailPreferences({ searchParams }: { searchParams:
   const valid = verifyUnsubscribe(sp.u, sp.t);
   return (
     <div className="mx-auto max-w-xl px-4 py-16 sm:px-6">
-      <h1 className="font-display text-4xl font-semibold leading-tight">E-posta tercihleri</h1>
+      <h1 className="font-display text-4xl leading-tight">E-posta tercihleri</h1>
       {sp.durum === "tamam" ? (
-        <p role="status" className="mt-6 rounded-xl bg-green-tint px-4 py-3 text-body text-ink">
+        <p role="status" className="mt-6 rounded-xl bg-risk-low-tint px-4 py-3 text-body text-ink">
           Tamam. Karşılama e-postaları, sezon hatırlatmaları ve kampanya e-postaları artık gönderilmeyecek. Şifre sıfırlama gibi hesap e-postaları gelmeye devam eder.
         </p>
       ) : valid ? (
@@ -24,7 +24,7 @@ export default async function EmailPreferences({ searchParams }: { searchParams:
         </form>
       ) : (
         <p className="mt-6 text-body text-ink-soft">
-          {sp.durum === "gecersiz" ? "Bu bağlantı geçerli değil. " : ""}E-posta tercihlerini giriş yaptıktan sonra <Link href="/panel/ayarlar" className="font-semibold text-blue">Ayarlar</Link> sayfasından değiştirebilirsin.
+          {sp.durum === "gecersiz" ? "Bu bağlantı geçerli değil. " : ""}E-posta tercihlerini giriş yaptıktan sonra <Link href="/panel/ayarlar" className="font-semibold text-accent">Ayarlar</Link> sayfasından değiştirebilirsin.
         </p>
       )}
     </div>

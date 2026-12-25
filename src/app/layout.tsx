@@ -1,5 +1,7 @@
 import type { Metadata, Viewport } from "next";
-import "@fontsource-variable/manrope";
+import "@fontsource-variable/geist";
+import "@fontsource-variable/geist-mono";
+import "@fontsource-variable/schibsted-grotesk";
 import "./globals.css";
 import { DemoBanner } from "@/components/ui";
 import { ServiceWorkerRegister } from "@/components/sw-register";

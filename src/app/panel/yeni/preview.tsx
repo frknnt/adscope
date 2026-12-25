@@ -8,6 +8,7 @@ import { PLATFORM_SHORT } from "@/lib/platforms";
 export function AdPreview({
   platform,
   imageUrl,
+  ratio = null,
   headline,
   primaryText,
   description,
@@ -15,6 +16,8 @@ export function AdPreview({
 }: {
   platform: Platform;
   imageUrl: string | null;
+  /** Width / height of the creative, so the preview shows it uncropped. */
+  ratio?: number | null;
   headline: string;
   primaryText: string;
   description: string;
@@ -31,12 +34,12 @@ export function AdPreview({
 
   if (platform === "tiktok") {
     return (
-      <div className="relative mx-auto aspect-[9/16] w-full max-w-[15rem] overflow-hidden rounded-2xl bg-navy-950">
+      <div className="relative mx-auto aspect-[9/16] w-full max-w-[15rem] overflow-hidden rounded-2xl bg-black">
         {media}
-        <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-navy-950/90 to-transparent p-3 pt-10 text-paper">
+        <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/90 to-transparent p-3 pt-10 text-white">
           <p className="text-small font-bold">@{name.toLocaleLowerCase("tr-TR").replace(/\s+/g, "")}</p>
           <p className="mt-1 line-clamp-3 text-meta leading-snug">{text}</p>
-          <p className="mt-2 inline-flex rounded-md bg-paper/20 px-2 py-0.5 text-fine font-semibold">Sponsorlu</p>
+          <p className="mt-2 inline-flex rounded-md bg-white/20 px-2 py-0.5 text-fine font-semibold">Sponsorlu</p>
         </div>
       </div>
     );
@@ -46,9 +49,9 @@ export function AdPreview({
     return (
       <div className="rounded-2xl border border-line bg-card p-4">
         <p className="text-fine font-bold text-ink">Sponsorlu · {name}</p>
-        <p className="mt-1 line-clamp-2 text-body font-semibold text-blue">{headline.trim() || "Başlık burada görünecek"}</p>
+        <p className="mt-1 line-clamp-2 text-body font-semibold text-accent">{headline.trim() || "Başlık burada görünecek"}</p>
         <p className="mt-1 line-clamp-3 text-small leading-snug text-ink-soft">{description.trim() || text}</p>
-        <div className="relative mt-3 aspect-[1.91/1] overflow-hidden rounded-lg bg-tint">{media}</div>
+        <div className="relative mt-3 aspect-[1.91/1] overflow-hidden rounded-lg bg-paper-2">{media}</div>
       </div>
     );
   }
@@ -56,7 +59,7 @@ export function AdPreview({
   return (
     <div className="overflow-hidden rounded-2xl border border-line bg-card">
       <div className="flex items-center gap-2.5 p-3">
-        <span className="inline-flex size-9 items-center justify-center rounded-full bg-tint text-small font-bold text-ink" aria-hidden>
+        <span className="inline-flex size-9 items-center justify-center rounded-full bg-paper-2 text-small font-bold text-ink" aria-hidden>
           {name.slice(0, 1).toLocaleUpperCase("tr-TR")}
         </span>
         <span>
@@ -65,7 +68,7 @@ export function AdPreview({
         </span>
       </div>
       <p className="line-clamp-4 whitespace-pre-line px-3 pb-3 text-small leading-snug text-ink">{text}</p>
-      <div className="relative aspect-square bg-tint">{media}</div>
+      <div className="relative bg-paper-2" style={{ aspectRatio: Math.min(1.91, Math.max(0.5625, ratio ?? 1)) }}>{media}</div>
       <div className="flex items-center justify-between gap-3 bg-paper-2 px-3 py-2.5">
         <span className="min-w-0">
           <span className="block truncate text-small font-bold text-ink">{headline.trim() || "Başlık"}</span>

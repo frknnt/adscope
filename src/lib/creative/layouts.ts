@@ -3,7 +3,9 @@
  * overflow and safe-area warnings and the rendered PNG. Every text line is measured with the real
  * font metrics; nothing is left for the renderer to wrap.
  */
-import { contrastRatio, textOn, type BrandFontId } from "@/lib/brand/kit";
+import { contrastRatio, textOn } from "@/lib/brand/kit";
+import { marketplaceNotes } from "./marketplace";
+import type { CreativeFontId } from "./script";
 import { CREATIVE_SIZES, STORY_UNSAFE, type CreativeSizeId } from "./sizes";
 import { fitBlock, type Measurer } from "./text-fit";
 
@@ -29,11 +31,11 @@ export type PlanElement =
       color: string;
       /** Colour directly behind the text, for the contrast check. */
       on: string;
-      align: "left" | "center";
+      align: "left" | "center" | "right";
       lineHeight: number;
       underline?: boolean;
       /** Typeface of this line block (editor layers); the layout's brand font when absent. */
-      font?: BrandFontId;
+      font?: CreativeFontId;
     }
   | { kind: "logo"; x: number; y: number; size: number }
   | { kind: "image"; x: number; y: number; w: number; h: number; src: string; fit: "contain" | "cover"; radius?: number };
@@ -60,6 +62,8 @@ export interface PlanInput {
   hasLogo: boolean;
   regular: Measurer;
   bold: Measurer;
+  /** Extra line spacing for scripts with tall letters (Arabic); 1 when absent. */
+  leading?: number;
 }
 
 interface Box {
@@ -70,6 +74,7 @@ interface Box {
 }
 
 interface Ctx extends PlanInput {
+  leading: number;
   W: number;
   H: number;
   S: number;
@@ -155,18 +160,18 @@ function stack(c: Ctx, box: Box, o: StackOpts, out: PlanElement[]): number {
     const pill = "fill" in o.cta;
     const size = S * 0.036;
     const padX = pill ? size * 1.1 : 0;
-    const fit = fitText(c, "cta", pill ? c.cta : `${c.cta} →`, { max: size, min: S * 0.026, w: box.w - 2 * padX, lines: 1, lh: 1.2, bold: true });
+    const fit = fitText(c, "cta", pill || !c.bold.has(0x2192) ? c.cta : `${c.cta} →`, { max: size, min: S * 0.026, w: box.w - 2 * padX, lines: 1, lh: 1.2, bold: true });
     const padY = pill ? fit.size * 0.75 : 0;
     ctaBlock = { lines: fit.lines, size: fit.size, w: c.bold.width(fit.lines[0] ?? "", fit.size) + 2 * padX + 2, h: fit.height + 2 * padY };
   }
-  const note = c.note ? fitText(c, "note", c.note, { max: S * 0.022, min: S * 0.018, w: box.w, lines: 3, lh: 1.3, bold: false }) : null;
+  const note = c.note ? fitText(c, "note", c.note, { max: S * 0.022, min: S * 0.018, w: box.w, lines: 3, lh: 1.3 * c.leading, bold: false }) : null;
   const fixed = (ctaBlock ? ctaBlock.h + gap * 1.2 : 0) + (note && note.lines.length ? note.height + gap * 0.8 : 0);
-  const bodyOpt = (lines: number) => ({ max: S * 0.042, min: S * 0.03, w: box.w, lines, lh: 1.32, bold: false });
-  let body = c.body ? fitBlock(c.regular, c.body, { maxSize: S * 0.042, minSize: S * 0.03, width: box.w, maxLines: c.tall ? 6 : 4, lineHeight: 1.32 }) : null;
-  const headOpt = (room: number) => ({ max: S * (o.headlineScale ?? (c.tall ? 0.125 : 0.11)), min: S * 0.05, w: box.w, lines: c.wide ? 3 : 5, maxH: room, lh: 1.08, bold: true });
+  const bodyOpt = (lines: number) => ({ max: S * 0.042, min: S * 0.03, w: box.w, lines, lh: 1.32 * c.leading, bold: false });
+  let body = c.body ? fitBlock(c.regular, c.body, { maxSize: S * 0.042, minSize: S * 0.03, width: box.w, maxLines: c.tall ? 6 : 4, lineHeight: 1.32 * c.leading }) : null;
+  const headOpt = (room: number) => ({ max: S * (o.headlineScale ?? (c.tall ? 0.125 : 0.11)), min: S * 0.05, w: box.w, lines: c.wide ? 3 : 5, maxH: room, lh: 1.08 * c.leading, bold: true });
   const headline = o.noHeadline ? "" : c.headline;
   let room = box.h - fixed - (body ? body.height + gap : 0);
-  let head = fitBlock(c.bold, headline, { maxSize: headOpt(room).max, minSize: headOpt(room).min, width: box.w, maxLines: headOpt(room).lines, maxHeight: room, lineHeight: 1.08 });
+  let head = fitBlock(c.bold, headline, { maxSize: headOpt(room).max, minSize: headOpt(room).min, width: box.w, maxLines: headOpt(room).lines, maxHeight: room, lineHeight: 1.08 * c.leading });
   if (head.overflow && body) {
     // Give the headline room first; the body shrinks to two lines.
     body = fitText(c, "body", c.body, { ...bodyOpt(2), maxH: undefined });
@@ -184,11 +189,11 @@ function stack(c: Ctx, box: Box, o: StackOpts, out: PlanElement[]): number {
     (ctaBlock ? (head.height || hasBody ? gap * 1.2 : 0) + ctaBlock.h : 0) +
     (hasNote ? (head.height || hasBody || ctaBlock ? gap * 0.8 : 0) + note!.height : 0);
   let y = o.anchor === "top" ? box.y : o.anchor === "bottom" ? box.y + box.h - total : box.y + (box.h - total) / 2;
-  if (head.lines.length) out.push({ kind: "text", role: "headline", x: box.x, y, w: box.w, lines: head.lines, size: head.size, weight: 800, color: o.headlineColor, on: o.bg, align: o.align, lineHeight: 1.08 });
+  if (head.lines.length) out.push({ kind: "text", role: "headline", x: box.x, y, w: box.w, lines: head.lines, size: head.size, weight: 800, color: o.headlineColor, on: o.bg, align: o.align, lineHeight: 1.08 * c.leading });
   y += head.height;
   if (hasBody) {
     if (head.height) y += gap;
-    out.push({ kind: "text", role: "body", x: box.x, y, w: box.w, lines: body!.lines, size: body!.size, weight: 400, color: bodyColor, on: o.bg, align: o.align, lineHeight: 1.32 });
+    out.push({ kind: "text", role: "body", x: box.x, y, w: box.w, lines: body!.lines, size: body!.size, weight: 400, color: bodyColor, on: o.bg, align: o.align, lineHeight: 1.32 * c.leading });
     y += body!.height;
   }
   if (ctaBlock && o.cta) {
@@ -205,7 +210,7 @@ function stack(c: Ctx, box: Box, o: StackOpts, out: PlanElement[]): number {
   }
   if (hasNote) {
     if (head.height || hasBody || ctaBlock) y += gap * 0.8;
-    out.push({ kind: "text", role: "note", x: box.x, y, w: box.w, lines: note!.lines, size: note!.size, weight: 400, color: textOn(o.bg), on: o.bg, align: o.align, lineHeight: 1.3 });
+    out.push({ kind: "text", role: "note", x: box.x, y, w: box.w, lines: note!.lines, size: note!.size, weight: 400, color: textOn(o.bg), on: o.bg, align: o.align, lineHeight: 1.3 * c.leading });
     y += note!.height;
   }
   return total;
@@ -266,8 +271,8 @@ const BUILDERS: Record<LayoutId, Builder> = {
       const left = { x: c.safe.x, y: c.safe.y, w: split - c.safe.x * 2, h: c.safe.h };
       const top = brandRow(c, left.x, left.y, left.w, bg, "left", out);
       const hy = left.y + (top ? top + c.S * 0.05 : 0);
-      const head = fitText(c, "headline", c.headline, { max: c.S * 0.1, min: c.S * 0.05, w: left.w, lines: 4, maxH: left.y + left.h - hy, lh: 1.08, bold: true });
-      out.push({ kind: "text", role: "headline", x: left.x, y: hy, w: left.w, lines: head.lines, size: head.size, weight: 800, color: textOn(bg), on: bg, align: "left", lineHeight: 1.08 });
+      const head = fitText(c, "headline", c.headline, { max: c.S * 0.1, min: c.S * 0.05, w: left.w, lines: 4, maxH: left.y + left.h - hy, lh: 1.08 * c.leading, bold: true });
+      out.push({ kind: "text", role: "headline", x: left.x, y: hy, w: left.w, lines: head.lines, size: head.size, weight: 800, color: textOn(bg), on: bg, align: "left", lineHeight: 1.08 * c.leading });
       const right = { x: split + c.safe.x, y: c.safe.y, w: c.W - split - c.safe.x * 2, h: c.safe.h };
       stack(c, right, { align: "left", anchor: "center", bg: lower, headlineColor: lower, cta: { fill: c.primary }, noHeadline: true }, out);
       return bg;
@@ -277,8 +282,8 @@ const BUILDERS: Record<LayoutId, Builder> = {
     const upper = { x: c.safe.x, y: c.safe.y, w: c.safe.w, h: split - c.safe.y - c.S * 0.06 };
     const top = brandRow(c, upper.x, upper.y, upper.w, bg, "left", out);
     const hy = upper.y + (top ? top + c.S * 0.05 : 0);
-    const head = fitText(c, "headline", c.headline, { max: c.S * 0.11, min: c.S * 0.05, w: upper.w, lines: 5, maxH: upper.y + upper.h - hy, lh: 1.08, bold: true });
-    out.push({ kind: "text", role: "headline", x: upper.x, y: upper.y + upper.h - head.height, w: upper.w, lines: head.lines, size: head.size, weight: 800, color: textOn(bg), on: bg, align: "left", lineHeight: 1.08 });
+    const head = fitText(c, "headline", c.headline, { max: c.S * 0.11, min: c.S * 0.05, w: upper.w, lines: 5, maxH: upper.y + upper.h - hy, lh: 1.08 * c.leading, bold: true });
+    out.push({ kind: "text", role: "headline", x: upper.x, y: upper.y + upper.h - head.height, w: upper.w, lines: head.lines, size: head.size, weight: 800, color: textOn(bg), on: bg, align: "left", lineHeight: 1.08 * c.leading });
     const lowerBox = { x: c.safe.x, y: split + c.S * 0.06, w: c.safe.w, h: c.safe.y + c.safe.h - split - c.S * 0.06 };
     stack(c, lowerBox, { align: "left", anchor: c.tall ? "center" : "top", bg: lower, headlineColor: lower, cta: { fill: c.primary }, noHeadline: true }, out);
     return bg;
@@ -372,8 +377,8 @@ function ikizBrand(c: Ctx, panel: Box, out: PlanElement[]) {
   }
   const name = c.brandName ?? c.tagline;
   if (!name) return;
-  const fit = fitText(c, "brand", name, { max: c.S * 0.075, min: c.S * 0.035, w: panel.w, lines: 3, maxH: panel.h, lh: 1.1, bold: true });
-  out.push({ kind: "text", role: "brand", x: panel.x, y: panel.y + (panel.h - fit.height) / 2, w: panel.w, lines: fit.lines, size: fit.size, weight: 800, color: textOn(bg), on: bg, align: "center", lineHeight: 1.1 });
+  const fit = fitText(c, "brand", name, { max: c.S * 0.075, min: c.S * 0.035, w: panel.w, lines: 3, maxH: panel.h, lh: 1.1 * c.leading, bold: true });
+  out.push({ kind: "text", role: "brand", x: panel.x, y: panel.y + (panel.h - fit.height) / 2, w: panel.w, lines: fit.lines, size: fit.size, weight: 800, color: textOn(bg), on: bg, align: "center", lineHeight: 1.1 * c.leading });
 }
 
 export function buildPlan(layout: LayoutId, size: CreativeSizeId, input: PlanInput): Plan {
@@ -383,7 +388,7 @@ export function buildPlan(layout: LayoutId, size: CreativeSizeId, input: PlanInp
   const pad = S * 0.075;
   const story = size === "hikaye";
   const safe = story ? { x: side, y: STORY_UNSAFE.top + S * 0.02, w: W - 2 * side, h: H - STORY_UNSAFE.top - STORY_UNSAFE.bottom - S * 0.04 } : { x: side, y: pad, w: W - 2 * side, h: H - 2 * pad };
-  const c: Ctx = { ...input, W, H, S, tall: H / W > 1.5, wide: W / H > 1.5, safe, overflow: new Set() };
+  const c: Ctx = { ...input, leading: input.leading ?? 1, W, H, S, tall: H / W > 1.5, wide: W / H > 1.5, safe, overflow: new Set() };
   const elements: PlanElement[] = [];
   const background = BUILDERS[layout](c, elements);
   return { w: W, h: H, background, elements, overflow: [...c.overflow] };
@@ -392,8 +397,10 @@ export function buildPlan(layout: LayoutId, size: CreativeSizeId, input: PlanInp
 export const ROLE_LABEL: Record<TextRole, string> = { headline: "Başlık", body: "Metin", cta: "Çağrı", brand: "Marka adı", tagline: "Slogan", note: "Zorunlu ibare" };
 
 export interface PlanWarning {
-  kind: "overflow" | "safe_area" | "contrast";
+  kind: "overflow" | "safe_area" | "contrast" | "marketplace";
   message: string;
+  /** Rule card behind a marketplace note. */
+  ruleId?: string;
 }
 
 /** Overflow, 9:16 safe-area and contrast problems of a plan, in plain Turkish. */
@@ -420,5 +427,20 @@ export function planWarnings(plan: Plan, size: CreativeSizeId): PlanWarning[] {
     if (ratio < (large ? 3 : 4.5)) low.add(`${ROLE_LABEL[e.role]} (${ratio.toFixed(1)}:1)`);
   }
   if (low.size) out.push({ kind: "contrast", message: `Düşük kontrast: ${[...low].join(", ")}. Marka renklerini değiştirmeyi ya da başka bir yerleşimi dene.` });
+  for (const n of marketplaceNotes(plan, size)) out.push({ kind: "marketplace", ...n });
   return out;
+}
+
+/** The same layout for right-to-left copy: positions and alignment mirrored, pictures and logos not flipped. */
+export function mirrorPlan(plan: Plan): Plan {
+  const W = plan.w;
+  return {
+    ...plan,
+    elements: plan.elements.map((e) => {
+      if (e.kind === "circle") return { ...e, cx: W - e.cx };
+      if (e.kind === "logo") return { ...e, x: W - e.x - e.size };
+      if (e.kind === "text") return { ...e, x: W - e.x - e.w, align: e.align === "left" ? "right" : e.align === "right" ? "left" : "center" };
+      return { ...e, x: W - e.x - e.w };
+    }),
+  };
 }

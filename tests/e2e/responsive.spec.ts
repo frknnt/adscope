@@ -64,6 +64,6 @@ test("landing: live mini check and sector picker work on the page", async ({ pag
   await box.getByRole("button", { name: "Ücretsiz kontrol et" }).click();
   await expect(box.getByText(/garanti/i).first()).toBeVisible();
   const picker = page.getByRole("tablist", { name: "Sektör seç" });
-  await picker.getByRole("tab", { name: "Estetik / klinik" }).click();
+  await picker.getByRole("tab", { name: "Klinik" }).click();
   await expect(page.getByRole("link", { name: /rehberinin tamamı/ }).filter({ visible: true })).toHaveAttribute("href", "/rehber/estetik-klinik");
 });

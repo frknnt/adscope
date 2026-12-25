@@ -1,5 +1,6 @@
 import { RULE_CATALOG, type Sector } from "@/lib/rules/catalog";
 import { GUIDE_SLUGS } from "@/lib/guides/guides";
+import { hello, renderEmail } from "./layout";
 import { SECTOR_INFO } from "@/lib/sectors";
 
 /** Days after signup. Step 7 promotes paid packages, so it is a commercial message (ETK/İYS). */
@@ -27,7 +28,6 @@ export interface WelcomeContext {
   unsubscribeUrl: string;
 }
 
-const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
 const DISCLAIMER = "AdScope bir risk değerlendirmesi aracıdır, hukuki görüş değildir. Sonuçlar reklamın onaylanacağını garanti etmez.";
 
 /** Three sector risks from the rule cards (active cards first; unverified ones are labelled). */
@@ -44,8 +44,6 @@ function guideUrl(siteUrl: string, sector: Sector | null) {
 }
 
 export function buildWelcomeEmail(step: WelcomeStep, ctx: WelcomeContext) {
-  const name = ctx.displayName?.trim().slice(0, 80) || null;
-  const hello = name ? `Merhaba ${name},` : "Merhaba,";
   const u = ctx.siteUrl;
   let subject: string;
   let paragraphs: string[];
@@ -104,17 +102,11 @@ export function buildWelcomeEmail(step: WelcomeStep, ctx: WelcomeContext) {
     ? "Bu e-postayı ticari ileti onayı verdiğin için aldın."
     : "Bu e-postayı AdScope hesabın olduğu için aldın; hesabını kullanmana yardım eden bilgilendirme e-postasıdır.";
 
-  const text = [hello, "", ...paragraphs, ...(list.length ? ["", ...list.map((l) => `- ${l}`)] : []), "", `${cta.label}: ${cta.href}`, "", footer, `E-postalardan çık: ${ctx.unsubscribeUrl}`, DISCLAIMER].join("\n");
-  const html = `<!doctype html><html lang="tr"><body style="margin:0;background:#f6f3ec;font-family:Arial,Helvetica,sans-serif;color:#14213d">
-<div style="max-width:560px;margin:0 auto;padding:28px 20px">
-<p style="font-size:13px;letter-spacing:.04em;color:#5b6478;margin:0 0 18px">ADSCOPE</p>
-<h1 style="font-size:22px;line-height:1.3;margin:0 0 16px">${esc(subject)}</h1>
-<p style="margin:0 0 14px">${esc(hello)}</p>
-${paragraphs.map((p) => `<p style="margin:0 0 14px">${esc(p)}</p>`).join("\n")}
-${list.length ? `<ul style="margin:0 0 20px;padding-left:20px">${list.map((l) => `<li style="margin:0 0 8px">${esc(l)}</li>`).join("")}</ul>` : ""}
-<p style="margin:8px 0 24px"><a href="${esc(cta.href)}" style="display:inline-block;background:#14213d;color:#f6f3ec;text-decoration:none;padding:12px 18px;border-radius:999px;font-weight:bold">${esc(cta.label)}</a></p>
-<p style="font-size:12px;color:#5b6478;margin:0 0 6px">${esc(footer)} <a href="${esc(ctx.unsubscribeUrl)}" style="color:#5b6478">E-postalardan çık</a></p>
-<p style="font-size:12px;color:#5b6478;margin:0">${esc(DISCLAIMER)}</p>
-</div></body></html>`;
+  const { html, text } = renderEmail({
+    heading: subject,
+    hello: hello(ctx.displayName),
+    blocks: [...paragraphs.map((p) => ({ p })), ...(list.length ? [{ list }] : []), { button: cta.label, href: cta.href }],
+    footer: [{ p: footer }, { link: "E-postalardan çık", href: ctx.unsubscribeUrl }, { p: DISCLAIMER }],
+  });
   return { subject, text, html, commercial };
 }

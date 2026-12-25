@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
+import { forgetQualityWeights } from "@/lib/calibration/service";
 import { getAdminRepo } from "@/lib/data";
 import { couponCodeSchema } from "@/lib/growth/codes";
 import { CREDIT_PACKAGES } from "@/lib/payments/packages";
@@ -106,4 +107,16 @@ export async function grantPartnerAction(_prev: GrowthState, form: FormData): Pr
   if (!code) return { error: "Ortaklık kodu oluşturulamadı." };
   revalidatePath("/yonetim/kuponlar");
   return { error: null, ok: `${user.email} için ortaklık kodu: ${code}` };
+}
+
+// Calibration (P13.2) -----------------------------------------------------------------------------
+export async function approveWeightsAction(_prev: GrowthState, form: FormData): Promise<GrowthState> {
+  const admin = await requireAdmin();
+  const id = z.uuid().safeParse(form.get("runId"));
+  if (!id.success) return { error: "Kayıt bulunamadı." };
+  const r = await getAdminRepo().approveCalibration({ adminId: admin.id, runId: id.data });
+  if (!r.ok) return { error: r.reason === "exists" ? "Bu ağırlıklar zaten onaylanmış." : r.reason === "not_found" ? "Kayıt bulunamadı." : "Sürüm kaydedilemedi. Tekrar dene." };
+  forgetQualityWeights();
+  revalidatePath("/yonetim/kalibrasyon");
+  return { error: null, ok: `Sürüm ${r.version} kaydedildi. Yeni raporlar bu ağırlıkları kullanır.` };
 }

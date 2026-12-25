@@ -12,12 +12,12 @@ export default async function AppealPage({ searchParams }: { searchParams: Promi
   const completed = items.filter((a) => a.status === "completed");
   return (
     <div>
-      <h1 className="font-display text-4xl font-semibold leading-tight">İtiraz asistanı</h1>
+      <h1 className="font-display text-title">İtiraz asistanı</h1>
       <p className="mt-2 max-w-3xl text-ink-soft">
         Meta&apos;nın ret mesajını analiz ettiğin reklamla eşleştir. Bulgulara göre itiraz etmenin mi yoksa düzeltilmiş yeni bir reklam açmanın mı daha mantıklı olduğunu söyler, Türkçe ve İngilizce taslak hazırlar. Taslak garanti içermez; göndermeden önce kendi bilgilerinle düzenle.
       </p>
       <div className="mt-8 grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start">
-      <div className="rounded-2xl border border-line bg-card p-5 shadow-card sm:p-7">
+      <div className="rounded-2xl border border-line bg-card p-5 sm:p-7">
         {completed.length ? (
           <AppealForm analyses={completed.map((a) => ({ id: a.id, label: `${a.headline || a.primaryText.slice(0, 60)} · ${new Date(a.createdAt).toLocaleDateString("tr-TR")}` }))} defaultId={completed.find((a) => a.id === sp.analiz)?.id ?? completed[0].id} />
         ) : (

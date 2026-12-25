@@ -23,7 +23,7 @@ async function activeCampaigns(): Promise<ActiveCampaign[]> {
 export default async function PricingPage() {
   const campaigns = await activeCampaigns();
   const plans = [
-    { name: "Ücretsiz", price: "0 ₺", credits: SIGNUP_BONUS_CREDITS, note: "Kayıtta bir kez, kart bilgisi gerekmez.", cta: { href: "/kayit", label: "Ücretsiz başla" }, featured: false },
+    { name: "Ücretsiz", price: formatTry(0), credits: SIGNUP_BONUS_CREDITS, note: "Kayıtta bir kez, kart bilgisi gerekmez.", cta: { href: "/kayit", label: "Ücretsiz başla" }, featured: false },
     ...CREDIT_PACKAGES.filter((p) => !p.plan).map((p) => ({
       name: p.name,
       price: formatTry(p.priceMinor),
@@ -42,9 +42,9 @@ export default async function PricingPage() {
     },
   ];
   return (
-    <div className="mx-auto max-w-6xl px-4 py-14 sm:px-6">
+    <div className="mx-auto max-w-[77.5rem] px-5 py-14 sm:px-6">
       {campaigns.map((c) => (
-        <aside key={c.code} aria-label="Aktif kampanya" className="mb-8 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-2xl border border-coral bg-coral-tint px-5 py-4 text-body text-ink">
+        <aside key={c.code} aria-label="Aktif kampanya" className="mb-8 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-2xl border border-risk-high bg-risk-high-tint px-5 py-4 text-body text-ink">
           <strong className="font-bold">{c.label}</strong>
           <span>
             Krediler sayfasında <strong className="font-mono">{c.code}</strong> kodunu girersen{c.packageIds.length ? ` ${c.packageIds.map((id) => CREDIT_PACKAGES.find((p) => p.id === id)?.name ?? id).join(" ve ")} paketinde` : ""} <strong className="tabular">+{c.value}</strong> ek kredi alırsın.
@@ -52,7 +52,7 @@ export default async function PricingPage() {
           </span>
         </aside>
       ))}
-      <h1 className="max-w-3xl font-display text-4xl font-semibold leading-tight sm:text-[3.4rem]">Analiz başına öde. Otomatik yenileme yok.</h1>
+      <h1 className="max-w-3xl font-display text-4xl leading-tight sm:text-[3.4rem]">Analiz başına öde. Otomatik yenileme yok.</h1>
       <p className="mt-5 max-w-2xl text-lg leading-relaxed text-ink-soft">
         Görsel analizi 1 kredi, video/Reels analizi 2 kredidir. Kredi yalnızca rapor başarıyla tamamlandığında düşer; analiz yarıda kalırsa krediniz yerinde kalır.
       </p>
@@ -61,23 +61,24 @@ export default async function PricingPage() {
         {plans.map((p) => (
           <section
             key={p.name}
-            className={`flex flex-col rounded-2xl border p-6 ${p.featured ? "border-ink bg-ink text-paper" : "border-line bg-card"}`}
+            data-surface={p.featured ? "panel" : undefined}
+            className="flex flex-col rounded-2xl border border-line p-6"
           >
-            <h2 className="font-display text-2xl font-semibold">{p.name}</h2>
+            <h2 className="font-display text-2xl">{p.name}</h2>
             <p className="mt-4 flex items-baseline gap-2">
-              <span className="font-display text-4xl font-semibold tabular">{p.price}</span>
-              <span className={p.featured ? "text-paper/75" : "text-muted"}>/ {p.credits} analiz{p.name === "Ajans" ? " · ay" : ""}</span>
+              <span className="font-display text-4xl tabular">{p.price}</span>
+              <span className="text-muted">/ {p.credits} analiz{p.name === "Ajans" ? " · ay" : ""}</span>
             </p>
-            <p className={`mt-3 text-body ${p.featured ? "text-paper/85" : "text-ink-soft"}`}>{p.note}</p>
-            <CreditExamples credits={p.credits} className={`mt-2 ${p.featured ? "text-paper/85" : "text-muted"}`} />
-            <ul className={`mt-5 space-y-2 text-body ${p.featured ? "text-paper/90" : "text-ink-soft"}`}>
+            <p className="mt-3 text-body text-ink-soft">{p.note}</p>
+            <CreditExamples credits={p.credits} className="mt-2 text-muted" />
+            <ul className="mt-5 space-y-2 text-body text-ink-soft">
               <li>Meta ret riski, mevzuat riski, kreatif skoru</li>
               <li>Güvenli metin ve 5 Türkçe varyant</li>
               <li>TR + EN itiraz taslağı</li>
               <li>PDF / yazdırılabilir rapor, geçmiş</li>
             </ul>
             <div className="mt-auto pt-6">
-              <ButtonLink href={p.cta.href} variant={p.featured ? "accent" : "primary"} className="w-full">
+              <ButtonLink href={p.cta.href} variant={p.featured ? "accent" : "ghost"} className="w-full">
                 {p.cta.label}
               </ButtonLink>
             </div>
@@ -86,7 +87,7 @@ export default async function PricingPage() {
       </div>
 
       <section id="ajans-paketi" aria-labelledby="ajans-baslik" className="mt-8 scroll-mt-24 rounded-2xl border border-line bg-card p-6 sm:p-8">
-        <h2 id="ajans-baslik" className="font-display text-2xl font-semibold">Ajans paketi: aylık, marka başına</h2>
+        <h2 id="ajans-baslik" className="font-display text-2xl">Ajans paketi: aylık, marka başına</h2>
         <p className="mt-2 max-w-3xl text-body text-ink-soft">
           Marka başına ayda {formatTry(AGENCY_PER_BRAND_MINOR)} ve {AGENCY_PER_BRAND_CREDITS} kredi. Her ödeme bir aylık dönem açar ve krediler hesaba hemen eklenir. Paket kendiliğinden yenilenmez,
           kartından otomatik çekim yapılmaz: dönem bitmeden {PLAN_REMINDER_DAYS} gün önce e-postayla hatırlatırız, istersen Krediler sayfasından tek tıkla yenilersin. Erken yenilersen yeni ay, mevcut dönemin bittiği andan başlar.
@@ -132,7 +133,7 @@ export default async function PricingPage() {
         <div>
           <h2 className="text-lg font-bold text-ink">İptal nasıl olur?</h2>
           <p className="mt-2">
-            Otomatik yenilenen abonelik olmadığı için iptal etmen gereken bir şey yok. Kredi paketleri tek seferlik ödemedir; Ajans paketi aylıktır ama kendiliğinden yenilenmez, yenilemediğin sürece ücret alınmaz. Cayma hakkı ve iade koşulları <Link href="/mesafeli-satis-sozlesmesi" className="font-semibold text-blue">mesafeli satış sözleşmesinde</Link> yazar.
+            Otomatik yenilenen abonelik olmadığı için iptal etmen gereken bir şey yok. Kredi paketleri tek seferlik ödemedir; Ajans paketi aylıktır ama kendiliğinden yenilenmez, yenilemediğin sürece ücret alınmaz. Cayma hakkı ve iade koşulları <Link href="/mesafeli-satis-sozlesmesi" className="font-semibold text-accent">mesafeli satış sözleşmesinde</Link> yazar.
           </p>
         </div>
       </section>

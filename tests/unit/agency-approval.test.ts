@@ -4,6 +4,9 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 // One cookie jar per "browser" (owner a, member b, outsider c).
 const jars: Record<string, Map<string, string>> = { a: new Map(), b: new Map(), c: new Map() };
 let current: "a" | "b" | "c" = "a";
+// Always the demo store, also on machines whose .env.local points to a local Supabase.
+vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "");
+
 vi.mock("next/headers", () => ({
   cookies: async () => ({
     get: (k: string) => (jars[current].has(k) ? { name: k, value: jars[current].get(k)! } : undefined),

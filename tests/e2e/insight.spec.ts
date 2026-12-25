@@ -1,6 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
-import { balance, noHorizontalScroll, onboard, signUp } from "./helpers";
+import { balance, noHorizontalScroll, onboard, signUp, signUpAdmin } from "./helpers";
 
 test("ads manager report: upload, column mapping, totals, best and worst ads, no raw file kept", async ({ page }) => {
   await signUp(page);
@@ -48,14 +48,14 @@ test("admin panel: only app_metadata admins get in; credit adjustments need a re
   await page.context().clearCookies();
   expect((await page.goto("/yonetim"))?.status()).toBe(404);
 
-  const email = await signUp(page, `admin-${Date.now()}-${Math.random().toString(36).slice(2, 6)}@yonetim.adscope.test`);
+  const email = await signUpAdmin(page, `${Date.now()}-${Math.random().toString(36).slice(2, 6)}`);
   const start = await balance(page);
   expect((await page.goto("/yonetim"))?.status()).toBe(200);
   await expect(page.getByRole("heading", { name: "Özet", level: 1 })).toBeVisible();
   await expect(page.getByText("Reklam metinleri ve kreatifler bu panelde gösterilmez.")).toBeVisible();
   await page.getByRole("link", { name: "Kullanıcılar ve krediler" }).click();
   await page.getByLabel("E-postaya göre ara").fill(email);
-  await page.getByRole("button", { name: "Ara" }).click();
+  await page.getByRole("button", { name: "Ara", exact: true }).click();
   const row = page.getByRole("list", { name: "Kullanıcılar" }).getByRole("listitem").filter({ hasText: email });
   await row.getByLabel("Kredi (±)").fill("5");
   await row.getByLabel("Gerekçe (zorunlu)").fill("x");

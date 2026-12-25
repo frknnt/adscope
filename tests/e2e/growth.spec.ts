@@ -1,6 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
-import { balance, noHorizontalScroll, signUp } from "./helpers";
+import { balance, noHorizontalScroll, signUp, signUpAdmin } from "./helpers";
 
 async function axeClean(page: Page) {
   await expect(page).toHaveTitle(/\S/);
@@ -13,7 +13,7 @@ test("coupons, campaign strip and invite rewards", async ({ page }) => {
   const coupon = `E2E-${tag}`;
 
   // Admin creates a bonus credit coupon with a campaign label, limited to the Profesyonel package.
-  await signUp(page, `admin-${tag.toLowerCase()}@yonetim.adscope.test`);
+  await signUpAdmin(page, tag.toLowerCase());
   await page.goto("/yonetim/kuponlar");
   await page.getByLabel("Kod", { exact: true }).fill(coupon.toLowerCase());
   await page.getByLabel("Değer", { exact: true }).fill("7");

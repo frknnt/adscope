@@ -154,10 +154,33 @@ export interface CreativeSubScore {
   reason: string;
 }
 
+export type QualityKey = "hook" | "readability" | "cta" | "brand";
+
+/** One explained quality sub-score: which rule gave it and the one thing to fix. */
+export interface QualityScore {
+  key: QualityKey;
+  label: string;
+  /** 0-100; null when it could not be measured (e.g. no brand chosen). */
+  score: number | null;
+  rule: string;
+  fix: string | null;
+  /** Extra remark from the AI review; never changes the score. */
+  note: string | null;
+}
+
+export interface QualitySummary {
+  items: QualityScore[];
+  /** Weighted average of the measured sub-scores. */
+  total: number | null;
+  weightsVersion: number;
+}
+
 export interface ScoreBreakdown {
   meta: { base: number; baseReason: string; items: { ruleId: string; title: string; points: number }[] };
   legal: { activeFindings: number; unverifiedFlags: number; reason: string };
   creative: CreativeSubScore[];
+  /** Hook, readability, call to action, brand (P13.1). Missing on reports made before it existed. */
+  quality?: QualitySummary | null;
   visualReviewedByAi: boolean;
   media?: "image" | "video";
   landing?: LandingReport | null;

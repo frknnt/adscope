@@ -37,11 +37,11 @@ export function CreativeDownload({ layout, layoutLabel, size, sizeLabel, query, 
       </div>
       <p className="text-meta text-muted">{pending ? "Hazırlanıyor…" : "Her indirme 1 kredi; aynı düğmeye ikinci kez basmak yeniden ücretlendirmez."}</p>
       {state.href ? (
-        <a ref={link} href={state.href} download className="text-small font-semibold text-blue">
+        <a ref={link} href={state.href} download className="text-small font-semibold text-accent">
           Dosya hazır, indirme başlamadıysa buraya dokun<span className="sr-only">: {layoutLabel}</span>
         </a>
       ) : null}
-      {state.error ? <p role="alert" className="text-small font-medium text-coral-deep">{state.error}</p> : null}
+      {state.error ? <p role="alert" className="text-small font-medium text-risk-high">{state.error}</p> : null}
     </div>
   );
 }

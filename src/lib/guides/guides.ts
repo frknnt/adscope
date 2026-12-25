@@ -44,7 +44,8 @@ export function buildGuide(slug: GuideSlug, all: RuleRecord[]): Guide {
   // Safer wordings are produced by the same rewrite the product uses, from each card's own examples.
   const safe = cards
     .flatMap((r) => r.riskyExamples.slice(0, 2).map((from) => ({ from, to: tidy(sanitize(from, [r])), ruleId: r.id, verified: r.status === "active" })))
-    .filter((s) => s.to && fold(s.to) !== fold(s.from))
+    // A rewrite that only cut words out ("Forex ile kazanmaya başla" → "Kazanmaya başla") teaches nothing safer.
+    .filter((s) => s.to && !fold(s.from).includes(fold(s.to).replace(/[.!?]+$/, "")))
     .slice(0, 12);
   const seen = new Set<string>();
   const sources = [...cards, ...general]

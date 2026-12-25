@@ -10,9 +10,9 @@ import { AiVoiceNotice, VoicePanel, type VoiceoverView } from "./voice-panel";
 type VoiceProps = Omit<Parameters<typeof VoicePanel>[0], "scenes"> & { voiceovers: VoiceoverView[] };
 
 const RISK = {
-  ok: { label: "Kural uyarısı yok", cls: "bg-green-tint text-green" },
-  yellow: { label: "Dikkat", cls: "bg-amber-tint text-ink" },
-  red: { label: "Yüksek risk", cls: "bg-coral-tint text-coral-deep" },
+  ok: { label: "Kural uyarısı yok", cls: "bg-risk-low-tint text-risk-low" },
+  yellow: { label: "Dikkat", cls: "bg-risk-mid-tint text-ink" },
+  red: { label: "Yüksek risk", cls: "bg-risk-high-tint text-risk-high" },
 } as const;
 
 const sec = (n: number) => `${n.toLocaleString("tr-TR", { maximumFractionDigits: 1 })} sn`;
@@ -39,16 +39,16 @@ export function ScriptResults({ script, aiFailed, voice }: { script: ScriptOutpu
       {script.warnings.length ? (
         <ul className="grid gap-2" aria-label="Senaryo uyarıları">
           {script.warnings.map((w) => (
-            <li key={w} className={`rounded-xl px-4 py-3 text-small ${w.startsWith("Yapay zekâ ile üretildiğini belirt") ? "border border-ink bg-card font-medium text-ink" : "bg-amber-tint text-ink"}`}>{w}</li>
+            <li key={w} className={`rounded-xl px-4 py-3 text-small ${w.startsWith("Yapay zekâ ile üretildiğini belirt") ? "border border-ink bg-card font-medium text-ink" : "bg-risk-mid-tint text-ink"}`}>{w}</li>
           ))}
         </ul>
       ) : null}
-      <div className="grid gap-3 rounded-2xl border border-line bg-card p-4 shadow-card">
+      <div className="grid gap-3 rounded-2xl border border-line bg-card p-4">
         <p className="text-small text-ink-soft">
           {script.source === "ai" ? "Yapay zekâ ile üretildi; her satır kural motorundan geçti." : aiFailed ? "Yapay zekâ yanıt veremedi; şablon senaryo gösteriliyor, kredi düşülmedi." : "Şablon senaryo (yapay zekâ kapalı); her satır kural motorundan geçti."} Toplam {script.duration} saniye, {script.scenes.length} sahne.
         </p>
         <span className="flex flex-wrap gap-2">
-          <button type="button" disabled={!hasVoice} onClick={() => download(toSrt(script.scenes, "voiceover"), `adscope-senaryo-${script.duration}sn-dis-ses.srt`)} className="inline-flex h-11 items-center rounded-xl bg-ink px-5 font-semibold text-paper hover:bg-navy-700 disabled:opacity-50">
+          <button type="button" disabled={!hasVoice} onClick={() => download(toSrt(script.scenes, "voiceover"), `adscope-senaryo-${script.duration}sn-dis-ses.srt`)} className="inline-flex h-11 items-center rounded-xl bg-ink px-5 font-semibold text-paper hover:bg-ink-2 disabled:opacity-50">
             Dış ses altyazısı (SRT)
           </button>
           <button type="button" disabled={!hasText} onClick={() => download(toSrt(script.scenes, "onScreen"), `adscope-senaryo-${script.duration}sn-ekran-yazisi.srt`)} className="inline-flex h-11 items-center rounded-xl border border-line-strong bg-card px-5 font-semibold text-ink hover:border-ink disabled:opacity-50">
@@ -59,7 +59,7 @@ export function ScriptResults({ script, aiFailed, voice }: { script: ScriptOutpu
       </div>
       <ol className="grid gap-3" aria-label="Sahneler">
         {script.scenes.map((s, i) => (
-          <li key={i} className="rounded-2xl border border-line bg-card p-4 shadow-card">
+          <li key={i} className="rounded-2xl border border-line bg-card p-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h3 className="font-bold">
                 {i + 1}. sahne <span className="tabular text-small font-semibold text-muted">{sec(s.start)}–{sec(s.end)}</span>
@@ -76,7 +76,7 @@ export function ScriptResults({ script, aiFailed, voice }: { script: ScriptOutpu
             </dl>
             {s.check.safe ? (
               <p className="mt-3 text-body text-ink">
-                <span className="mr-1.5 rounded-md bg-green-tint px-1.5 py-0.5 text-fine font-bold text-green">Güvenli sürüm</span>
+                <span className="mr-1.5 rounded-md bg-risk-low-tint px-1.5 py-0.5 text-fine font-bold text-risk-low">Güvenli sürüm</span>
                 {s.check.safe}
               </p>
             ) : null}

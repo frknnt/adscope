@@ -59,28 +59,9 @@ export function filterReports(items: AnalysisSummary[], f: ReportFilters): Analy
   return out;
 }
 
-export interface DashboardStats {
-  /** Analyses started in the current Istanbul calendar month. */
-  thisMonth: number;
-  /** Mean Meta rejection risk of the last 10 completed analyses; null when there are none. */
-  avgRisk: number | null;
-  /** Completed analyses with a high Meta or legal level. */
-  highRisk: number;
-}
-
-function istanbulMonth(iso: string): string {
-  return new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Istanbul", year: "numeric", month: "2-digit" }).format(new Date(iso));
-}
-
-export function dashboardStats(items: AnalysisSummary[], now: Date): DashboardStats {
-  const month = istanbulMonth(now.toISOString());
-  const completed = [...items].filter((a) => a.status === "completed").sort((x, y) => y.createdAt.localeCompare(x.createdAt));
-  const last = completed.slice(0, 10).filter((a) => a.metaRiskScore !== null);
-  return {
-    thisMonth: items.filter((a) => a.status !== "failed" && istanbulMonth(a.createdAt) === month).length,
-    avgRisk: last.length ? Math.round(last.reduce((s, a) => s + (a.metaRiskScore ?? 0), 0) / last.length) : null,
-    highRisk: completed.filter((a) => a.metaRiskLevel === "high" || a.legalRiskLevel === "high").length,
-  };
+/** Completed analyses whose Meta or legal level is high. */
+export function highRiskCount(items: AnalysisSummary[]): number {
+  return items.filter((a) => a.status === "completed" && (a.metaRiskLevel === "high" || a.legalRiskLevel === "high")).length;
 }
 
 export const REPORT_CSV_HEADER = ["Başlık", "Marka", "Platform", "Sektör", "Tür", "Durum", "Meta ret riski", "Meta düzeyi", "Mevzuat düzeyi", "Kreatif skoru", "Tarih", "Not"];

@@ -16,7 +16,7 @@ export default async function AdminHome() {
   return (
     <div className="grid gap-8">
       <div>
-        <h1 className="font-display text-3xl font-semibold">Özet</h1>
+        <h1 className="font-display text-title">Özet</h1>
         <p className="mt-1 text-small text-ink-soft">Son 7 gün. Reklam metinleri ve kreatifler bu panelde gösterilmez.</p>
       </div>
       <dl className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">

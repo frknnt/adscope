@@ -15,13 +15,17 @@ export function isPlatform(v: unknown): v is Platform {
   return typeof v === "string" && (PLATFORM_IDS as readonly string[]).includes(v);
 }
 
+/** Cards about product photos on marketplaces; they never apply to an ad check. */
+export const MARKETPLACE_CATEGORY = "Pazaryeri görseli";
+
 /** Platform of a rule card: Turkish law and creative cards apply to every platform. */
 export function rulePlatform(r: { domain: string; platform?: RulePlatform }): RulePlatform {
   if (r.platform) return r.platform;
   return r.domain === "meta_policy" ? "meta" : "all";
 }
 
-export function ruleAppliesTo(r: { domain: string; platform?: RulePlatform }, platform: Platform) {
+export function ruleAppliesTo(r: { domain: string; category?: string; platform?: RulePlatform }, platform: Platform) {
+  if (r.category === MARKETPLACE_CATEGORY) return false;
   const p = rulePlatform(r);
   return p === "all" || p === platform;
 }

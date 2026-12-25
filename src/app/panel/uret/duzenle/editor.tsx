@@ -5,10 +5,10 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { LiveTextField } from "@/components/live-check";
 import { Disclaimer, inputClass, selectClass } from "@/components/ui";
 import { contrastRatio, type BrandFontId } from "@/lib/brand/kit";
-import { applyToAllSizes, colorUnder, EDITOR_LIMITS, LAYER_TYPE_LABEL, layerLabel, pillPad, type EditorDoc, type EditorLayer, type LayerType } from "@/lib/creative/editor";
-import { CREATIVE_SIZE_IDS, CREATIVE_SIZES, STORY_UNSAFE, type CreativeSizeId } from "@/lib/creative/sizes";
+import { applyToAllSizes, colorUnder, EDITOR_LIMITS, LAYER_TYPE_LABEL, layerLabel, mirrorFrame, pillPad, productOnly, type EditorDoc, type EditorLayer, type LayerType } from "@/lib/creative/editor";
+import { AD_SIZE_IDS, CREATIVE_SIZES, isProductSize, SIZE_GROUPS, STORY_UNSAFE, type CreativeSizeId } from "@/lib/creative/sizes";
 
-type Warning = { kind: string; message: string };
+type Warning = { kind: string; message: string; ruleId?: string };
 type Hist = { past: EditorDoc[]; present: EditorDoc; future: EditorDoc[]; tag: string | null; version: number };
 type Drag = { id: string; mode: "move" | "resize"; px: number; py: number; start: EditorLayer; k: number; tag: string };
 
@@ -82,7 +82,7 @@ function ColorPicker({ id, label, value, swatches, onChange, contrastWith, large
         </label>
       </div>
       {ratio !== null ? (
-        <p className={`text-meta ${low ? "text-coral-deep" : "text-muted"}`} role={low ? "status" : undefined}>
+        <p className={`text-meta ${low ? "text-risk-high" : "text-muted"}`} role={low ? "status" : undefined}>
           {low ? `Kontrast düşük (${ratio.toFixed(1)}:1). Bu yazı zor okunabilir; daha koyu ya da açık bir renk seç.` : `Kontrast ${ratio.toFixed(1)}:1.`}
         </p>
       ) : null}
@@ -276,8 +276,8 @@ export function CreativeEditor(props: {
       return;
     }
     if (target === "background") {
-      update((d) => ({ ...d, assets: { ...d.assets, [assetId]: url }, frames: Object.fromEntries(CREATIVE_SIZE_IDS.map((s) => [s, { ...d.frames[s], background: { ...d.frames[s].background, asset: assetId } }])) as EditorDoc["frames"] }));
-      setStatus("Zemin görseli eklendi; dört boyutta da kullanılır.");
+      update((d) => ({ ...d, assets: { ...d.assets, [assetId]: url }, frames: { ...d.frames, ...Object.fromEntries((isProductSize(size) ? [size] : AD_SIZE_IDS).map((s) => [s, { ...d.frames[s], background: { ...d.frames[s].background, asset: assetId } }])) } as EditorDoc["frames"] }));
+      setStatus("Zemin görseli eklendi; reklam boyutlarının hepsinde kullanılır.");
     } else if (target === "replace" && layer) {
       update((d) => ({ ...d, assets: { ...d.assets, [assetId]: url } }));
       if (!layer.asset) patchLayer(layer.id, { asset: assetId });
@@ -327,10 +327,10 @@ export function CreativeEditor(props: {
   const textBg = layer && textual(layer) ? (layer.type === "text" ? colorUnder(frame, layerIndex, layer.x + layer.w / 2, layer.y + Math.min(layer.h, layer.size ?? 40) / 2) : (layer.fill ?? frame.background.color)) : null;
 
   return (
-    <div className="grid grid-cols-[minmax(0,1fr)] gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,24rem)] xl:grid-rows-[auto_1fr]" onKeyDown={onKeyDownRoot}>
-      <div className="min-w-0">
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,20rem)] xl:grid-rows-[auto_auto_1fr] 2xl:grid-cols-[17rem_minmax(0,1fr)_20rem] 2xl:grid-rows-[auto_1fr]" onKeyDown={onKeyDownRoot}>
+      <div className="min-w-0 xl:row-span-2 2xl:col-start-2 2xl:row-span-1 2xl:row-start-1">
         <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Boyut">
-          {CREATIVE_SIZE_IDS.map((s) => (
+          {SIZE_GROUPS.flatMap((g) => g.ids).map((s) => (
             <button key={s} type="button" aria-pressed={s === size} onClick={() => { setSize(s); setSelected(null); }} className="inline-flex min-h-11 items-center rounded-xl border border-line-strong bg-card px-3 text-small font-semibold text-ink aria-pressed:border-ink aria-pressed:bg-ink aria-pressed:text-paper">
               {CREATIVE_SIZES[s].label}
             </button>
@@ -343,19 +343,42 @@ export function CreativeEditor(props: {
             type="button"
             onClick={() => {
               update((d) => applyToAllSizes(d, size));
-              setStatus(`${CREATIVE_SIZES[size].label} düzeni diğer üç boyuta orantılı taşındı.`);
+              setStatus(`${CREATIVE_SIZES[size].label} düzeni diğer boyutlara orantılı taşındı.`);
             }}
-            className="inline-flex min-h-11 items-center rounded-xl bg-ink px-4 text-small font-semibold text-paper hover:bg-navy-700"
+            className="inline-flex min-h-11 items-center rounded-xl bg-ink px-4 text-small font-semibold text-paper hover:bg-ink-2"
           >
             Tüm boyutlara uygula
           </button>
+          <button
+            type="button"
+            onClick={() => {
+              update((d) => ({ ...d, frames: { ...d.frames, [size]: mirrorFrame(d.frames[size], size) } }));
+              setStatus(`${CREATIVE_SIZES[size].label} düzeni yatayda aynalandı. Arapça metin sağdan sola yazılır.`);
+            }}
+            className="inline-flex min-h-11 items-center rounded-xl border border-line-strong bg-card px-3 text-small font-semibold"
+          >
+            Düzeni aynala (sağdan sola)
+          </button>
+          {isProductSize(size) ? (
+            <button
+              type="button"
+              onClick={() => {
+                update((d) => ({ ...d, frames: { ...d.frames, [size]: productOnly(d.frames[size], size) } }));
+                setSelected(null);
+                setStatus(frame.layers.some((l) => l.type === "image" && l.asset && doc.assets[l.asset]) ? "Zemin beyaz yapıldı, ürün ortalandı, diğer katmanlar gizlendi." : "Zemin beyaz yapıldı, yazılar gizlendi. Şimdi “Ürün görseli” ile fotoğrafını ekle.");
+              }}
+              className="inline-flex min-h-11 items-center rounded-xl border border-line-strong bg-card px-3 text-small font-semibold"
+            >
+              Yalnızca ürün
+            </button>
+          ) : null}
           <span className="text-meta text-muted" aria-hidden>{busy ? "Önizleme güncelleniyor…" : ""}</span>
         </div>
 
         <div
           ref={canvas}
-          className="relative mt-4 w-full overflow-hidden rounded-xl border border-line bg-paper-2 shadow-card"
-          style={{ aspectRatio: `${W} / ${H}`, maxWidth: size === "hikaye" ? "26rem" : size === "dikey" ? "34rem" : size === "kare" ? "38rem" : "100%" }}
+          className="relative mt-4 w-full overflow-hidden rounded-xl border border-line bg-paper-2"
+          style={{ aspectRatio: `${W} / ${H}`, maxWidth: size === "hikaye" ? "26rem" : H > W ? "34rem" : H === W ? "38rem" : "100%" }}
           onPointerMove={moveDrag}
           onPointerUp={endDrag}
           onPointerCancel={endDrag}
@@ -369,8 +392,8 @@ export function CreativeEditor(props: {
           )}
           {size === "hikaye" ? (
             <>
-              <div className="pointer-events-none absolute inset-x-0 top-0 border-b border-dashed border-coral/70 bg-coral/5" style={{ height: pct(STORY_UNSAFE.top, H) }} aria-hidden />
-              <div className="pointer-events-none absolute inset-x-0 bottom-0 border-t border-dashed border-coral/70 bg-coral/5" style={{ height: pct(STORY_UNSAFE.bottom, H) }} aria-hidden />
+              <div className="pointer-events-none absolute inset-x-0 top-0 border-b border-dashed border-risk-high/70 bg-risk-high/5" style={{ height: pct(STORY_UNSAFE.top, H) }} aria-hidden />
+              <div className="pointer-events-none absolute inset-x-0 bottom-0 border-t border-dashed border-risk-high/70 bg-risk-high/5" style={{ height: pct(STORY_UNSAFE.bottom, H) }} aria-hidden />
             </>
           ) : null}
           {frame.layers.map((l) => {
@@ -388,7 +411,7 @@ export function CreativeEditor(props: {
                 onPointerDown={(e) => startDrag(e, l, "move")}
                 onKeyDown={(e) => onLayerKey(e, l)}
                 data-layer={l.id}
-                className={`absolute touch-none rounded-sm outline-offset-0 ${isSel ? "z-10 outline outline-2 outline-blue" : "outline outline-1 outline-transparent hover:outline-blue/60"} focus-visible:outline-2 focus-visible:outline-coral`}
+                className={`absolute touch-none rounded-sm outline-offset-0 ${isSel ? "z-10 outline outline-2 outline-accent" : "outline outline-1 outline-transparent hover:outline-accent/60"} focus-visible:outline-2 focus-visible:outline-risk-high`}
                 style={{
                   left: pct(l.x, W),
                   top: pct(l.y, H),
@@ -400,7 +423,7 @@ export function CreativeEditor(props: {
                     : {}),
                 }}
               >
-                {isSel ? <span aria-hidden onPointerDown={(e) => startDrag(e, l, "resize")} className="absolute -bottom-2 -right-2 size-5 cursor-nwse-resize rounded-sm border-2 border-paper bg-blue" /> : null}
+                {isSel ? <span aria-hidden onPointerDown={(e) => startDrag(e, l, "resize")} className="absolute -bottom-2 -right-2 size-5 cursor-nwse-resize rounded-sm border-2 border-paper bg-accent" /> : null}
               </button>
             );
           })}
@@ -411,17 +434,17 @@ export function CreativeEditor(props: {
         </p>
         <p className="sr-only" aria-live="polite">{status}</p>
         {status ? <p className="mt-2 text-small text-ink-soft" aria-hidden>{status}</p> : null}
-        {error ? <p role="alert" className="mt-2 text-small font-medium text-coral-deep">{error}</p> : null}
+        {error ? <p role="alert" className="mt-2 text-small font-medium text-risk-high">{error}</p> : null}
 
         <section aria-labelledby="ed-uyarilar" className="mt-4">
           <h2 id="ed-uyarilar" className="text-lg font-bold">Denetim</h2>
           {shown ? (
             shown.warnings.length ? (
               <ul className="mt-2 grid gap-1.5">
-                {shown.warnings.map((w, i) => <li key={i} className="rounded-lg bg-amber-tint px-3 py-2 text-meta text-ink">{w.message}</li>)}
+                {shown.warnings.map((w, i) => <li key={i} className="rounded-lg bg-risk-mid-tint px-3 py-2 text-meta text-ink">{w.message}{w.ruleId ? <> <Link href={`/kurallar#${w.ruleId}`}>Kural kartı</Link></> : null}</li>)}
               </ul>
             ) : (
-              <p className="mt-2 text-meta text-green">Bu boyutta taşma, güvenli alan ve kontrast sorunu yok.</p>
+              <p className="mt-2 text-meta text-risk-low">Bu boyutta taşma, güvenli alan ve kontrast sorunu yok.</p>
             )
           ) : (
             <p className="mt-2 text-meta text-muted">Önizleme hazırlanıyor…</p>
@@ -431,15 +454,16 @@ export function CreativeEditor(props: {
 
       </div>
 
-      <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] content-start gap-4 xl:col-start-2 xl:row-span-2 xl:row-start-1">
-        <section aria-labelledby="ed-katmanlar" className="rounded-2xl border border-line bg-card p-4 shadow-card">
+      {/* Studio zones: layers on the left (wide screens), canvas in the middle, settings on the right. */}
+      <div className="min-w-0 xl:col-start-2 xl:row-start-1 2xl:col-start-1 2xl:row-span-2">
+        <section aria-labelledby="ed-katmanlar" className="rounded-2xl border border-line bg-card p-4">
           <h2 id="ed-katmanlar" className="text-lg font-bold">Katmanlar</h2>
           <p className="text-meta text-muted">Üstteki katman önde çizilir.</p>
           <ul className="mt-3 grid grid-cols-[minmax(0,1fr)] gap-1.5">
             {ordered.map((l) => {
               const i = frame.layers.indexOf(l);
               return (
-                <li key={l.id} className={`flex items-center gap-1 rounded-lg border px-1 ${l.id === selected ? "border-blue bg-blue-tint/40" : "border-line"}`}>
+                <li key={l.id} className={`flex items-center gap-1 rounded-lg border px-1 ${l.id === selected ? "border-accent bg-accent-tint/40" : "border-line"}`}>
                   <button type="button" onClick={() => setSelected(l.id)} aria-pressed={l.id === selected} className={`min-h-11 min-w-0 flex-1 truncate px-2 text-left text-small font-semibold ${l.hidden ? "text-muted line-through" : "text-ink"}`}>
                     {layerLabel(l)}
                     {textual(l) && l.text ? <span className="font-normal text-muted"> · {l.text.slice(0, 28)}</span> : null}
@@ -462,12 +486,14 @@ export function CreativeEditor(props: {
           </div>
           <input ref={fileFor} type="file" accept="image/png,image/jpeg,image/webp" className="sr-only" tabIndex={-1} aria-label="Görsel dosyası seç" onChange={(e) => { void onFile(e.target.files?.[0]); e.target.value = ""; }} />
         </section>
+      </div>
 
+      <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] content-start gap-4 xl:col-start-2 xl:row-span-2 xl:row-start-2 2xl:col-start-3 2xl:row-start-1">
         {layer ? (
-          <section aria-labelledby="ed-ozellik" className="grid gap-4 rounded-2xl border border-line bg-card p-4 shadow-card">
+          <section aria-labelledby="ed-ozellik" className="grid gap-4 rounded-2xl border border-line bg-card p-4">
             <div className="flex items-center justify-between gap-2">
               <h2 id="ed-ozellik" className="text-lg font-bold">{layerLabel(layer)}</h2>
-              <button type="button" onClick={() => { setLayers((ls) => ls.filter((l) => l.id !== layer.id)); setSelected(null); }} className="inline-flex min-h-10 items-center rounded-lg px-3 text-meta font-semibold text-coral-deep hover:bg-coral-tint">Katmanı kaldır</button>
+              <button type="button" onClick={() => { setLayers((ls) => ls.filter((l) => l.id !== layer.id)); setSelected(null); }} className="inline-flex min-h-10 items-center rounded-lg px-3 text-meta font-semibold text-risk-high hover:bg-risk-high-tint">Katmanı kaldır</button>
             </div>
             {textual(layer) ? (
               <div className="grid gap-1.5">
@@ -494,9 +520,10 @@ export function CreativeEditor(props: {
                 {layer.type === "text" ? (
                   <div className="col-span-2 flex flex-col gap-1">
                     <label htmlFor="ed-hiza" className="text-meta font-semibold text-ink-soft">Hizalama</label>
-                    <select id="ed-hiza" value={layer.align ?? "left"} onChange={(e) => patchLayer(layer.id, { align: e.target.value === "center" ? "center" : "left" })} className={selectClass}>
+                    <select id="ed-hiza" value={layer.align ?? "left"} onChange={(e) => patchLayer(layer.id, { align: e.target.value as "left" | "center" | "right" })} className={selectClass}>
                       <option value="left">Sola</option>
                       <option value="center">Ortaya</option>
+                      <option value="right">Sağa</option>
                     </select>
                   </div>
                 ) : null}
@@ -531,27 +558,27 @@ export function CreativeEditor(props: {
           <p className="rounded-2xl border border-dashed border-line-strong bg-card px-4 py-6 text-center text-small text-ink-soft">Düzenlemek için tuvalde ya da listede bir katman seç.</p>
         )}
 
-        <section aria-labelledby="ed-arka" className="grid gap-3 rounded-2xl border border-line bg-card p-4 shadow-card">
+        <section aria-labelledby="ed-arka" className="grid gap-3 rounded-2xl border border-line bg-card p-4">
           <h2 id="ed-arka" className="text-lg font-bold">Arka plan</h2>
           <ColorPicker id="ed-arka-renk" label="Arka plan rengi" value={frame.background.color} swatches={swatches} onChange={(c) => update((d) => ({ ...d, frames: { ...d.frames, [size]: { ...d.frames[size], background: { ...d.frames[size].background, color: c } } } }))} />
           <div className="flex flex-wrap gap-2">
             <button type="button" onClick={() => pickFile("background")} className="inline-flex min-h-11 items-center rounded-xl border border-line-strong px-3 text-small font-semibold hover:border-ink">Zemin görseli seç</button>
             {frame.background.asset ? (
-              <button type="button" onClick={() => update((d) => ({ ...d, frames: { ...d.frames, [size]: { ...d.frames[size], background: { color: d.frames[size].background.color, asset: null } } } }))} className="inline-flex min-h-11 items-center rounded-xl px-3 text-small font-semibold text-coral-deep hover:bg-coral-tint">Zemin görselini kaldır</button>
+              <button type="button" onClick={() => update((d) => ({ ...d, frames: { ...d.frames, [size]: { ...d.frames[size], background: { color: d.frames[size].background.color, asset: null } } } }))} className="inline-flex min-h-11 items-center rounded-xl px-3 text-small font-semibold text-risk-high hover:bg-risk-high-tint">Zemin görselini kaldır</button>
             ) : null}
           </div>
         </section>
       </div>
       {/* Download and template come after the layer panels on small screens. */}
-      <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] content-start">
-        <section aria-labelledby="ed-indir" className="grid gap-3 rounded-2xl border border-line bg-card p-4 shadow-card">
+      <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] content-start xl:col-start-1 xl:row-start-3 2xl:col-start-2 2xl:row-start-2">
+        <section aria-labelledby="ed-indir" className="grid gap-3 rounded-2xl border border-line bg-card p-4">
           <h2 id="ed-indir" className="text-lg font-bold">İndir</h2>
           <div className="flex flex-wrap gap-2">
             <button type="button" disabled={balance < 1 || download.pending} onClick={() => runDownload(size)} className="inline-flex min-h-11 items-center rounded-xl border border-line-strong bg-card px-4 text-small font-semibold text-ink hover:border-ink disabled:opacity-50">
               PNG indir ({CREATIVE_SIZES[size].label})
             </button>
             <button type="button" disabled={balance < 1 || download.pending} onClick={() => runDownload("hepsi")} className="inline-flex min-h-11 items-center rounded-xl border border-line-strong bg-card px-4 text-small font-semibold text-ink hover:border-ink disabled:opacity-50">
-              Tüm boyutlar (ZIP)
+              Dört reklam boyutu (ZIP)
             </button>
           </div>
           <p className="text-meta text-muted">
@@ -559,12 +586,12 @@ export function CreativeEditor(props: {
             {balance < 1 ? <> İndirme için kredin yok; <Link href="/panel/krediler">Krediler</Link> sayfasından alabilirsin.</> : null}
           </p>
           {download.href ? (
-            <a ref={link} href={download.href} download className="text-small font-semibold text-blue">Dosya hazır, indirme başlamadıysa buraya dokun</a>
+            <a ref={link} href={download.href} download className="text-small font-semibold text-accent">Dosya hazır, indirme başlamadıysa buraya dokun</a>
           ) : null}
-          {download.error ? <p role="alert" className="text-small font-medium text-coral-deep">{download.error}</p> : null}
+          {download.error ? <p role="alert" className="text-small font-medium text-risk-high">{download.error}</p> : null}
         </section>
 
-        <section aria-labelledby="ed-sablon" className="mt-4 grid gap-3 rounded-2xl border border-line bg-card p-4 shadow-card">
+        <section aria-labelledby="ed-sablon" className="mt-4 grid gap-3 rounded-2xl border border-line bg-card p-4">
           <h2 id="ed-sablon" className="text-lg font-bold">Şablon olarak kaydet</h2>
           {doc.brandId ? (
             <>
@@ -574,12 +601,12 @@ export function CreativeEditor(props: {
                   <label htmlFor="ed-sablon-ad" className="text-small font-semibold text-ink">Şablon adı</label>
                   <input id="ed-sablon-ad" value={tplName} maxLength={EDITOR_LIMITS.templateName} onChange={(e) => setTplName(e.target.value)} className={inputClass} placeholder="ör. Kampanya duyurusu" />
                 </div>
-                <button type="button" disabled={tplName.trim().length < 2 || tplState.pending} onClick={saveTemplate} className="inline-flex min-h-11 items-center rounded-xl bg-ink px-4 text-small font-semibold text-paper hover:bg-navy-700 disabled:opacity-50">
+                <button type="button" disabled={tplName.trim().length < 2 || tplState.pending} onClick={saveTemplate} className="inline-flex min-h-11 items-center rounded-xl bg-ink px-4 text-small font-semibold text-paper hover:bg-ink-2 disabled:opacity-50">
                   Şablonu kaydet
                 </button>
               </div>
-              {tplState.message ? <p role="status" className="text-small text-green">{tplState.message}</p> : null}
-              {tplState.error ? <p role="alert" className="text-small font-medium text-coral-deep">{tplState.error}</p> : null}
+              {tplState.message ? <p role="status" className="text-small text-risk-low">{tplState.message}</p> : null}
+              {tplState.error ? <p role="alert" className="text-small font-medium text-risk-high">{tplState.error}</p> : null}
             </>
           ) : (
             <p className="text-meta text-muted">Şablonlar bir markaya kaydedilir. Görsel sekmesinde bir marka kiti seçip düzenleyiciyi yeniden aç.</p>

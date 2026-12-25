@@ -254,6 +254,10 @@ otp_expiry = 3600
 subject = "AdScope hesabını doğrula"
 content_path = "./supabase/templates/onay.html"
 
+[auth.email.template.recovery]
+subject = "AdScope şifreni yenile"
+content_path = "./supabase/templates/sifre-yenileme.html"
+
 [auth.email.template.email_change]
 subject = "AdScope e-posta değişikliğini onayla"
 content_path = "./supabase/templates/eposta-degisikligi.html"

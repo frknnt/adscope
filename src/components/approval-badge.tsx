@@ -2,9 +2,9 @@ import { BADGE_LABEL, BADGE_SHORT, type ApprovalBadge } from "@/lib/approval";
 
 const TONE: Record<ApprovalBadge, string> = {
   pending: "bg-paper-2 text-ink-soft",
-  approved: "bg-green-tint text-green",
-  changes_requested: "bg-amber-tint text-amber",
-  rejected: "bg-coral-tint text-coral-deep",
+  approved: "bg-risk-low-tint text-risk-low",
+  changes_requested: "bg-risk-mid-tint text-risk-mid",
+  rejected: "bg-risk-high-tint text-risk-high",
 };
 
 /** Client approval state of a report (P12.1). The visible text is short; the full sentence is for screen readers. */

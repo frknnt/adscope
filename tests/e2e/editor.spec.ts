@@ -92,6 +92,27 @@ test("layered editor: drag, keyboard move, live rule hint, apply to all sizes, u
   expect(await balance(page)).toBe(start - 1);
 });
 
+test("marketplace product image: notes link to the rule cards, 'Yalnızca ürün' clears the text and ground", async ({ page }) => {
+  await signUp(page);
+  await onboard(page);
+  await openStudio(page, false);
+  await page.getByLabel(/Ürün görseli 1:1/).check();
+  await page.getByRole("button", { name: "Önizlemeleri göster" }).click();
+  await expect(page.getByText(/Pazaryeri ürün görselleri çoğunlukla yazısız olur/)).toBeVisible();
+  const gallery = page.locator("#gorseller");
+  await expect(gallery.getByText(/sonradan eklenen tanıtım yazısı/).first()).toBeVisible();
+  await expect(gallery.getByRole("link", { name: "Kural kartı" }).first()).toHaveAttribute("href", "/kurallar#MP-GOOGLE-URUN-GORSELI");
+  await gallery.getByRole("link", { name: /Düzenle\s*: Manşet/ }).click();
+  await page.waitForURL(/\/panel\/uret\/duzenle\?/);
+  await previewReady(page);
+  await page.getByRole("button", { name: "Yalnızca ürün" }).click();
+  await previewReady(page);
+  const review = page.locator("section", { has: page.getByRole("heading", { name: "Denetim" }) });
+  await expect(review).not.toContainText("sonradan eklenen tanıtım yazısı");
+  await expect(review).toContainText("ürün fotoğrafı yok");
+  await noHorizontalScroll(page);
+});
+
 test("brand template: save from the editor, reuse with new copy on the creative tab", async ({ page }) => {
   await signUp(page);
   await onboard(page);
@@ -140,7 +161,7 @@ test("live rule hints in the analysis wizard: underline, count for screen reader
   const hints = page.getByRole("list", { name: "Canlı kural uyarıları" }).first();
   await expect(hints).toBeVisible();
   await expect(page.locator("[aria-live=polite]").filter({ hasText: /Ana metin: \d+ riskli ifade/ })).toHaveCount(1);
-  await expect(page.locator(".live-u-red, .live-u-yellow, .live-u-info").first()).toBeAttached();
+  await expect(page.locator("[aria-hidden] .marker").first()).toBeAttached();
   const before = await field.inputValue();
   await hints.locator("summary").first().click();
   await expect(hints.getByRole("link", { name: /Kural kartı/ }).first()).toBeVisible();

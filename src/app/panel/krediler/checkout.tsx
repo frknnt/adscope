@@ -32,17 +32,17 @@ export function PackageGrid({
   return (
     <>
       {providers.length ? (
-        <fieldset className="mt-4 rounded-2xl border border-line bg-card p-5 shadow-card">
+        <fieldset className="mt-4 rounded-2xl border border-line bg-card p-5">
           <legend className="sr-only">Ödeme öncesi onaylar</legend>
           <p className="text-small font-semibold text-ink">Ödemeye geçmeden önce</p>
           <label className="mt-3 flex items-start gap-3 text-body text-ink-soft">
-            <input type="checkbox" className="mt-0.5 size-5 shrink-0 accent-[var(--color-blue)]" checked={preInfo} onChange={(e) => setPreInfo(e.target.checked)} />
+            <input type="checkbox" className="mt-0.5 size-5 shrink-0 accent-[var(--color-accent)]" checked={preInfo} onChange={(e) => setPreInfo(e.target.checked)} />
             <span>
               <Link href="/on-bilgilendirme-formu" target="_blank" className="font-semibold text-ink">Ön bilgilendirme formunu</Link> okudum.
             </span>
           </label>
           <label className="mt-2 flex items-start gap-3 text-body text-ink-soft">
-            <input type="checkbox" className="mt-0.5 size-5 shrink-0 accent-[var(--color-blue)]" checked={contract} onChange={(e) => setContract(e.target.checked)} />
+            <input type="checkbox" className="mt-0.5 size-5 shrink-0 accent-[var(--color-accent)]" checked={contract} onChange={(e) => setContract(e.target.checked)} />
             <span>
               <Link href="/mesafeli-satis-sozlesmesi" target="_blank" className="font-semibold text-ink">Mesafeli satış sözleşmesini</Link> kabul ediyorum. Kredilerin ödeme onaylanınca hesabıma anında tanımlanan dijital bir hizmet olduğunu ve bu nedenle cayma hakkım bulunmadığını biliyorum.
             </span>
@@ -51,7 +51,7 @@ export function PackageGrid({
         </fieldset>
       ) : null}
       {renew && (providers.length || demo) ? (
-        <div id="yenile" className="mt-4 scroll-mt-24 rounded-2xl border-2 border-blue bg-card p-5 shadow-card">
+        <div id="yenile" className="mt-4 scroll-mt-24 rounded-2xl border-2 border-accent bg-card p-5">
           <h3 className="text-lg font-bold">Ajans paketini yenile</h3>
           <p className="mt-1 text-body text-ink-soft">
             {renew.name}: <span className="tabular">{formatTry(renew.priceMinor)}</span>, <span className="tabular">{renew.credits}</span> kredi. Yeni ay, süren dönemin bittiği andan başlar.
@@ -78,10 +78,10 @@ export function PackageGrid({
       ) : null}
       <div className="mt-4 grid gap-4 md:grid-cols-2 xl:grid-cols-3">
         {packages.map((p) => (
-          <div key={p.id} className="flex flex-col rounded-2xl border border-line bg-card p-5 shadow-card">
+          <div key={p.id} className="flex flex-col rounded-2xl border border-line bg-card p-5">
             <div className="flex items-baseline justify-between gap-3">
               <h3 className="text-lg font-bold">{p.name}</h3>
-              <span className="font-display text-2xl font-semibold tabular">
+              <span className="font-display text-xl tabular">
                 {formatTry(p.priceMinor)}
                 {p.plan ? <span className="text-body font-semibold text-muted"> / ay</span> : null}
               </span>

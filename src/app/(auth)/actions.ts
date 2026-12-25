@@ -3,7 +3,8 @@
 import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { z } from "zod";
-import { getRepo } from "@/lib/data";
+import { RECOVERY_COOKIE, verifyRecoveryProof } from "@/lib/auth/recovery";
+import { getCurrentUser, getRepo } from "@/lib/data";
 import { WORKSPACE_COOKIE } from "@/lib/data/workspace";
 import { LEGAL_VERSIONS } from "@/lib/legal";
 import { attachInvite } from "@/lib/growth/service";
@@ -82,6 +83,29 @@ export async function signUpAction(_prev: AuthFormState, form: FormData): Promis
     return { error: null, info: "Hesabın oluşturuldu. E-posta adresine gelen doğrulama bağlantısına tıklayınca 3 ücretsiz kredinle başlayabilirsin.", email: rawEmail };
   }
   redirect("/panel/baslangic");
+}
+
+export async function requestResetAction(_prev: AuthFormState, form: FormData): Promise<AuthFormState> {
+  const email = emailSchema.safeParse(form.get("email"));
+  if (!email.success) return { error: email.error.issues[0].message, email: String(form.get("email") ?? "") };
+  if (await limited("reset", email.data)) return { error: "Çok fazla deneme yapıldı. Birkaç dakika sonra tekrar deneyin.", email: email.data };
+  // Same answer whether or not the address has an account.
+  await getRepo().requestPasswordReset(email.data);
+  return { error: null, info: "Bu adresle bir hesap varsa şifre yenileme bağlantısını gönderdik. Bağlantı bir saat geçerlidir; gelen kutunda yoksa gereksiz klasörüne de bak.", email: email.data };
+}
+
+export async function updatePasswordAction(_prev: AuthFormState, form: FormData): Promise<AuthFormState> {
+  const jar = await cookies();
+  const user = await getCurrentUser();
+  if (!user || !verifyRecoveryProof(jar.get(RECOVERY_COOKIE)?.value, user.id)) redirect("/sifremi-unuttum?durum=gecersiz");
+  const password = signUpSchema.shape.password.safeParse(form.get("password"));
+  if (!password.success) return { error: password.error.issues[0].message };
+  if (form.get("password") !== form.get("password2")) return { error: "İki şifre aynı değil. Yeniden yaz." };
+  const res = await getRepo().updatePassword(password.data);
+  if (res === "same_password") return { error: "Yeni şifre eskisinden farklı olmalı." };
+  if (res !== "ok") return { error: AUTH_MESSAGES[res] ?? AUTH_MESSAGES.error };
+  jar.delete(RECOVERY_COOKIE);
+  redirect("/panel?durum=sifre-yenilendi");
 }
 
 export async function signOutAction() {

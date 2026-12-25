@@ -53,6 +53,36 @@ describe("demo (memory) backend mirrors the database guarantees", () => {
     expect(await r.getBalance()).toBe(2);
   });
 
+  it("resets a forgotten password with a one-time link and proves the recovery session", async () => {
+    vi.stubEnv("APP_MODE", "demo");
+    const { MemoryOutbox } = await import("@/lib/email/provider");
+    const box = MemoryOutbox.messages();
+    box.length = 0;
+    await as("a").requestPasswordReset("yok@example.com");
+    expect(box).toHaveLength(0);
+    await as("a").requestPasswordReset("A@example.com");
+    const token = /token_hash=([0-9a-f]+)&type=recovery/.exec(box[0].text)![1];
+    jars.b.clear();
+    expect(await as("b").confirmPasswordReset("yanlis")).toBeNull();
+    const user = (await as("b").confirmPasswordReset(token))!;
+    expect(user.email).toBe("a@example.com");
+    expect(await as("b").confirmPasswordReset(token)).toBeNull();
+    expect(await as("b").updatePassword("kisa")).toBe("weak_password");
+    expect(await as("b").updatePassword("Test-sifre-123")).toBe("same_password");
+    expect(await as("b").updatePassword("Yeni-sifre-456")).toBe("ok");
+    expect((await as("b").signIn("a@example.com", "Test-sifre-123")).ok).toBe(false);
+    expect((await as("b").signIn("a@example.com", "Yeni-sifre-456")).ok).toBe(true);
+
+    const { recoveryProof, verifyRecoveryProof } = await import("@/lib/auth/recovery");
+    const proof = recoveryProof(user.id, 1_000_000);
+    expect(verifyRecoveryProof(proof, user.id, 1_000_000)).toBe(true);
+    expect(verifyRecoveryProof(proof, "baska", 1_000_000)).toBe(false);
+    expect(verifyRecoveryProof(proof, user.id, 1_000_000 + 16 * 60_000)).toBe(false);
+    expect(verifyRecoveryProof(proof.replace(/.$/, (c) => (c === "0" ? "1" : "0")), user.id, 1_000_000)).toBe(false);
+    expect(verifyRecoveryProof(undefined, user.id)).toBe(false);
+    vi.unstubAllEnvs();
+  });
+
   it("deduplicates a double click with the same request id", async () => {
     const id = randomUUID();
     const [x, y] = await Promise.all([as("a").startAnalysis(params(id)), as("a").startAnalysis(params(id))]);

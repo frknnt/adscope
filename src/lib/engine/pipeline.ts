@@ -5,6 +5,7 @@ import { buildDmKit } from "./dm";
 import { ruleAppliesTo } from "@/lib/platforms";
 import { landingChecks } from "./landing";
 import { seasonFindings } from "./season-notes";
+import { adQuality, type QualityWeights } from "./quality";
 import { buildVideoReview, videoFindings } from "./video";
 import { buildSafeText, buildVariants } from "./rewrite";
 import { runRuleEngine, severityFor } from "./rule-engine";
@@ -70,6 +71,8 @@ export async function runPipeline(params: {
   ai?: AiProvider | null;
   /** The image creative, or a video's frames in time order. Sent to the AI provider only. */
   images?: { base64: string; mime: "image/jpeg" | "image/png" | "image/webp"; label?: string }[];
+  /** Approved quality weights (P13.2); version 1 when omitted. */
+  qualityWeights?: QualityWeights;
 }): Promise<PipelineOutput> {
   const { input } = params;
   // Never let draft/retired rules into the engine.
@@ -122,6 +125,10 @@ export async function runPipeline(params: {
 
   const { breakdown, meta, legal, creative } = buildBreakdown(input, findings, visual, landingReport);
   breakdown.video = videoReview;
+  breakdown.quality = adQuality(input, params.qualityWeights, {
+    hook: ai?.ok ? (ai.data.video?.hook_note_tr ?? null) : null,
+    readability: ai?.ok ? ai.data.visual.notes_tr : null,
+  });
   const banned = input.brandVoice?.bannedWords ?? [];
   const dm = buildDmKit(input, rules);
   breakdown.dm = banned.length

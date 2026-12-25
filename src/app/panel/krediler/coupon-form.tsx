@@ -21,8 +21,8 @@ export function CouponForm({ packages }: { packages: { id: string; name: string 
       <button type="submit" disabled={pending} className="min-h-11 rounded-xl bg-ink px-5 text-small font-semibold text-paper disabled:opacity-50">
         {pending ? "Kontrol ediliyor…" : "Kuponu uygula"}
       </button>
-      {state.error ? <p role="alert" className="text-small font-medium text-coral-deep sm:col-span-3">{state.error}</p> : null}
-      {state.ok ? <p role="status" className="text-small font-medium text-green sm:col-span-3">{state.ok}</p> : null}
+      {state.error ? <p role="alert" className="text-small font-medium text-risk-high sm:col-span-3">{state.error}</p> : null}
+      {state.ok ? <p role="status" className="text-small font-medium text-risk-low sm:col-span-3">{state.ok}</p> : null}
     </form>
   );
 }

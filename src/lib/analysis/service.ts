@@ -1,4 +1,5 @@
 import "server-only";
+import { currentQualityWeights } from "@/lib/calibration/service";
 import { SECTOR_IDS } from "@/lib/sectors";
 import { createHash } from "node:crypto";
 import { z } from "zod";
@@ -281,7 +282,7 @@ export async function runAnalysisRequest(form: AnalysisForm, media: MediaUpload,
       today: seasonToday(),
     };
     const images = ai ? pickImagesForAi(media.kind, files, form.video?.frameTimesMs ?? []) : [];
-    const { result, ai: aiRun } = await runPipeline({ input, rules, ai, images });
+    const { result, ai: aiRun } = await runPipeline({ input, rules, ai, images, qualityWeights: await currentQualityWeights() });
     if (aiRun) {
       await repo.recordAiRun({
         analysisId,

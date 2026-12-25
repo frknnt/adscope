@@ -1,7 +1,8 @@
-import { bulkUrl, checkUrl, getSite } from "./shared.js";
+import { bulkUrl, checkUrl, getSite, pinUrl } from "./shared.js";
 
 const MENU_TEXT = "adscope-check-selection";
 const MENU_PAGE = "adscope-check-page";
+const MENU_PIN = "adscope-pin-page";
 const MENU_BULK = "adscope-bulk-selection";
 
 chrome.runtime.onInstalled.addListener(() => {
@@ -15,6 +16,8 @@ chrome.runtime.onInstalled.addListener(() => {
       contexts: ["page"],
       documentUrlPatterns: ["https://*/*", "http://*/*"],
     });
+    // Works on a link or on the page itself; only the address is passed on.
+    chrome.contextMenus.create({ id: MENU_PIN, title: "Panoma kaydet", contexts: ["page", "link"], documentUrlPatterns: ["https://*/*", "http://*/*"] });
   });
 });
 
@@ -27,7 +30,9 @@ chrome.contextMenus.onClicked.addListener(async (info, tab) => {
   }
   let url = null;
   if (info.menuItemId === MENU_TEXT && info.selectionText) url = checkUrl(site, { text: info.selectionText });
-  if (info.menuItemId === MENU_PAGE && tab?.url) url = checkUrl(site, { landing: tab.url });
+  // info.pageUrl is part of the click itself; tab.url would need an extra permission.
+  if (info.menuItemId === MENU_PAGE && info.pageUrl) url = checkUrl(site, { landing: info.pageUrl });
+  if (info.menuItemId === MENU_PIN) url = pinUrl(site, info.linkUrl || info.pageUrl || "");
   if (info.menuItemId === MENU_BULK && info.selectionText) url = bulkUrl(site, info.selectionText);
   if (url) await chrome.tabs.create({ url, index: tab ? tab.index + 1 : undefined });
 });

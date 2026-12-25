@@ -33,7 +33,7 @@ async function bitmapFrom(blob: Blob): Promise<FrameImage> {
   return { source: bmp, width: bmp.width, height: bmp.height };
 }
 
-const SEVERITY_CLASS = { red: "bg-coral-tint", yellow: "bg-amber-tint", info: "bg-info-tint" } as const;
+const SEVERITY_CLASS = { red: "bg-risk-high-tint", yellow: "bg-risk-mid-tint", info: "bg-info-tint" } as const;
 
 export function VideoMaker({ brands, creatives, defaultSector, voiceovers = [] }: { brands: BrandOpt[]; creatives: { href: string; label: string }[]; defaultSector: Sector; voiceovers?: VoiceoverOpt[] }) {
   const canvas = useRef<HTMLCanvasElement>(null);
@@ -242,7 +242,7 @@ export function VideoMaker({ brands, creatives, defaultSector, voiceovers = [] }
   return (
     <div className="grid gap-8 xl:grid-cols-[minmax(0,26rem)_minmax(0,1fr)]">
       <form
-        className="grid content-start gap-4 rounded-2xl border border-line bg-card p-4 shadow-card sm:p-5"
+        className="grid content-start gap-4 rounded-2xl border border-line bg-card p-4 sm:p-5"
         onSubmit={(e) => {
           e.preventDefault();
           void render();
@@ -269,7 +269,7 @@ export function VideoMaker({ brands, creatives, defaultSector, voiceovers = [] }
             <div key={s.key} className="grid gap-1.5 rounded-xl border border-line p-3">
               <div className="flex items-center justify-between gap-2">
                 <span className="min-w-0 truncate text-meta font-semibold">{i + 1}. {s.label}</span>
-                <button type="button" onClick={() => (setSources((x) => x.filter((y) => y.key !== s.key)), setCaptions((c) => c.filter((_, j) => j !== i)))} className="min-h-9 text-meta font-semibold text-coral-deep">
+                <button type="button" onClick={() => (setSources((x) => x.filter((y) => y.key !== s.key)), setCaptions((c) => c.filter((_, j) => j !== i)))} className="min-h-9 text-meta font-semibold text-risk-high">
                   Çıkar<span className="sr-only">: görsel {i + 1}</span>
                 </button>
               </div>
@@ -284,7 +284,10 @@ export function VideoMaker({ brands, creatives, defaultSector, voiceovers = [] }
           <select id="video-marka" value={brandId} onChange={(e) => {
             const b = brands.find((x) => x.id === e.target.value);
             setBrandId(e.target.value);
-            if (b) (setBrandName(b.name), setCta((c) => c || b.preferredCta || ""));
+            if (b) {
+              setBrandName(b.name);
+              setCta((c) => c || b.preferredCta || "");
+            }
           }} className={selectClass}>
             <option value="">Markasız</option>
             {brands.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
@@ -388,7 +391,7 @@ export function VideoMaker({ brands, creatives, defaultSector, voiceovers = [] }
           {busy ? `Video kaydediliyor… %${Math.round((progress ?? 0) * 100)}` : "Videoyu oluştur · ücretsiz"}
         </button>
         <p className="text-meta text-muted">Video bu cihazda, gerçek zamanlı kaydedilir; görseller ve yüklediğin ses sunucuya gönderilmez. Kayıt bitene kadar sekmeyi açık tut.</p>
-        {error ? <p role="alert" className="rounded-xl bg-coral-tint px-4 py-3 text-body font-medium text-coral-deep">{error}</p> : null}
+        {error ? <p role="alert" className="rounded-xl bg-risk-high-tint px-4 py-3 text-body font-medium text-risk-high">{error}</p> : null}
       </form>
 
       <section aria-labelledby="video-onizleme" className="grid content-start gap-4">
@@ -400,7 +403,7 @@ export function VideoMaker({ brands, creatives, defaultSector, voiceovers = [] }
             {video ? (
               <>
                 {/* All text, subtitles included, is burnt into the picture; no separate captions track. */}
-                {/* eslint-disable-next-line jsx-a11y/media-has-caption */}
+                { }
                 <video src={video.url} controls playsInline aria-label="Oluşturulan video" className="aspect-[9/16] w-full max-w-72 rounded-2xl bg-ink" />
                 <a href={video.url} download={`adscope-video-${timeline.duration}sn.${video.mime === "video/mp4" ? "mp4" : "webm"}`} className={`${buttonClass("primary")} w-full sm:w-auto`}>
                   Videoyu indir ({video.mime === "video/mp4" ? "MP4" : "WebM"})
@@ -423,10 +426,10 @@ export function VideoMaker({ brands, creatives, defaultSector, voiceovers = [] }
         {review ? (
           <div className="grid gap-3" aria-label="Video kontrolü">
             <h3 className="text-lg font-bold">Video kontrolü</h3>
-            <p className={`rounded-xl px-4 py-3 text-small text-ink ${review.hookStrong ? "bg-green-tint" : "bg-amber-tint"}`}>
+            <p className={`rounded-xl px-4 py-3 text-small text-ink ${review.hookStrong ? "bg-risk-low-tint" : "bg-risk-mid-tint"}`}>
               <strong>Kanca notu:</strong> {review.hookNote}
             </p>
-            {review.issues.length ? <p className="rounded-xl bg-amber-tint px-4 py-3 text-small text-ink">Ekrandaki yazılarda dikkat: {review.issues.join(" · ")}. Tam analizle ayrıntıları görebilirsin.</p> : <p className="text-small text-ink-soft">Ekrandaki yazılarda kural kartlarıyla eşleşme yok.</p>}
+            {review.issues.length ? <p className="rounded-xl bg-risk-mid-tint px-4 py-3 text-small text-ink">Ekrandaki yazılarda dikkat: {review.issues.join(" · ")}. Tam analizle ayrıntıları görebilirsin.</p> : <p className="text-small text-ink-soft">Ekrandaki yazılarda kural kartlarıyla eşleşme yok.</p>}
             <ul className="grid gap-2">
               {review.notes.map((n) => (
                 <li key={n.title} className={`rounded-xl px-4 py-3 text-small text-ink ${SEVERITY_CLASS[n.severity]}`}>

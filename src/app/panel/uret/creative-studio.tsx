@@ -3,11 +3,13 @@ import { RiskBadge } from "@/components/panel-ui";
 import { buttonClass, Disclaimer, inputClass, selectClass } from "@/components/ui";
 import { getRepo } from "@/lib/data";
 import type { Brand } from "@/lib/data/types";
-import { LAYOUTS } from "@/lib/creative/layouts";
+import { LAYOUTS, type PlanWarning } from "@/lib/creative/layouts";
 import { creativeQueryString, parseCreativeQuery } from "@/lib/creative/request";
 import { docFromTemplate, docWarnings } from "@/lib/creative/editor-service";
 import { creativeContext, CREATIVE_LIMITS, scoreCreative, warningsFor } from "@/lib/creative/service";
-import { CREATIVE_SIZE_IDS, CREATIVE_SIZES } from "@/lib/creative/sizes";
+import { CREATIVE_SIZES, isProductSize, SIZE_GROUPS } from "@/lib/creative/sizes";
+import { isLatin } from "@/lib/creative/script";
+import { TRANSLATION_NOTICE } from "@/lib/translate/languages";
 import { PLATFORM_IDS, PLATFORM_SHORT } from "@/lib/platforms";
 import type { Sector } from "@/lib/rules/catalog";
 import { SECTOR_IDS, SECTOR_INFO } from "@/lib/sectors";
@@ -24,6 +26,8 @@ export async function CreativeStudio({ sp, brands, defaultSector, balance }: { s
   const ctx = q.baslik ? await creativeContext(repo, { brandId: brand?.id ?? null, platform: q.platform, sector: q.sektor, headline: q.baslik, body: q.metin, cta: q.cta }) : null;
   const score = ctx ? await scoreCreative(repo, ctx) : null;
   const size = CREATIVE_SIZES[q.boyut];
+  // The rule cards are written for Turkish copy, so a score on translated text would mean nothing.
+  const translated = Boolean(q.dil) || !isLatin(`${q.baslik} ${q.metin} ${q.cta}`);
   // Brand templates (P10.3) appear next to the eight layouts; new copy is placed into each.
   const templates = ctx && brand ? await repo.listBrandTemplates(brand.id) : [];
   const templateCards = ctx
@@ -36,17 +40,17 @@ export async function CreativeStudio({ sp, brands, defaultSector, balance }: { s
         )
       ).filter((x) => x !== null)
     : [];
-  const cardFoot = (label: string, query: string, warnings: { kind: string; message: string }[], extra?: React.ReactNode) => (
+  const cardFoot = (label: string, query: string, warnings: PlanWarning[], extra?: React.ReactNode) => (
     <>
       {warnings.length ? (
         <ul className="grid gap-1.5" aria-label={`${label}: uyarılar`}>
-          {warnings.map((w, i) => <li key={`${w.kind}-${i}`} className="rounded-lg bg-amber-tint px-3 py-2 text-meta text-ink">{w.message}</li>)}
+          {warnings.map((w, i) => <li key={`${w.kind}-${i}`} className="rounded-lg bg-risk-mid-tint px-3 py-2 text-meta text-ink">{w.message}{w.ruleId ? <> <Link href={`/kurallar#${w.ruleId}`}>Kural kartı</Link></> : null}</li>)}
         </ul>
       ) : (
-        <p className="text-meta text-green">Taşma, güvenli alan ve kontrast sorunu yok.</p>
+        <p className="text-meta text-risk-low">Taşma, güvenli alan ve kontrast sorunu yok.</p>
       )}
       <div className="mt-auto grid gap-2">
-        <Link href={`/panel/uret/duzenle?${query}`} className="inline-flex min-h-10 w-fit items-center rounded-xl bg-ink px-3.5 text-small font-semibold text-paper no-underline hover:bg-navy-700">
+        <Link href={`/panel/uret/duzenle?${query}`} className="inline-flex min-h-10 w-fit items-center rounded-xl bg-ink px-3.5 text-small font-semibold text-paper no-underline hover:bg-ink-2">
           Düzenle<span className="sr-only">: {label}</span>
         </Link>
         {extra}
@@ -56,8 +60,9 @@ export async function CreativeStudio({ sp, brands, defaultSector, balance }: { s
 
   return (
     <div className="grid gap-8 xl:grid-cols-[minmax(0,24rem)_minmax(0,1fr)]">
-      <form method="get" action="/panel/uret" className="grid content-start gap-4 rounded-2xl border border-line bg-card p-5 shadow-card">
+      <form method="get" action="/panel/uret" className="grid content-start gap-4 rounded-2xl border border-line bg-card p-5">
         <input type="hidden" name="sekme" value="gorsel" />
+        {q.dil ? <input type="hidden" name="dil" value={q.dil} /> : null}
         <div className="flex flex-col gap-1.5">
           <label htmlFor="cr-baslik" className="text-sm font-semibold text-ink">Başlık</label>
           <input id="cr-baslik" name="baslik" required maxLength={CREATIVE_LIMITS.headline} defaultValue={q.baslik} className={inputClass} placeholder="ör. Sabah kahven artık evde" />
@@ -100,8 +105,11 @@ export async function CreativeStudio({ sp, brands, defaultSector, balance }: { s
         </fieldset>
         <fieldset>
           <legend className="text-small font-semibold text-ink">Önizleme boyutu</legend>
-          <div className="mt-2 grid grid-cols-2 gap-2">
-            {CREATIVE_SIZE_IDS.map((s) => (
+          {SIZE_GROUPS.map((g) => (
+          <div key={g.label} role="group" aria-label={g.label} className="mt-3">
+            <p className="text-meta font-semibold text-ink-soft">{g.label}</p>
+            <div className="mt-1.5 grid grid-cols-2 gap-2">
+            {g.ids.map((s) => (
               <label key={s} className="flex min-h-12 cursor-pointer items-center gap-2 rounded-lg border border-line px-3 py-1.5 text-small has-[:checked]:border-ink has-[:checked]:bg-paper-2">
                 <input type="radio" name="boyut" value={s} defaultChecked={q.boyut === s} className="accent-ink" />
                 <span>
@@ -110,7 +118,10 @@ export async function CreativeStudio({ sp, brands, defaultSector, balance }: { s
                 </span>
               </label>
             ))}
+            </div>
+            {g.note ? <p className="mt-1.5 text-meta text-muted">{g.note}</p> : null}
           </div>
+          ))}
         </fieldset>
         <button type="submit" className={buttonClass("accent")}>Önizlemeleri göster</button>
         <p className="text-meta text-muted">Önizleme ücretsizdir. Tam boyutlu PNG ya da tüm boyutlar ZIP olarak 1 kredi; dosyalar yalnızca senin erişebildiğin özel alanda 90 gün tutulur.</p>
@@ -124,7 +135,10 @@ export async function CreativeStudio({ sp, brands, defaultSector, balance }: { s
           </p>
         ) : (
           <>
-            <div className="mt-4 flex flex-wrap items-center gap-3 rounded-2xl border border-line bg-card p-4 shadow-card">
+            {translated ? (
+              <p className="mt-4 rounded-xl bg-risk-mid-tint px-4 py-3 text-small text-ink">{TRANSLATION_NOTICE} Kural puanı yalnızca Türkçe metin için hesaplanır, bu görsellerde gösterilmez.</p>
+            ) : (
+            <div className="mt-4 flex flex-wrap items-center gap-3 rounded-2xl border border-line bg-card p-4">
               <RiskBadge level={score!.metaLevel} score={score!.metaScore} label={`${PLATFORM_SHORT[q.platform]} kural puanı`} />
               <p className="min-w-0 flex-1 text-small text-ink-soft">
                 Görseldeki sözcükler kural motorundan geçti. Mevzuat riski: {LEGAL_LABEL[score!.legalLevel]}.{" "}
@@ -132,13 +146,15 @@ export async function CreativeStudio({ sp, brands, defaultSector, balance }: { s
                 <Link href={`/panel/yeni#${new URLSearchParams({ baslik: ctx.text.headline, metin: [ctx.text.body, ctx.text.cta].filter(Boolean).join(" "), platform: q.platform }).toString()}`}>Tam analiz başlat</Link>
               </p>
             </div>
+            )}
             {ctx.notes.map((n) => <p key={n} className="mt-3 rounded-xl bg-info-tint px-4 py-3 text-small text-info">{n}</p>)}
-            {balance < 1 ? <p className="mt-3 text-small text-coral-deep">İndirme için kredin yok. <Link href="/panel/krediler">Krediler</Link> sayfasından paket alabilirsin; önizleme ücretsiz.</p> : null}
+            {isProductSize(q.boyut) ? <p className="mt-3 rounded-xl bg-info-tint px-4 py-3 text-small text-info">Pazaryeri ürün görselleri çoğunlukla yazısız olur. Bir yerleşimi “Düzenle” ile aç, ürün fotoğrafını ekle ve “Yalnızca ürün” düğmesine bas: zemin beyaz olur, yazılar gizlenir.</p> : null}
+            {balance < 1 ? <p className="mt-3 text-small text-accent">İndirme için kredin yok. <Link href="/panel/krediler">Krediler</Link> sayfasından paket alabilirsin; önizleme ücretsiz.</p> : null}
             <ul className={`mt-6 grid gap-5 ${q.boyut === "yatay" ? "lg:grid-cols-2" : "sm:grid-cols-2 2xl:grid-cols-3"}`}>
               {LAYOUTS.map((l) => {
                 const warnings = warningsFor(ctx, l.id, q.boyut);
                 return (
-                  <li key={l.id} className="flex flex-col overflow-hidden rounded-2xl border border-line bg-card shadow-card">
+                  <li key={l.id} className="flex flex-col overflow-hidden rounded-2xl border border-line bg-card">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img
                       src={`/api/creative/preview?${creativeQueryString(q, { yerlesim: l.id, sablon: null })}`}
@@ -154,7 +170,7 @@ export async function CreativeStudio({ sp, brands, defaultSector, balance }: { s
                           <h3 className="font-bold">{l.label}</h3>
                           <p className="text-meta text-muted">{l.note}</p>
                         </div>
-                        <RiskBadge level={score!.metaLevel} score={score!.metaScore} label="Kural puanı" className="shrink-0" />
+                        {translated ? null : <RiskBadge level={score!.metaLevel} score={score!.metaScore} label="Kural puanı" className="shrink-0" />}
                       </div>
                       {cardFoot(l.label, creativeQueryString(q, { yerlesim: l.id, sablon: null }), warnings, <CreativeDownload layout={l.id} layoutLabel={l.label} size={q.boyut} sizeLabel={size.label} query={creativeQueryString(q, { yerlesim: l.id, sablon: null })} disabled={balance < 1} />)}
                     </div>
@@ -170,7 +186,7 @@ export async function CreativeStudio({ sp, brands, defaultSector, balance }: { s
                     {templateCards.map(({ t, warnings }) => {
                       const query = creativeQueryString(q, { sablon: t.id });
                       return (
-                        <li key={t.id} className="flex flex-col overflow-hidden rounded-2xl border border-line bg-card shadow-card">
+                        <li key={t.id} className="flex flex-col overflow-hidden rounded-2xl border border-line bg-card">
                           {/* eslint-disable-next-line @next/next/no-img-element */}
                           <img src={`/api/creative/preview?${query}`} alt={`${t.name} şablonu, ${size.label} önizleme`} width={Math.round(size.w * 0.4)} height={Math.round(size.h * 0.4)} loading="lazy" className="h-auto w-full border-b border-line bg-paper-2" />
                           <div className="flex flex-1 flex-col gap-3 p-4">
@@ -179,7 +195,7 @@ export async function CreativeStudio({ sp, brands, defaultSector, balance }: { s
                                 <h4 className="font-bold">{t.name}</h4>
                                 <p className="text-meta text-muted">Markanın şablonu. Sığmayan metin küçülür, gerekirse kısaltılır.</p>
                               </div>
-                              <RiskBadge level={score!.metaLevel} score={score!.metaScore} label="Kural puanı" className="shrink-0" />
+                              {translated ? null : <RiskBadge level={score!.metaLevel} score={score!.metaScore} label="Kural puanı" className="shrink-0" />}
                             </div>
                             {cardFoot(
                               t.name,
@@ -190,7 +206,7 @@ export async function CreativeStudio({ sp, brands, defaultSector, balance }: { s
                                 <form action={deleteTemplateAction}>
                                   <input type="hidden" name="id" value={t.id} />
                                   <input type="hidden" name="back" value={`/panel/uret?sekme=gorsel&${creativeQueryString(q, { sablon: null })}#marka-sablonlari`} />
-                                  <button type="submit" className="inline-flex min-h-10 items-center rounded-lg px-2 text-meta font-semibold text-coral-deep hover:bg-coral-tint">
+                                  <button type="submit" className="inline-flex min-h-10 items-center rounded-lg px-2 text-meta font-semibold text-risk-high hover:bg-risk-high-tint">
                                     Şablonu sil<span className="sr-only">: {t.name}</span>
                                   </button>
                                 </form>

@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { startTransition, useActionState, useEffect, useRef, useState } from "react";
+import { IconUpload } from "@/components/icons";
 import { Button, inputClass, selectClass } from "@/components/ui";
 import { FIELD_LABEL, PERF_FIELDS, REQUIRED_FIELDS, type Mapping } from "@/lib/performance/report";
 import { importReportAction, inspectReportAction, type ImportState, type InspectState } from "./actions";
@@ -36,21 +37,25 @@ export function ImportForm() {
   const missing = REQUIRED_FIELDS.filter((f) => mapping[f] === undefined);
 
   return (
-    <div className="grid gap-4 rounded-2xl border border-line bg-card p-5 shadow-card">
+    <div className="grid gap-4 rounded-2xl border border-line bg-card p-5">
       <div className="grid gap-1.5">
-        <label htmlFor="perf-file" className="text-sm font-semibold text-ink">Reklam Yöneticisi dışa aktarımı (CSV ya da XLSX)</label>
-        <input
-          ref={fileRef}
-          id="perf-file"
-          type="file"
-          accept=".csv,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
-          onChange={(e) => pick(e.target.files?.[0] ?? null)}
-          className="block w-full text-small file:mr-3 file:min-h-11 file:rounded-xl file:border-0 file:bg-ink file:px-4 file:font-semibold file:text-paper"
-        />
+        <label htmlFor="perf-file" className="flex min-h-24 cursor-pointer flex-col items-center justify-center gap-1.5 rounded-2xl border-2 border-dashed border-line-strong px-4 py-5 text-center hover:border-ink focus-within:border-ink focus-within:ring-2 focus-within:ring-accent/40">
+          <IconUpload className="size-6 text-ink-soft" aria-hidden />
+          <span className="font-semibold text-ink">Reklam Yöneticisi dışa aktarımı (CSV ya da XLSX)</span>
+          <span className="max-w-full truncate text-meta text-muted">{file ? file.name : "Dosya seçmek için dokun"}</span>
+          <input
+            ref={fileRef}
+            id="perf-file"
+            type="file"
+            accept=".csv,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+            onChange={(e) => pick(e.target.files?.[0] ?? null)}
+            className="sr-only"
+          />
+        </label>
         <p className="text-meta text-muted">En fazla 5 MB ve 20.000 satır. Dosya saklanmaz; yalnızca reklam başına toplamlar kaydedilir. Formül hücreleri hesaplanmaz, metin olarak okunur.</p>
       </div>
       {inspecting ? <p className="text-small text-ink-soft">Dosya okunuyor…</p> : null}
-      {inspectState.error ? <p role="alert" className="rounded-xl bg-coral-tint px-4 py-3 text-body font-medium text-coral-deep">{inspectState.error}</p> : null}
+      {inspectState.error ? <p role="alert" className="rounded-xl bg-risk-high-tint px-4 py-3 text-body font-medium text-risk-high">{inspectState.error}</p> : null}
 
       {insp && file ? (
         <form
@@ -64,14 +69,14 @@ export function ImportForm() {
           <p className="text-small text-ink-soft">
             {insp.dataRows.toLocaleString("tr-TR")} satır okundu{insp.truncated ? " (ilk 20.000 satır kullanılacak)" : ""}. Sütunları kontrol et; bulamadıklarımızı sen seç.
           </p>
-          {missing.length ? <p className="rounded-xl bg-amber-tint px-4 py-3 text-small text-ink">Eşleşmeyen zorunlu sütun: {missing.map((f) => FIELD_LABEL[f]).join(", ")}. Aşağıdan dosyadaki karşılığını seç.</p> : null}
+          {missing.length ? <p className="rounded-xl bg-risk-mid-tint px-4 py-3 text-small text-ink">Eşleşmeyen zorunlu sütun: {missing.map((f) => FIELD_LABEL[f]).join(", ")}. Aşağıdan dosyadaki karşılığını seç.</p> : null}
           <fieldset className="grid gap-3 sm:grid-cols-2">
             <legend className="sr-only">Sütun eşleştirme</legend>
             {PERF_FIELDS.map((f) => (
               <div key={f} className="grid gap-1">
                 <label htmlFor={`map-${f}`} className="text-small font-semibold text-ink">
                   {FIELD_LABEL[f]}
-                  {REQUIRED_FIELDS.includes(f) ? <span className="text-coral-deep"> (zorunlu)</span> : null}
+                  {REQUIRED_FIELDS.includes(f) ? <span className="text-risk-high"> (zorunlu)</span> : null}
                 </label>
                 <select
                   id={`map-${f}`}
@@ -100,7 +105,7 @@ export function ImportForm() {
             <Button type="submit" variant="accent" disabled={importing || missing.length > 0}>{importing ? "İçe aktarılıyor…" : "Raporu içe aktar"}</Button>
             <button type="button" onClick={() => { setFile(null); if (fileRef.current) fileRef.current.value = ""; }} className="min-h-11 rounded-xl px-3 text-small font-semibold text-ink-soft hover:text-ink">Vazgeç</button>
           </div>
-          {importState.error ? <p role="alert" className="rounded-xl bg-coral-tint px-4 py-3 text-body font-medium text-coral-deep">{importState.error}</p> : null}
+          {importState.error ? <p role="alert" className="rounded-xl bg-risk-high-tint px-4 py-3 text-body font-medium text-risk-high">{importState.error}</p> : null}
         </form>
       ) : null}
     </div>

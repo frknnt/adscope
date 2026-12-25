@@ -22,8 +22,8 @@ export function AdjustForm({ userId, email }: { userId: string; email: string })
       <button type="submit" disabled={pending || Boolean(state.ok)} className="min-h-10 rounded-xl bg-ink px-4 text-small font-semibold text-paper disabled:opacity-50" aria-label={`${email} için krediyi düzelt`}>
         {pending ? "Yazılıyor…" : "Deftere yaz"}
       </button>
-      {state.error ? <p role="alert" className="text-meta font-medium text-coral-deep sm:col-span-3">{state.error}</p> : null}
-      {state.ok ? <p role="status" className="text-meta font-medium text-green sm:col-span-3">{state.ok} Yeni bir düzeltme için sayfayı yenile.</p> : null}
+      {state.error ? <p role="alert" className="text-meta font-medium text-risk-high sm:col-span-3">{state.error}</p> : null}
+      {state.ok ? <p role="status" className="text-meta font-medium text-risk-low sm:col-span-3">{state.ok} Yeni bir düzeltme için sayfayı yenile.</p> : null}
     </form>
   );
 }

@@ -3,59 +3,12 @@ import type { ComponentType, SVGProps } from "react";
 import { LEVEL_LABEL } from "@/components/risk";
 import type { Level } from "@/lib/engine/types";
 
-/* ---------- KpiCard: one real number with a label; "—" when there is no data yet. ---------- */
-
-export function KpiCard({
-  label,
-  value,
-  unit,
-  hint,
-  tone = "default",
-  Icon,
-  href,
-}: {
-  label: string;
-  value: number | null;
-  unit?: string;
-  hint?: string;
-  tone?: "default" | "warn" | "risk";
-  Icon?: ComponentType<SVGProps<SVGSVGElement>>;
-  href?: string;
-}) {
-  const toneClass = tone === "warn" ? "bg-amber-tint text-amber" : tone === "risk" ? "bg-coral-tint text-coral-deep" : "bg-blue-tint text-blue";
-  const body = (
-    <>
-      <span className="flex items-center justify-between gap-2">
-        <span className="text-meta font-semibold text-muted">{label}</span>
-        {Icon ? (
-          <span className={`inline-flex size-8 items-center justify-center rounded-lg ${toneClass}`} aria-hidden>
-            <Icon className="size-4" />
-          </span>
-        ) : null}
-      </span>
-      <span className="mt-2 block text-3xl font-extrabold tabular leading-none text-ink">
-        {value === null ? "—" : value}
-        {value !== null && unit ? <span className="ml-1 text-small font-semibold text-ink-soft">{unit}</span> : null}
-      </span>
-      {hint ? <span className="mt-2 block text-meta text-muted">{hint}</span> : null}
-    </>
-  );
-  const cls = "block rounded-2xl border border-line bg-card p-5 shadow-card no-underline";
-  return href ? (
-    <Link href={href} className={`${cls} transition-colors hover:border-line-strong`}>
-      {body}
-    </Link>
-  ) : (
-    <div className={cls}>{body}</div>
-  );
-}
-
 /* ---------- RiskBadge: colour + number + level name (colour never stands alone). ---------- */
 
 const BADGE: Record<Level, string> = {
-  low: "bg-green-tint text-green",
-  medium: "bg-amber-tint text-amber",
-  high: "bg-coral-tint text-coral-deep",
+  low: "bg-risk-low-tint text-risk-low",
+  medium: "bg-risk-mid-tint text-risk-mid",
+  high: "bg-risk-high-tint text-risk-high",
 };
 
 export function RiskBadge({ level, score, label = "Ret riski", className = "" }: { level: Level | null; score?: number | null; label?: string; className?: string }) {

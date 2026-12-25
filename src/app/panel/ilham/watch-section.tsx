@@ -34,7 +34,7 @@ export async function CompetitorWatchSection({ enabled }: { enabled: boolean }) 
                 </div>
                 <form action={deleteWatchAction}>
                   <input type="hidden" name="id" value={w.id} />
-                  <button type="submit" className="inline-flex min-h-11 items-center gap-1 rounded-lg px-2 text-meta font-semibold text-coral-deep" aria-label={`${w.term} izlemesini sil`}>
+                  <button type="submit" className="inline-flex min-h-11 items-center gap-1 rounded-lg px-2 text-meta font-semibold text-risk-high" aria-label={`${w.term} izlemesini sil`}>
                     <IconTrash className="size-4" aria-hidden /> Sil
                   </button>
                 </form>

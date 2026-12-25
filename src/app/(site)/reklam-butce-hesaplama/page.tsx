@@ -49,10 +49,9 @@ const jsonLd = {
 
 export default function BudgetPage() {
   return (
-    <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6 sm:py-16">
+    <div className="mx-auto max-w-[77.5rem] px-5 py-12 sm:px-6 sm:py-16">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} />
-      <p className="text-meta font-bold uppercase tracking-wide text-coral-deep">Ücretsiz · üyeliksiz</p>
-      <h1 className="mt-2 max-w-3xl font-display text-4xl font-semibold leading-tight sm:text-[3.2rem]">Reklam bütçe ve kâr hesaplayıcı</h1>
+      <h1 className="max-w-3xl font-display text-4xl leading-tight sm:text-[3.2rem]">Reklam bütçe ve kâr hesaplayıcı</h1>
       <p className="mt-4 max-w-2xl text-lg leading-relaxed text-ink-soft">
         Ürün başına ne kadar reklam harcayabileceğini, başa baş ROAS&apos;ı ve aylık kâr senaryolarını gör. Hesap tamamen tarayıcında yapılır; girdiğin rakamlar hiçbir yere gönderilmez ve saklanmaz.
       </p>
@@ -61,7 +60,7 @@ export default function BudgetPage() {
       </div>
 
       <section aria-labelledby="sss" className="mt-16 max-w-3xl">
-        <h2 id="sss" className="font-display text-2xl font-semibold">Sık sorulanlar</h2>
+        <h2 id="sss" className="font-display text-2xl">Sık sorulanlar</h2>
         <dl className="mt-4 grid gap-4">
           {FAQ.map((f) => (
             <div key={f.q} className="rounded-2xl border border-line bg-card p-5">
@@ -72,9 +71,9 @@ export default function BudgetPage() {
         </dl>
       </section>
 
-      <section aria-labelledby="sonraki" className="mt-12 flex flex-col items-start gap-4 rounded-2xl bg-navy-950 p-6 text-paper sm:flex-row sm:items-center sm:justify-between sm:p-8">
+      <section aria-labelledby="sonraki" className="mt-12 flex flex-col items-start gap-4 rounded-2xl bg-ink p-6 text-paper sm:flex-row sm:items-center sm:justify-between sm:p-8">
         <div>
-          <h2 id="sonraki" className="font-display text-2xl font-semibold">Bütçe hazır, peki reklam metni?</h2>
+          <h2 id="sonraki" className="font-display text-2xl">Bütçe hazır, peki reklam metni?</h2>
           <p className="mt-2 max-w-xl text-paper/80">Reddedilen bir reklam bütçeyi boşa harcatır. Metnini yayından önce ücretsiz kontrol et.</p>
         </div>
         <Link href="/reklamim-reddedilir-mi" className={buttonClass("accent", "shrink-0")}>Reklamımı ücretsiz kontrol et</Link>

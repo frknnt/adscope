@@ -9,7 +9,7 @@ export function AdThumb({ id, mediaType, className = "" }: { id: string; mediaTy
   const [failed, setFailed] = useState(false);
   const src = `/api/analyses/${id}/asset${mediaType === "video" ? "?frame=0" : ""}`;
   return (
-    <div className={`relative overflow-hidden bg-tint ${className}`}>
+    <div className={`relative overflow-hidden bg-paper-2 ${className}`}>
       {failed ? (
         <span className="absolute inset-0 flex items-center justify-center text-muted" aria-hidden>
           {mediaType === "video" ? <IconVideo className="size-8" /> : <IconImage className="size-8" />}
@@ -66,7 +66,7 @@ export function Menu({ label, items, trigger, triggerClassName }: { label: strin
   }
 
   const itemCls = (danger?: boolean) =>
-    `flex min-h-11 w-full items-center rounded-lg px-3 text-left text-small font-semibold no-underline outline-none focus-visible:bg-paper-2 hover:bg-paper-2 ${danger ? "text-coral-deep" : "text-ink"}`;
+    `flex min-h-11 w-full items-center rounded-lg px-3 text-left text-small font-semibold no-underline outline-none focus-visible:bg-paper-2 hover:bg-paper-2 ${danger ? "text-risk-high" : "text-ink"}`;
 
   return (
     <div ref={wrap} className="relative">

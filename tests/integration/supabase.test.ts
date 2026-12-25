@@ -286,6 +286,10 @@ describe.skipIf(!reachable)("Supabase: auth, RLS, storage, credits", () => {
     const own = await a.client.from("profiles").update({ season_reminders: true }).eq("id", a.id).select("season_reminders");
     expect(own.data?.[0]?.season_reminders).toBe(true);
     const other = await a.client.from("profiles").update({ season_reminders: true }).eq("id", b.id).select();
+    // The panel appearance follows the same rules, and only the three known values are stored.
+    expect((await a.client.from("profiles").update({ panel_theme: "acik" }).eq("id", a.id).select("panel_theme")).data).toEqual([{ panel_theme: "acik" }]);
+    expect((await a.client.from("profiles").update({ panel_theme: "mor" }).eq("id", a.id)).error).not.toBeNull();
+    expect((await a.client.from("profiles").update({ panel_theme: "acik" }).eq("id", b.id).select()).data).toEqual([]);
     expect(other.data ?? []).toHaveLength(0);
     expect((await a.client.from("season_reminder_log").insert({ user_id: a.id, event_key: "x-2027" })).error).not.toBeNull();
     expect((await admin().from("season_reminder_log").insert({ user_id: a.id, event_key: "efsane-cuma-2027" })).error).toBeNull();
@@ -466,6 +470,17 @@ describe.skipIf(!reachable)("Supabase: agency mode, feedback, review links, API 
     expect(dup.error?.code).toBe("23505");
     const bad = await owner.client.from("inspiration_pins").insert({ ad_archive_id: "abc", country: "DE" });
     expect(bad.error).not.toBeNull();
+    // A saved link holds the address and the user's own words, never the advertiser's name or text.
+    const url = `https://ornek.com/${randomUUID()}`;
+    const link = await owner.client.from("inspiration_pins").insert({ source_url: url, platform: "tiktok", note: "Açılış güzel", folder: "Kış", tags: ["kahve"] }).select("id").single();
+    expect(link.error).toBeNull();
+    expect((await owner.client.from("inspiration_pins").insert({ source_url: url })).error?.code).toBe("23505");
+    expect((await owner.client.from("inspiration_pins").insert({ source_url: `${url}/2`, body: "Rakibin metni" })).error?.code).toBe("23514");
+    expect((await owner.client.from("inspiration_pins").insert({ source_url: "javascript:alert(1)" })).error?.code).toBe("23514");
+    expect((await owner.client.from("inspiration_pins").insert({ note: "kaynaksız" })).error?.code).toBe("23514");
+    expect((await owner.client.from("inspiration_pins").update({ note: "Yeni not", tags: ["çay"] }, { count: "exact" }).eq("id", link.data!.id)).count).toBe(1);
+    expect((await owner.client.from("inspiration_pins").update({ source_url: "https://baska.com" }).eq("id", link.data!.id)).error?.code).toBe("42501");
+    expect((await stranger.client.from("inspiration_pins").update({ note: "x" }, { count: "exact" }).eq("id", link.data!.id)).count ?? 0).toBe(0);
     const other = await viewer.client.from("inspiration_pins").select("id");
     expect(other.data ?? []).toHaveLength(0);
   });
@@ -492,6 +507,10 @@ describe.skipIf(!reachable)("Supabase: agency mode, feedback, review links, API 
     expect((broke.data as { status: string }[])[0].status).toBe("insufficient_credits");
     expect((await stranger.client.from("generations").select("id")).data ?? []).toHaveLength(0);
     // Clients cannot call the RPC themselves.
+    // Translations are a known kind; anything outside the list is refused.
+    const kind = (p_kind: string) => admin().rpc("record_generation", { p_user_id: owner.id, p_client_request_id: randomUUID(), p_kind, p_credit_cost: 0, p_brand_id: null, p_platform: "meta", p_output: {} });
+    expect((await kind("translation")).error).toBeNull();
+    expect((await kind("baska")).error).not.toBeNull();
     const self = await owner.client.rpc("record_generation", { p_user_id: owner.id, p_client_request_id: randomUUID(), p_kind: "copy", p_credit_cost: 0, p_brand_id: null, p_platform: null, p_output: {} });
     expect(self.error).not.toBeNull();
   });
@@ -554,6 +573,33 @@ describe.skipIf(!reachable)("Supabase: agency mode, feedback, review links, API 
     expect((await owner.client.from("performance_rows").update({ spend: 1 }).eq("import_id", imp.data!.id)).error).not.toBeNull();
   });
 
+  it("calibration: samples use opted-in imports only, carry no ids, and clients can neither call nor read any of it", async () => {
+    const owner = await newUser();
+    const a = (await startAnalysis(owner.id)).analysis_id;
+    const done = await admin().from("analyses").update({ status: "completed", meta_risk_score: 5, creative_score: 50, legal_risk_level: "low", score_breakdown: { quality: { items: [{ key: "hook", score: 77 }] } } }).eq("id", a);
+    expect(done.error).toBeNull();
+    const currency = "XTS"; // test currency code, so rows of other tests never match
+    const imp = await owner.client.from("performance_imports").insert({ user_id: owner.id, label: "Kalibrasyon", currency }).select("id").single();
+    const row = { import_id: imp.data!.id, user_id: owner.id, ad_name: "Gizli reklam", analysis_id: a, spend: 10, impressions: 500, clicks: 5 };
+    expect((await owner.client.from("performance_rows").insert([row, row])).error).toBeNull();
+    const mine = async () => {
+      const { data, error } = await admin().rpc("calibration_samples");
+      expect(error).toBeNull();
+      return (data as { currency: string }[]).filter((x) => x.currency === currency);
+    };
+    expect(await mine()).toHaveLength(0);
+    await owner.client.from("performance_imports").update({ share_consent: true }).eq("id", imp.data!.id);
+    const got = await mine();
+    expect(got).toHaveLength(1);
+    expect(got[0]).toMatchObject({ impressions: 1000, clicks: 10, scores: { hook: 77 } });
+    expect(JSON.stringify(got)).not.toMatch(new RegExp(`Gizli|${owner.id}|${a}`));
+
+    expect((await owner.client.rpc("calibration_samples")).error).not.toBeNull();
+    for (const t of ["calibration_runs", "quality_weight_versions"]) expect((await owner.client.from(t).select("*").limit(1)).error?.code, t).toBe("42501");
+    expect((await owner.client.from("calibration_runs").insert({ period: "2020-01", status: "ok", ad_count: 1, account_count: 1 })).error).not.toBeNull();
+    await owner.client.from("performance_imports").delete().eq("id", imp.data!.id);
+  });
+
   it("admin: client roles cannot read the audit log or call admin functions, and cannot make themselves admin", async () => {
     expect((await owner.client.from("admin_audit_log").select("id").limit(1)).error?.code).toBe("42501");
     expect((await owner.client.from("admin_audit_log").insert({ admin_id: owner.id, action: "credit_adjustment" })).error).not.toBeNull();
@@ -577,7 +623,7 @@ describe.skipIf(!reachable)("Supabase: agency mode, feedback, review links, API 
 describe.skipIf(!reachable)("Supabase: client role privileges", () => {
   it("client roles have no blanket privileges on newer tables", async () => {
     const anon = createClient(URL_, PUB, opts);
-    for (const t of ["team_members", "team_invites", "finding_feedback", "review_shares", "newsletter_log", "api_keys", "inspiration_pins", "season_reminder_log", "generations", "audiences", "performance_imports", "performance_rows", "competitor_watches", "admin_audit_log", "coupons", "coupon_redemptions", "invite_codes", "referrals", "referral_email_claims", "affiliate_commissions", "welcome_email_log", "rate_limit_buckets", "jobs", "api_webhooks", "api_usage", "brand_templates", "approval_links", "approval_decisions", "plan_periods"]) {
+    for (const t of ["team_members", "team_invites", "finding_feedback", "review_shares", "newsletter_log", "api_keys", "inspiration_pins", "season_reminder_log", "generations", "audiences", "performance_imports", "performance_rows", "competitor_watches", "admin_audit_log", "coupons", "coupon_redemptions", "invite_codes", "referrals", "referral_email_claims", "affiliate_commissions", "welcome_email_log", "rate_limit_buckets", "jobs", "api_webhooks", "api_usage", "brand_templates", "approval_links", "approval_decisions", "plan_periods", "calibration_runs", "quality_weight_versions"]) {
       const r = await anon.from(t).select("*").limit(1);
       expect(r.error?.code, t).toBe("42501");
     }

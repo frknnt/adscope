@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { requirePanelUser } from "@/app/panel/guard";
 import { RiskBadge } from "@/components/panel-ui";
-import { Disclaimer } from "@/components/ui";
+import { Marker } from "@/components/marker";
+import { Disclaimer, EmptyState } from "@/components/ui";
 import { getRepo } from "@/lib/data";
 import type { PerformanceRow } from "@/lib/data/types";
 import { bestAndWorst, metricsOf, riskVsPerformance, totals, type RankBy } from "@/lib/performance/report";
@@ -51,7 +52,7 @@ export default async function PerformancePage({ searchParams }: { searchParams: 
 
   return (
     <div>
-      <h1 className="font-display text-4xl font-semibold leading-tight">Performans</h1>
+      <h1 className="font-display text-title">Performans</h1>
       <p className="mt-2 max-w-2xl text-ink-soft">
         Meta Reklam Yöneticisi&apos;nden dışa aktardığın raporu yükle; hesap bağlamadan harcama, tıklama, dönüşüm ve ROAS&apos;ı gör, AdScope analizlerinin ret riskiyle karşılaştır.
       </p>
@@ -73,7 +74,7 @@ export default async function PerformancePage({ searchParams }: { searchParams: 
               <ul className="mt-3 grid gap-2">
                 {imports.map((i) => (
                   <li key={i.id}>
-                    <Link href={`/panel/performans?rapor=${i.id}#rapor`} className={`flex items-center justify-between gap-3 rounded-xl border px-4 py-2.5 text-small no-underline ${i.id === report?.import.id ? "border-blue bg-blue-tint/40" : "border-line bg-card hover:border-line-strong"}`}>
+                    <Link href={`/panel/performans?rapor=${i.id}#rapor`} className={`flex items-center justify-between gap-3 rounded-xl border px-4 py-2.5 text-small no-underline ${i.id === report?.import.id ? "border-accent bg-accent-tint/40" : "border-line bg-card hover:border-line-strong"}`}>
                       <span className="min-w-0 truncate font-semibold text-ink">{i.label}</span>
                       <span className="shrink-0 text-meta text-muted">{i.adCount} reklam</span>
                     </Link>
@@ -86,12 +87,18 @@ export default async function PerformancePage({ searchParams }: { searchParams: 
 
         <section id="rapor" aria-labelledby="rapor-baslik" className="min-w-0">
           {!report || !view ? (
-            <p className="rounded-2xl border border-dashed border-line-strong bg-card px-6 py-10 text-center text-ink-soft">Henüz rapor yok. Soldan bir dışa aktarım dosyası yükle.</p>
+            <EmptyState title="Henüz rapor yok.">
+              <p>Reklam Yöneticisi dosyanı yüklediğinde harcama, dönüşüm ve ROAS burada, AdScope&apos;un ret riskiyle yan yana durur. Böylece riskli metnin gerçekten daha iyi çalışıp çalışmadığını görürsün.</p>
+              <p className="mt-4 inline-flex flex-wrap items-center justify-center gap-2 text-small">
+                <RiskBadge level="high" score={75} /> <Marker level="high">Garantili sonuç</Marker> <span className="tabular">TO %0,9 · ROAS 1,4x</span>
+              </p>
+              <p className="mt-1 text-meta text-muted">Örnek satır; gerçek bir hesaba ait değildir.</p>
+            </EmptyState>
           ) : (
             <div className="grid gap-6">
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div>
-                  <h2 id="rapor-baslik" className="font-display text-2xl font-semibold">{report.import.label}</h2>
+                  <h2 id="rapor-baslik" className="font-display text-xl">{report.import.label}</h2>
                   <p className="mt-1 text-small text-muted">
                     {report.import.adCount} reklam
                     {report.import.periodStart ? ` · ${dateFmt.format(new Date(report.import.periodStart))} – ${report.import.periodEnd ? dateFmt.format(new Date(report.import.periodEnd)) : ""}` : ""} · {view.matched} reklam AdScope analiziyle eşleşti
@@ -99,7 +106,7 @@ export default async function PerformancePage({ searchParams }: { searchParams: 
                 </div>
                 <form action={deleteImportAction}>
                   <input type="hidden" name="id" value={report.import.id} />
-                  <button type="submit" className="min-h-11 rounded-xl border border-line px-4 text-small font-semibold text-coral-deep hover:border-coral-deep">Raporu sil</button>
+                  <button type="submit" className="min-h-11 rounded-xl border border-line px-4 text-small font-semibold text-risk-high hover:border-risk-high">Raporu sil</button>
                 </form>
               </div>
               {note ? <p className="rounded-xl bg-info-tint px-4 py-3 text-small text-info">{note}</p> : null}

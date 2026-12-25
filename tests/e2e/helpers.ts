@@ -1,4 +1,5 @@
-import { expect, type Page } from "@playwright/test";
+import { createClient } from "@supabase/supabase-js";
+import { expect, test, type Page } from "@playwright/test";
 
 export const FORBIDDEN = [/kesin onay/i, /hukuken uygundur/i, /reklam reddedilmez/i];
 export const DISCLAIMER = "Risk değerlendirmesidir, hukuki görüş değildir";
@@ -15,6 +16,31 @@ export async function signUp(page: Page, email = `e2e-${Date.now()}-${Math.rando
   await page.getByRole("button", { name: /Hesap oluştur/ }).click();
   await page.waitForURL("**/panel/baslangic");
   return email;
+}
+
+/**
+ * Signs up an account that may open /yonetim. Demo mode trusts the @yonetim.adscope.test addresses; with
+ * Supabase the role lives in app_metadata, which only the local project's secret key can set.
+ */
+export async function signUpAdmin(page: Page, tag: string) {
+  const email = await signUp(page, `admin-${tag}@yonetim.adscope.test`);
+  if (!test.info().project.name.startsWith("supabase")) return email;
+  if (!process.env.SUPABASE_SECRET_KEY) process.loadEnvFile(".env.local");
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL ?? "";
+  if (!/^http:\/\/(127\.0\.0\.1|localhost):/.test(url)) throw new Error("Admin fixtures are only made on a local Supabase.");
+  const admin = createClient(url, process.env.SUPABASE_SECRET_KEY ?? "", { auth: { persistSession: false } });
+  for (let n = 1; n <= 20; n++) {
+    const { data, error } = await admin.auth.admin.listUsers({ page: n, perPage: 200 });
+    if (error) throw error;
+    const user = data.users.find((u) => u.email === email);
+    if (user) {
+      const set = await admin.auth.admin.updateUserById(user.id, { app_metadata: { role: "admin" } });
+      if (set.error) throw set.error;
+      return email;
+    }
+    if (data.users.length < 200) break;
+  }
+  throw new Error("The new account was not found.");
 }
 
 export async function onboard(page: Page) {

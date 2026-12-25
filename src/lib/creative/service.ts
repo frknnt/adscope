@@ -7,9 +7,11 @@ import { legalRisk, metaRisk } from "@/lib/engine/scoring";
 import { ruleAppliesTo, type Platform } from "@/lib/platforms";
 import type { Sector } from "@/lib/rules/catalog";
 import { loadCreativeFont, type LoadedFont } from "./fonts";
-import { buildPlan, DEFAULT_PRIMARY, DEFAULT_SECONDARY, planWarnings, type LayoutId, type Plan, type PlanWarning } from "./layouts";
+import { buildPlan, DEFAULT_PRIMARY, DEFAULT_SECONDARY, mirrorPlan, planWarnings, type LayoutId, type Plan, type PlanWarning } from "./layouts";
 import { renderPlanPng } from "./render";
-import { CREATIVE_SIZE_IDS, CREATIVE_SIZES, type CreativeSizeId } from "./sizes";
+import { fontForText, isRtl } from "./script";
+import { withDpi } from "./png-dpi";
+import { AD_SIZE_IDS, CREATIVE_SIZES, isProductSize, type CreativeSizeId } from "./sizes";
 import { cleanForFont } from "./text-fit";
 
 import { CREATIVE_CREDIT_COST } from "./costs";
@@ -27,7 +29,10 @@ export interface CreativeRequest {
 }
 
 export interface CreativeContext {
+  /** Family the copy is drawn with; Arabic copy uses Cairo whatever the brand typeface is. */
   font: LoadedFont;
+  brandFont: BrandFontId;
+  rtl: boolean;
   sector: Sector;
   platform: Platform;
   brandId: string | null;
@@ -44,7 +49,8 @@ export async function creativeContext(repo: DataRepo, req: CreativeRequest): Pro
   const brand = req.brandId ? ((await repo.listBrands()).find((b) => b.id === req.brandId) ?? null) : null;
   if (req.brandId && !brand) return null;
   const fontId: BrandFontId = brand?.font && BRAND_FONT_IDS.includes(brand.font) ? brand.font : "manrope";
-  const font = await loadCreativeFont(fontId);
+  const copy = `${req.headline} ${req.body} ${req.cta}`;
+  const font = await loadCreativeFont(fontForText(fontId, copy));
   const ms = [font.regular.m, font.bold.m];
   const notes: string[] = [];
   let dropped = false;
@@ -68,17 +74,19 @@ export async function creativeContext(repo: DataRepo, req: CreativeRequest): Pro
     if (logo && (logo.mime === "image/png" || logo.mime === "image/jpeg")) logoDataUrl = `data:${logo.mime};base64,${Buffer.from(logo.bytes).toString("base64")}`;
     else if (logo) notes.push("Logo WebP biçiminde olduğu için görsele eklenmedi; PNG ya da JPEG logo yükleyebilirsin.");
   }
-  return { font, sector: brand?.sector ?? req.sector, platform: req.platform, brandId: brand?.id ?? null, text, kit, logoDataUrl, notes };
+  return { font, brandFont: fontId, rtl: isRtl(copy), sector: brand?.sector ?? req.sector, platform: req.platform, brandId: brand?.id ?? null, text, kit, logoDataUrl, notes };
 }
 
 export function planFor(ctx: CreativeContext, layout: LayoutId, size: CreativeSizeId): Plan {
-  return buildPlan(layout, size, {
+  const plan = buildPlan(layout, size, {
     ...ctx.text,
     ...ctx.kit,
     hasLogo: Boolean(ctx.logoDataUrl),
     regular: ctx.font.regular.m,
     bold: ctx.font.bold.m,
+    leading: ctx.rtl ? 1.22 : 1,
   });
+  return ctx.rtl ? mirrorPlan(plan) : plan;
 }
 
 export function warningsFor(ctx: CreativeContext, layout: LayoutId, size: CreativeSizeId): PlanWarning[] {
@@ -107,6 +115,9 @@ export function renderCreative(ctx: CreativeContext, layout: LayoutId, size: Cre
   return renderPlanPng(planFor(ctx, layout, size), ctx.font, { scale, logoDataUrl: ctx.logoDataUrl });
 }
 
+/** Trendyol asks for 96 dpi product images; the value is only written, the pixels do not change. */
+export const fileBytes = (png: Uint8Array, size: CreativeSizeId) => (isProductSize(size) ? withDpi(png, 96) : png);
+
 export type CreativeExportResult = { ok: true; generation: GenerationRecord; charged: number } | { ok: false; error: string };
 
 /**
@@ -119,11 +130,11 @@ export async function exportCreative(repo: DataRepo, p: { requestId: string; lay
   if ((await repo.getBalance()) < CREATIVE_CREDIT_COST) return { ok: false, error: "Bu indirme için 1 kredi gerekiyor. Krediler sayfasından kredi alabilirsin." };
   const ctx = await creativeContext(repo, p.req);
   if (!ctx) return { ok: false, error: "Marka bulunamadı." };
-  const sizes = p.size === "hepsi" ? CREATIVE_SIZE_IDS : [p.size];
+  const sizes = p.size === "hepsi" ? AD_SIZE_IDS : [p.size];
   const pngs: { name: string; bytes: Uint8Array }[] = [];
   for (const size of sizes) {
     const { w, h } = CREATIVE_SIZES[size];
-    pngs.push({ name: `adscope-${p.layout}-${w}x${h}.png`, bytes: await renderCreative(ctx, p.layout, size) });
+    pngs.push({ name: `adscope-${p.layout}-${w}x${h}.png`, bytes: fileBytes(await renderCreative(ctx, p.layout, size), size) });
   }
   const file =
     p.size === "hepsi"

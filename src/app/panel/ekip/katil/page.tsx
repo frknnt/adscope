@@ -13,7 +13,7 @@ export default async function AcceptInvitePage({ searchParams }: { searchParams:
   const valid = TOKEN_RE.test(token);
   return (
     <div className="max-w-xl">
-      <h1 className="font-display text-4xl font-semibold leading-tight">Ekip daveti</h1>
+      <h1 className="font-display text-title">Ekip daveti</h1>
       {valid ? (
         <>
           <p className="mt-3 text-ink-soft">
@@ -26,7 +26,7 @@ export default async function AcceptInvitePage({ searchParams }: { searchParams:
           </form>
         </>
       ) : (
-        <p role="alert" className="mt-4 rounded-xl bg-coral-tint px-4 py-3 font-medium text-coral-deep">Davet bağlantısı eksik veya hatalı.</p>
+        <p role="alert" className="mt-4 rounded-xl bg-risk-high-tint px-4 py-3 font-medium text-risk-high">Davet bağlantısı eksik veya hatalı.</p>
       )}
     </div>
   );

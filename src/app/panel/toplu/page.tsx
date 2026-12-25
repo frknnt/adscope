@@ -3,6 +3,7 @@ import { IconDoc, IconSpark } from "@/components/icons";
 import { SegmentedLinks } from "@/components/panel-ui";
 import { VariantPaste } from "@/components/variant-paste";
 import { getRepo } from "@/lib/data";
+import { panelPrefs } from "@/lib/panel/prefs";
 import { PASTE_MAX } from "@/lib/variants/paste";
 import { variantCheckAction } from "./actions";
 import { BulkCheck } from "./bulk-check";
@@ -13,12 +14,13 @@ export default async function BulkPage({ searchParams }: { searchParams: Promise
   await requirePanelUser();
   const repo = getRepo();
   const [brands, profile] = await Promise.all([repo.listBrands(), repo.getProfile()]);
+  const { activeBrand } = await panelPrefs(brands);
   const variants = (await searchParams).mod === "varyant";
   return (
     <div>
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="font-display text-4xl font-semibold leading-tight">Toplu kontrol</h1>
+          <h1 className="font-display text-title">Toplu kontrol</h1>
           <p className="mt-2 max-w-2xl text-ink-soft">
             {variants
               ? "Reklam platformlarının yapay zekâ araçları metin varyantı üretiyor ama Türk reklam mevzuatına bakmıyor. Ürettikleri varyantları satır satır yapıştır; riskli olanları ve güvenli sürümlerini gör."
@@ -37,7 +39,7 @@ export default async function BulkPage({ searchParams }: { searchParams: Promise
         {variants ? (
           <VariantPaste action={variantCheckAction} max={PASTE_MAX.panel} brands={brands.map((b) => ({ id: b.id, name: b.name }))} defaultSector={profile?.defaultSector ?? "genel"} readHash />
         ) : (
-          <BulkCheck brands={brands.map((b) => ({ id: b.id, name: b.name }))} defaultSector={profile?.defaultSector ?? "genel"} />
+          <BulkCheck activeBrand={activeBrand} brands={brands.map((b) => ({ id: b.id, name: b.name }))} defaultSector={profile?.defaultSector ?? "genel"} />
         )}
       </div>
     </div>

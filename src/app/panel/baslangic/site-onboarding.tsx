@@ -8,8 +8,8 @@ import { SECTOR_IDS, SECTOR_INFO } from "@/lib/sectors";
 import { saveSiteOnboardingAction, scanSiteAction, type SaveState } from "./actions";
 
 const LEVEL = {
-  red: { label: "Kırmızı bayrak", cls: "bg-coral-tint text-coral-deep" },
-  yellow: { label: "Sarı bayrak", cls: "bg-amber-tint text-amber" },
+  red: { label: "Kırmızı bayrak", cls: "bg-risk-high-tint text-risk-high" },
+  yellow: { label: "Sarı bayrak", cls: "bg-risk-mid-tint text-risk-mid" },
   dikkat: { label: "Dikkat (kural kartı doğrulanmadı)", cls: "bg-info-tint text-info" },
 } as const;
 
@@ -42,7 +42,7 @@ export function SiteOnboarding({ balance }: { balance: number }) {
           <Link href="/panel/baslangic?site=yok" className="font-semibold text-ink-soft">Sitem yok</Link>
         </div>
         <p aria-live="polite" className="sr-only">{busy ? "Siten okunuyor" : scan ? "Öneriler hazır" : ""}</p>
-        {error ? <p role="alert" className="rounded-xl bg-coral-tint px-4 py-3 text-small font-medium text-coral-deep">{error}</p> : null}
+        {error ? <p role="alert" className="rounded-xl bg-risk-high-tint px-4 py-3 text-small font-medium text-risk-high">{error}</p> : null}
       </form>
 
       {scan ? (
@@ -101,7 +101,7 @@ export function SiteOnboarding({ balance }: { balance: number }) {
             <p className="text-meta text-muted">Yalnızca sitedeki metin tarandı. Reklamlarında aynı ifadeleri kullanırsan paket ve analizler seni uyarır.</p>
           </section>
 
-          {save.error ? <p role="alert" className="rounded-xl bg-coral-tint px-4 py-3 text-small font-medium text-coral-deep">{save.error}</p> : null}
+          {save.error ? <p role="alert" className="rounded-xl bg-risk-high-tint px-4 py-3 text-small font-medium text-risk-high">{save.error}</p> : null}
           <div className="flex flex-wrap items-center gap-3">
             <button type="submit" disabled={saving} className={buttonClass("accent")}>{saving ? "Kaydediliyor…" : "Kaydet ve ilk paketimi hazırla"}</button>
             <p className="text-meta text-muted">Marka kiti kaydedilir, kampanya paketi bu adresle açılır. Önizlemeler ücretsiz; {balance} kredin hazır.</p>

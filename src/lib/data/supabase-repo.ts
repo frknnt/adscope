@@ -9,7 +9,10 @@ import { COUPON_RESERVATION_MS, commissionOf, emailHash, newCode } from "@/lib/g
 import { API_KEY_LIMIT, PERFORMANCE_IMPORT_LIMIT, PIN_LIMIT, TEAM_LIMIT, TEMPLATE_LIMIT, WATCH_LIMIT, WATCH_SEEN_CAP, WEBHOOK_LIMIT } from "./limits";
 import { rateLimit } from "@/lib/security/rate-limit";
 import { lastDays } from "./days";
+import type { QualityWeights } from "@/lib/engine/quality";
 import type {
+  CalibrationRun,
+  CalibrationRunInput,
   PlanRenewalDue,
   LedgerEntry,
   ActiveCampaign,
@@ -28,7 +31,6 @@ import type {
   AuthResult,
   Brand,
   BrandInput,
-  Audience,
   AudienceInput,
   BrandTemplate,
   CreateTemplateResult,
@@ -39,6 +41,7 @@ import type {
   DataRepo,
   FindingFeedback,
   InspirationPinInput,
+  InspirationPinMeta,
   AdminAuditEntry,
   AdminErrorStats,
   AdminFunnel,
@@ -66,6 +69,7 @@ import type {
   ApprovalSubmitResult,
   SharedApproval,
 } from "./types";
+import { PANEL_THEMES } from "./types";
 import { APPROVAL_KEY_RE } from "@/lib/approval";
 import type { Platform } from "@/lib/platforms";
 import { generationFiles } from "./generation-files";
@@ -289,6 +293,26 @@ export class SupabaseRepo implements DataRepo {
     await (await this.db()).auth.signOut();
   }
 
+  async requestPasswordReset(email: string) {
+    const { error } = await (await this.db()).auth.resetPasswordForEmail(email, { redirectTo: `${siteUrl()}/sifre-yenile` });
+    if (error) console.error("[auth] reset_request_failed");
+  }
+
+  async confirmPasswordReset(tokenHash: string): Promise<SessionUser | null> {
+    const { data, error } = await (await this.db()).auth.verifyOtp({ token_hash: tokenHash, type: "recovery" });
+    if (error || !data.user) return null;
+    this._user = { id: data.user.id, email: data.user.email ?? "" };
+    return this._user;
+  }
+
+  async updatePassword(password: string) {
+    const db = await this.db();
+    const { error } = await db.auth.updateUser({ password });
+    if (error) return error.code === "same_password" ? "same_password" as const : error.code === "weak_password" ? "weak_password" as const : "error" as const;
+    await db.auth.signOut({ scope: "others" });
+    return "ok" as const;
+  }
+
   async getProfile() {
     const u = await this.getUser();
     if (!u) return null;
@@ -306,6 +330,7 @@ export class SupabaseRepo implements DataRepo {
       onboardingCompletedAt: data.onboarding_completed_at,
       retentionDays: data.retention_days,
       seasonReminders: Boolean(data.season_reminders),
+      panelTheme: PANEL_THEMES.includes(data.panel_theme) ? data.panel_theme : "koyu",
       newsletter: Boolean(consent?.granted),
     };
   }
@@ -336,6 +361,7 @@ export class SupabaseRepo implements DataRepo {
     if (patch.onboardingCompletedAt !== undefined) row.onboarding_completed_at = patch.onboardingCompletedAt;
     if (patch.retentionDays !== undefined) row.retention_days = patch.retentionDays;
     if (patch.seasonReminders !== undefined) row.season_reminders = patch.seasonReminders;
+    if (patch.panelTheme !== undefined) row.panel_theme = patch.panelTheme;
     const { error } = await (await this.db()).from("profiles").update(row).eq("id", u.id);
     return !error;
   }
@@ -1151,8 +1177,11 @@ export class SupabaseRepo implements DataRepo {
   async addWatch(term: string, country: string) {
     const u = await this.requireUser();
     const db = await this.db();
-    const { count } = await db.from("competitor_watches").select("id", { count: "exact", head: true }).eq("user_id", u.id);
-    if ((count ?? 0) >= WATCH_LIMIT) return "limit" as const;
+    const { data: mine } = await db.from("competitor_watches").select("term,country").eq("user_id", u.id).limit(WATCH_LIMIT);
+    // The unique constraint is case sensitive; "Örnek" and "örnek" are the same search for the user.
+    const same = term.toLocaleLowerCase("tr-TR");
+    if ((mine ?? []).some((w) => w.country === country && (w.term as string).toLocaleLowerCase("tr-TR") === same)) return "exists" as const;
+    if ((mine ?? []).length >= WATCH_LIMIT) return "limit" as const;
     const { error } = await db.from("competitor_watches").insert({ user_id: u.id, term, country });
     if (error?.code === "23505") return "exists" as const;
     return error ? ("error" as const) : ("ok" as const);
@@ -1168,13 +1197,17 @@ export class SupabaseRepo implements DataRepo {
     const u = await this.requireUser();
     const { data } = await (await this.db())
       .from("inspiration_pins")
-      .select("id,ad_archive_id,page_name,title,body,country,delivery_start,note,created_at")
+      .select("id,ad_archive_id,source_url,platform,folder,tags,page_name,title,body,country,delivery_start,note,created_at")
       .eq("user_id", u.id)
       .order("created_at", { ascending: false })
       .limit(PIN_LIMIT);
     return (data ?? []).map((p) => ({
       id: p.id,
       adArchiveId: p.ad_archive_id,
+      sourceUrl: p.source_url,
+      platform: p.platform,
+      folder: p.folder,
+      tags: p.tags ?? [],
       pageName: p.page_name,
       title: p.title,
       body: p.body,
@@ -1193,6 +1226,10 @@ export class SupabaseRepo implements DataRepo {
     const { error } = await db.from("inspiration_pins").insert({
       user_id: u.id,
       ad_archive_id: pin.adArchiveId,
+      source_url: pin.sourceUrl,
+      platform: pin.platform,
+      folder: pin.folder,
+      tags: pin.tags,
       page_name: pin.pageName,
       title: pin.title,
       body: pin.body,
@@ -1202,6 +1239,12 @@ export class SupabaseRepo implements DataRepo {
     });
     if (error?.code === "23505") return "exists" as const;
     return error ? ("error" as const) : ("ok" as const);
+  }
+
+  async updatePin(id: string, meta: InspirationPinMeta) {
+    const u = await this.requireUser();
+    const { error, count } = await (await this.db()).from("inspiration_pins").update({ note: meta.note, folder: meta.folder, tags: meta.tags }, { count: "exact" }).eq("id", id).eq("user_id", u.id);
+    return !error && (count ?? 0) > 0;
   }
 
   async deletePin(id: string) {
@@ -2089,6 +2132,61 @@ export class SupabaseAdminRepo implements AdminRepo {
       this.admin.from("jobs").select("id", { count: "exact", head: true }).eq("status", "failed").gte("created_at", sinceIso),
     ]);
     return { signups: ids.length, firstAnalysis: analyzed.size, firstPurchase: bought.size, queuedJobs: queued ?? 0, failedJobs: failed ?? 0 };
+  }
+
+  async calibrationSamples(): Promise<unknown[]> {
+    const { data, error } = await this.admin.rpc("calibration_samples");
+    if (error) throw new Error("calibration_samples_failed");
+    return Array.isArray(data) ? data : [];
+  }
+
+  async listCalibrationRuns(limit = 24): Promise<CalibrationRun[]> {
+    const { data } = await this.admin
+      .from("calibration_runs")
+      .select("id,period,status,ad_count,account_count,results,suggested_weights,created_at,quality_weight_versions(version)")
+      .order("period", { ascending: false })
+      .limit(limit);
+    return (data ?? []).map((r) => {
+      const v = r.quality_weight_versions as unknown as { version: number } | { version: number }[] | null;
+      return {
+        id: r.id,
+        period: r.period,
+        status: r.status,
+        adCount: r.ad_count,
+        accountCount: r.account_count,
+        results: r.status === "ok" ? r.results : null,
+        suggestedWeights: r.suggested_weights,
+        createdAt: r.created_at,
+        approvedVersion: (Array.isArray(v) ? v[0]?.version : v?.version) ?? null,
+      };
+    });
+  }
+
+  async saveCalibrationRun(r: CalibrationRunInput) {
+    const row = { period: r.period, status: r.status, ad_count: r.adCount, account_count: r.accountCount, results: r.results ?? {}, suggested_weights: r.suggestedWeights, created_at: new Date().toISOString() };
+    // Only a run without enough data may be replaced.
+    const { count } = await this.admin.from("calibration_runs").update(row, { count: "exact" }).eq("period", r.period).eq("status", "insufficient");
+    if (count) return true;
+    const { error } = await this.admin.from("calibration_runs").insert(row);
+    return !error;
+  }
+
+  async approveCalibration(p: { adminId: string; runId: string }) {
+    const { data: run } = await this.admin.from("calibration_runs").select("status,suggested_weights").eq("id", p.runId).maybeSingle();
+    if (!run || run.status !== "ok" || !run.suggested_weights) return { ok: false as const, reason: "not_found" as const };
+    const latest = await this.latestQualityWeights();
+    const version = (latest?.version ?? 1) + 1;
+    const { error } = await this.admin.from("quality_weight_versions").insert({ version, weights: run.suggested_weights, run_id: p.runId, approved_by: p.adminId });
+    // 23505: this run already has a version, or another administrator approved one at the same moment.
+    if (error) return { ok: false as const, reason: error.code === "23505" ? ("exists" as const) : ("error" as const) };
+    await this.recordAudit({ adminId: p.adminId, action: "quality_weights", targetUserId: null, details: { version, runId: p.runId } });
+    return { ok: true as const, version };
+  }
+
+  async latestQualityWeights(): Promise<QualityWeights | null> {
+    const { data, error } = await this.admin.from("quality_weight_versions").select("version,weights").order("version", { ascending: false }).limit(1).maybeSingle();
+    if (error) throw new Error("quality_weights_failed");
+    return data ? { version: data.version, weights: data.weights } : null;
   }
 
   repoForUser(user: SessionUser, opts?: { actorId?: string }): DataRepo {

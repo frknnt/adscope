@@ -8,6 +8,8 @@
  */
 export const GENAI_OPS = {
   ai_image: { creditsPerResult: 1, maxResults: 4, label: "Yapay zekâ görseli" },
+  // Same model and output size as ai_image; the garment photo adds only input tokens.
+  ai_model: { creditsPerResult: 1, maxResults: 2, label: "Mankende göster" },
   ai_video: { creditsPerResult: 8, maxResults: 1, label: "Yapay zekâ videosu (3–10 sn, 720p)" },
 } as const;
 export type GenaiOp = keyof typeof GENAI_OPS;

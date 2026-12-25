@@ -17,8 +17,8 @@ import {
 const initial: ActionState = { error: null };
 
 export function ActionMessage({ state }: { state: ActionState }) {
-  if (state.error) return <p role="alert" className="rounded-xl bg-coral-tint px-4 py-3 text-body font-medium text-coral-deep">{state.error}</p>;
-  if (state.ok) return <p role="status" className="rounded-xl bg-green-tint px-4 py-3 text-body font-medium text-green">{state.ok}</p>;
+  if (state.error) return <p role="alert" className="rounded-xl bg-risk-high-tint px-4 py-3 text-body font-medium text-risk-high">{state.error}</p>;
+  if (state.ok) return <p role="status" className="rounded-xl bg-risk-low-tint px-4 py-3 text-body font-medium text-risk-low">{state.ok}</p>;
   return null;
 }
 

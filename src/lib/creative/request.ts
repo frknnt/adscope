@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { PLATFORM_IDS } from "@/lib/platforms";
 import { SECTOR_IDS } from "@/lib/sectors";
+import { LANGUAGE_IDS } from "@/lib/translate/languages";
 import { LAYOUT_IDS } from "./layouts";
 import { CREATIVE_SIZE_IDS } from "./sizes";
 
@@ -19,6 +20,8 @@ export const CreativeQuerySchema = z.object({
   yerlesim: z.enum(LAYOUT_IDS).catch("manset"),
   /** A saved brand template (P10.3) instead of one of the eight layouts. */
   sablon: z.string().regex(UUID).nullable().catch(null),
+  /** Language of translated copy; absent for Turkish. */
+  dil: z.enum(LANGUAGE_IDS).nullable().catch(null),
 });
 
 export type CreativeQuery = z.infer<typeof CreativeQuerySchema>;
@@ -35,6 +38,7 @@ export function parseCreativeQuery(get: (key: string) => string | null | undefin
     boyut: pick("boyut"),
     yerlesim: pick("yerlesim"),
     sablon: pick("sablon") || null,
+    dil: pick("dil") || null,
   });
 }
 
@@ -43,5 +47,6 @@ export function creativeQueryString(q: CreativeQuery, over: Partial<CreativeQuer
   const p = new URLSearchParams({ platform: v.platform, sektor: v.sektor, baslik: v.baslik, metin: v.metin, cta: v.cta, boyut: v.boyut, yerlesim: v.yerlesim });
   if (v.marka) p.set("marka", v.marka);
   if (v.sablon) p.set("sablon", v.sablon);
+  if (v.dil) p.set("dil", v.dil);
   return p.toString();
 }

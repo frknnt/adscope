@@ -11,7 +11,7 @@ export default async function AdminAudit() {
   return (
     <div className="grid gap-6">
       <div>
-        <h1 className="font-display text-3xl font-semibold">Denetim günlüğü</h1>
+        <h1 className="font-display text-title">Denetim günlüğü</h1>
         <p className="mt-1 text-small text-ink-soft">Yönetici işlemleri. Günlük yalnızca eklenebilir; düzenlenemez ve silinemez.</p>
       </div>
       <ol className="grid gap-2">

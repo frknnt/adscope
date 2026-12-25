@@ -7,9 +7,9 @@ import type { ApprovalDecision } from "@/lib/data/types";
 import { submitApprovalAction, type ApprovalState } from "./actions";
 
 const TONE: Record<ApprovalDecision, string> = {
-  approved: "peer-checked:border-green peer-checked:bg-green-tint peer-checked:text-green",
-  changes_requested: "peer-checked:border-amber peer-checked:bg-amber-tint peer-checked:text-amber",
-  rejected: "peer-checked:border-coral-deep peer-checked:bg-coral-tint peer-checked:text-coral-deep",
+  approved: "peer-checked:border-risk-low peer-checked:bg-risk-low-tint peer-checked:text-risk-low",
+  changes_requested: "peer-checked:border-risk-mid peer-checked:bg-risk-mid-tint peer-checked:text-risk-mid",
+  rejected: "peer-checked:border-risk-high peer-checked:bg-risk-high-tint peer-checked:text-risk-high",
 };
 
 export interface ApprovalFormItem extends ApprovalItem {
@@ -42,7 +42,7 @@ export function ApprovalForm({ token, items, defaultName }: { token: string; ite
       </Field>
       <ol className="grid gap-5">
         {items.map((it, n) => (
-          <li key={it.key} className="rounded-2xl border border-line bg-card p-5 shadow-card sm:p-6">
+          <li key={it.key} className="rounded-2xl border border-line bg-card p-5 sm:p-6">
             <fieldset>
               <legend className="text-lg font-bold">
                 <span className="text-muted tabular">{n + 1}.</span> {it.label}
@@ -71,7 +71,7 @@ export function ApprovalForm({ token, items, defaultName }: { token: string; ite
                 {APPROVAL_DECISIONS.map((d) => (
                   <label key={d} className="relative block">
                     <input type="radio" name={`d:${it.key}`} value={d} defaultChecked={it.current?.decision === d} className="peer sr-only" />
-                    <span className={`flex min-h-11 cursor-pointer items-center justify-center rounded-xl border border-line-strong px-3 text-center text-small font-bold text-ink transition peer-focus-visible:ring-2 peer-focus-visible:ring-coral/40 ${TONE[d]}`}>
+                    <span className={`flex min-h-11 cursor-pointer items-center justify-center rounded-xl border border-line-strong px-3 text-center text-small font-bold text-ink transition peer-focus-visible:ring-2 peer-focus-visible:ring-risk-high/40 ${TONE[d]}`}>
                       {DECISION_ACTION[d]}
                     </span>
                   </label>
@@ -98,7 +98,7 @@ export function ApprovalForm({ token, items, defaultName }: { token: string; ite
         <p className="text-meta text-muted">Karar vermediğin öğeler boş kalır; sonra yeniden açıp tamamlayabilirsin.</p>
       </div>
       {"message" in state ? (
-        <p role={state.ok ? "status" : "alert"} className={`rounded-xl px-4 py-3 text-body font-medium ${state.ok ? "bg-green-tint text-green" : "bg-coral-tint text-coral-deep"}`}>
+        <p role={state.ok ? "status" : "alert"} className={`rounded-xl px-4 py-3 text-body font-medium ${state.ok ? "bg-risk-low-tint text-risk-low" : "bg-risk-high-tint text-risk-high"}`}>
           {state.message}
         </p>
       ) : null}

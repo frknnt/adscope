@@ -76,7 +76,7 @@ test("agency workflow: report exports, DM kit, brands, team, API and inspiration
 
   // DM kit and feedback controls are part of the report.
   await expect(page.getByText("Bu uyarı doğru mu?").first()).toBeVisible();
-  await page.getByRole("tab", { name: "DM şablonu" }).click();
+  await page.getByRole("tab", { name: "Varyantlar" }).click();
   await expect(page.getByRole("heading", { name: "WhatsApp / DM şablonları" })).toBeVisible();
   await page.getByRole("tab", { name: /^Bulgular/ }).click();
   await page.getByRole("button", { name: "Yararlı" }).first().click();
@@ -95,6 +95,7 @@ test("agency workflow: report exports, DM kit, brands, team, API and inspiration
   expect((await page.request.get(`/api/analyses/${id}/export?format=exe`)).status()).toBe(404);
 
   // E-mail the PDF (demo outbox in demo mode; production without Resend shows a clear message).
+  await page.getByRole("tab", { name: "Paylaş" }).click();
   await page.getByLabel("Alıcının e-postası").fill("musteri@example.com");
   await page.getByRole("button", { name: "PDF'i gönder" }).click();
   await expect(page.getByText(/musteri@example.com/).first()).toBeVisible();
@@ -186,7 +187,7 @@ test("agency workflow: report exports, DM kit, brands, team, API and inspiration
   graphCalls = [];
   await page.goto("/panel/ilham");
   await page.getByLabel("Arama terimi").fill(`detoks çayı ${Date.now()}`);
-  await page.getByRole("button", { name: "Ara" }).click();
+  await page.getByRole("button", { name: "Ara", exact: true }).click();
   await expect(page.getByText("Örnek Takviye").first()).toBeVisible();
   await expect(page.getByText(/AdScope sinyali/).first()).toBeVisible();
   expect(graphCalls[0]?.auth).toBe("Bearer e2e-fake-token");

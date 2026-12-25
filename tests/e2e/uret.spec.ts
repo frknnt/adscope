@@ -80,7 +80,7 @@ test("audience profiles refuse sensitive categories", async ({ page }) => {
 
   // The profile can be picked on the copy page for that brand.
   await page.goto("/panel/uret?sekme=metin");
-  await page.getByLabel("Marka").selectOption({ label: "Çınar" });
+  await page.getByLabel("Marka", { exact: true }).selectOption({ label: "Çınar" });
   await page.getByLabel("Hedef kitle").selectOption({ label: "Evde kahve demleyenler" });
   await page.getByLabel("Kısa açıklama (adres yoksa gerekli)").fill("Taze çekilmiş kahve");
   await page.getByRole("button", { name: "Metinleri üret" }).click();
