@@ -87,7 +87,7 @@ export default async function PerformancePage({ searchParams }: { searchParams: 
 
         <section id="rapor" aria-labelledby="rapor-baslik" className="min-w-0">
           {!report || !view ? (
-            <EmptyState title="Henüz rapor yok">
+            <EmptyState title="Henüz rapor yok.">
               <p>Reklam Yöneticisi dosyanı yüklediğinde harcama, dönüşüm ve ROAS burada, AdScope&apos;un ret riskiyle yan yana durur. Böylece riskli metnin gerçekten daha iyi çalışıp çalışmadığını görürsün.</p>
               <p className="mt-4 inline-flex flex-wrap items-center justify-center gap-2 text-small">
                 <RiskBadge level="high" score={75} /> <Marker level="high">Garantili sonuç</Marker> <span className="tabular">TO %0,9 · ROAS 1,4x</span>

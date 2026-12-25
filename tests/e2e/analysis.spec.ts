@@ -46,10 +46,11 @@ test("signup → wizard → result → report → appeal, charging exactly one c
   }).toPass();
   await page.getByRole("button", { name: /^Tümü \d/ }).click();
   await expect(reds).toBeVisible();
-  await page.getByRole("tab", { name: "Güvenli metin ve varyantlar" }).click();
+  await page.getByRole("tab", { name: "Güvenli metin" }).click();
   await expect(page.getByRole("heading", { name: "Güvenli metin önerisi" })).toBeVisible();
   await expect(page.getByText("Önce: senin metnin")).toBeVisible();
   await expect(page.locator("section[aria-labelledby=guvenli] del").first()).toBeVisible();
+  await page.getByRole("tab", { name: "Varyantlar" }).click();
   await expect(page.locator("section[aria-labelledby=varyantlar] > ol > li")).toHaveCount(5);
   await page.getByRole("tab", { name: "İtiraz" }).click();
   await expect(page.getByRole("heading", { name: "İtiraz asistanı" })).toBeVisible();
@@ -201,10 +202,9 @@ test("dashboard and reports: real numbers, URL filters, list view, bulk CSV and 
   }
 
   await page.goto("/panel");
-  const summary = page.getByRole("region", { name: "Özet" });
-  await expect(summary.getByRole("link", { name: /Kalan kredi\s*1/ })).toBeVisible();
-  await expect(summary).toContainText(/Bu ay yapılan analiz\s*2/);
-  await expect(page.getByRole("heading", { name: "Son raporlar" })).toBeVisible();
+  await expect(page.getByRole("banner").getByRole("link", { name: /1\s*kredi/ })).toBeVisible();
+  await expect(page.getByText("1 raporda yüksek risk var.")).toBeVisible();
+  await expect(page.getByRole("region", { name: "Son çalışmalar" }).getByRole("article")).toHaveCount(2);
   await expect(page.getByRole("heading", { name: "Başlarken" })).toHaveCount(0);
 
   await page.goto("/panel/gecmis?q=bitki");

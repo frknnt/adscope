@@ -91,7 +91,6 @@ test("video/Reels analysis: frames only, transcript scanned, landing page checke
   await expect(page.getByText(/· Video metni/).first()).toBeVisible();
   await expect(page.getByText("Video çözünürlüğü düşük").first()).toBeVisible();
   await expect(page.getByText("Reels formatı").first()).toBeVisible();
-  await page.getByRole("tab", { name: "Video" }).click();
   const review = page.getByRole("region", { name: "Video kanca incelemesi" });
   await expect(review).toContainText("0 sn'de başlıyor");
   await expect(review).toContainText("Değerlendirilmedi (yapay zekâ kapalı)");
@@ -100,13 +99,11 @@ test("video/Reels analysis: frames only, transcript scanned, landing page checke
     await page.getByRole("tab", { name: /^Bulgular/ }).click();
     await expect(page.getByText(/Videodaki konuşma \(otomatik yazıya döküldü/)).toBeVisible();
     await expect(page.getByText("· Konuşma (otomatik)").first()).toBeVisible();
-    await page.getByRole("tab", { name: "Video" }).click();
     await expect(review).toContainText("Doktorlar bunu size söylemiyor, izle!");
   } else {
     expect(speechCalls).toEqual([]);
   }
   if (withLanding) {
-    await page.getByRole("tab", { name: "Açılış sayfası" }).click();
     const landing = page.getByRole("region", { name: "Açılış sayfası taraması" });
     await expect(landing).toBeVisible();
     await expect(landing).toContainText("Sayfa okundu");
@@ -164,7 +161,6 @@ test("a landing page screenshot is stored, shown and only served to its owner", 
   await page.getByRole("button", { name: "Analizi başlat" }).click();
   await page.waitForURL(/\/panel\/analiz\/[0-9a-f-]{36}$/, { timeout: 60_000 });
 
-  await page.getByRole("tab", { name: "Açılış sayfası" }).click();
   const landing = page.getByRole("region", { name: "Açılış sayfası taraması" });
   await expect(landing).toBeVisible();
   await expect(landing.getByAltText("Yüklenen açılış sayfası ekran görüntüsü")).toBeVisible();
@@ -264,7 +260,7 @@ test("season calendar lists upcoming periods and exports .ics", async ({ page, i
   expect(axe.violations.filter((v) => v.impact === "serious" || v.impact === "critical").map((v) => v.id)).toEqual([]);
 
   await page.goto("/panel");
-  await expect(page.getByText(/Sıradaki dönem:/)).toBeVisible();
+  await expect(page.getByRole("region", { name: "Yaklaşan sezon günleri" }).getByText(/tarihinde incelemeye gönder/).first()).toBeVisible();
 });
 
 test("calendar export requires a session", async ({ request }) => {
