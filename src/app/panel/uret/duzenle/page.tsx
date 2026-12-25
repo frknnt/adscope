@@ -6,6 +6,8 @@ import { INK, LAYOUTS, PAPER } from "@/lib/creative/layouts";
 import { creativeQueryString, parseCreativeQuery } from "@/lib/creative/request";
 import { allowedFonts, docFromLayout, docFromTemplate } from "@/lib/creative/editor-service";
 import { creativeContext } from "@/lib/creative/service";
+import { isLatin } from "@/lib/creative/script";
+import { TRANSLATION_NOTICE } from "@/lib/translate/languages";
 import { getRepo } from "@/lib/data";
 import { CreativeEditor } from "./editor";
 
@@ -37,6 +39,7 @@ export default async function EditorPage({ searchParams }: { searchParams: Promi
       <p className="mt-2 max-w-3xl text-ink-soft">
         Başlangıç: {sourceLabel}. Katmanı seç, sürükle ya da ok tuşlarıyla taşı, köşesinden boyutlandır. Önizleme sunucuda, indirilecek PNG ile aynı çizimle hazırlanır ve ücretsizdir; tam boyutlu indirme 1 kredi.
       </p>
+      {q.dil || !isLatin(`${q.baslik} ${q.metin} ${q.cta}`) ? <p className="mt-4 max-w-3xl rounded-xl bg-risk-mid-tint px-4 py-3 text-small text-ink">{TRANSLATION_NOTICE} Yazarken çıkan kural uyarıları Türkçe metin içindir.</p> : null}
       <div className="mt-6">
         <CreativeEditor
           initialDoc={doc}

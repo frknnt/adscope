@@ -113,6 +113,7 @@ const exportSchema = z.object({
   layout: z.enum(LAYOUT_IDS),
   productName: z.string().trim().max(80),
   variants: z.array(textSchema).min(CAMPAIGN_PICK).max(CAMPAIGN_VARIANT_COUNT),
+  translationId: UUID,
   picked: z.array(z.number().int().min(0).max(CAMPAIGN_VARIANT_COUNT - 1)).length(CAMPAIGN_PICK),
 });
 
@@ -127,7 +128,7 @@ export async function campaignExportAction(raw: unknown): Promise<ExportResult> 
   if (await limited(user, "export", 30)) return { ok: false, error: "Bir saatte en fazla 30 paket indirilebilir. Biraz sonra tekrar dene." };
   const d = parsed.data;
   try {
-    const res = await exportCampaignPackage(getRepo(), { ...d, brandId: d.brandId || null });
+    const res = await exportCampaignPackage(getRepo(), { ...d, brandId: d.brandId || null, translationId: d.translationId || null });
     if (!res.ok) return res;
     if (res.charged) revalidatePath("/panel", "layout");
     return { ok: true, href: `/api/generations/${res.generation.id}/files/0`, charged: res.charged, id: res.generation.id };

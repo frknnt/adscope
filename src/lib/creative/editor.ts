@@ -8,6 +8,7 @@ import { BRAND_FONT_IDS, textOn, type BrandFontId } from "@/lib/brand/kit";
 import { PLATFORM_IDS } from "@/lib/platforms";
 import { SECTOR_IDS } from "@/lib/sectors";
 import { planWarnings, ROLE_LABEL, type Plan, type PlanElement, type PlanWarning, type TextRole } from "./layouts";
+import { fontForText, isRtl, type CreativeFontId } from "./script";
 import { CREATIVE_SIZE_IDS, CREATIVE_SIZES, STORY_UNSAFE, type CreativeSizeId } from "./sizes";
 import { fitBlock, type Measurer } from "./text-fit";
 
@@ -48,7 +49,7 @@ export const LayerSchema = z.object({
   weight: z.union([z.literal(400), z.literal(800)]).optional(),
   size: z.number().finite().min(8).max(400).optional(),
   color: hex.optional(),
-  align: z.enum(["left", "center"]).optional(),
+  align: z.enum(["left", "center", "right"]).optional(),
   lineHeight: z.number().finite().min(0.8).max(2).optional(),
   underline: z.boolean().optional(),
   fill: hex.optional(),
@@ -93,7 +94,7 @@ export function layerLabel(l: EditorLayer): string {
 
 export interface DocEnv {
   /** Width measurement of a family and weight (the server's real font metrics). */
-  measure(font: BrandFontId, weight: 400 | 800): Measurer;
+  measure(font: CreativeFontId, weight: 400 | 800): Measurer;
   defaultFont: BrandFontId;
   hasLogo: boolean;
 }
@@ -116,7 +117,7 @@ export function colorUnder(frame: EditorFrame, index: number, x: number, y: numb
 function textEl(l: EditorLayer, env: DocEnv, box: { x: number; y: number; w: number; h: number }, on: string, maxLines: number, center: boolean, overflow: Set<TextRole>): PlanElement | null {
   const text = (l.text ?? "").trim();
   if (!text) return null;
-  const font = l.font ?? env.defaultFont;
+  const font = fontForText(l.font ?? env.defaultFont, text);
   const weight = l.weight ?? (l.type === "text" && l.role !== "headline" && l.role !== "brand" ? 400 : 800);
   const size = l.size ?? 40;
   const lineHeight = l.lineHeight ?? (l.type === "text" ? 1.2 : 1.2);
@@ -134,7 +135,7 @@ function textEl(l: EditorLayer, env: DocEnv, box: { x: number; y: number; w: num
     weight,
     color: l.color ?? textOn(on),
     on,
-    align: center ? "center" : (l.align ?? "left"),
+    align: center ? "center" : (l.align ?? (isRtl(text) ? "right" : "left")),
     lineHeight,
     underline: l.underline,
     font,
@@ -263,6 +264,15 @@ export function productOnly(frame: EditorFrame, size: CreativeSizeId): EditorFra
   };
 }
 
+/** Right-to-left version of a frame (and back): every layer mirrored, left and right aligned text swapped. */
+export function mirrorFrame(frame: EditorFrame, size: CreativeSizeId): EditorFrame {
+  const W = CREATIVE_SIZES[size].w;
+  return {
+    ...frame,
+    layers: frame.layers.map((l) => ({ ...l, x: round(W - l.x - l.w), ...(l.type === "text" && l.align !== "center" ? { align: l.align === "right" ? ("left" as const) : ("right" as const) } : {}) })),
+  };
+}
+
 /** "Tüm boyutlara uygula": the layers and background of one size, carried to the others. */
 export function applyToAllSizes(doc: EditorDoc, from: CreativeSizeId): EditorDoc {
   const src = doc.frames[from];
@@ -313,7 +323,7 @@ export function planToFrame(plan: Plan, texts: Partial<Record<TextRole, string>>
         // A hair of slack so the same text re-fits at the same size.
         x: round(e.x), y: round(e.y), w: round(e.w + 1), h: round(height + 2),
         // Underlined calls to action carry an arrow that the layout adds to the copy.
-        text: texts[e.role] !== undefined ? `${texts[e.role]}${e.underline && e.role === "cta" && texts[e.role] ? " →" : ""}` : e.lines.join(" "),
+        text: texts[e.role] !== undefined ? `${texts[e.role]}${e.lines.at(-1)?.endsWith("→") && e.role === "cta" && texts[e.role] ? " →" : ""}` : e.lines.join(" "),
         font, weight: e.weight, size: round(e.size), color: e.color, align: e.align, lineHeight: e.lineHeight, underline: e.underline,
       });
     }

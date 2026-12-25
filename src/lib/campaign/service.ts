@@ -14,6 +14,9 @@ import { fetchLanding } from "@/lib/landing/fetch";
 import { PLATFORM_SHORT, ruleAppliesTo, type Platform } from "@/lib/platforms";
 import type { Sector } from "@/lib/rules/catalog";
 import { SECTOR_LABEL } from "@/lib/sectors";
+import { LANGUAGES, TRANSLATION_NOTICE } from "@/lib/translate/languages";
+import { adsFromLines, linesFromAds } from "@/lib/translate/lines";
+import type { TranslationStored } from "@/lib/translate/service";
 import { CAMPAIGN_PACKAGE_CREDIT_COST, CAMPAIGN_PICK } from "./costs";
 import { campaignCsvRows, checkVariant, variantsFromCopy, type CampaignVariant, type VariantBrand, type VariantCheck, type VariantText } from "./variants";
 
@@ -91,6 +94,8 @@ export interface CampaignExportInput {
   variants: VariantText[];
   /** Indexes into `variants`: the ads that become creatives. */
   picked: number[];
+  /** A stored translation of these ads; its texts and creatives are added in their own folder. */
+  translationId?: string | null;
 }
 
 export type CampaignExportResult = { ok: true; generation: GenerationRecord; charged: number } | { ok: false; error: string };
@@ -126,6 +131,26 @@ export async function exportCampaignPackage(repo: DataRepo, p: CampaignExportInp
   const rules = await rulesFor(repo, sector, p.platform);
   const brand = await variantBrand(repo, p.brandId);
   const checked = p.variants.map((v, i) => ({ n: i + 1, ...v, ...checkVariant(v, sector, rules, brand), picked: picked.includes(i) }));
+  let translated: TranslationStored | null = null;
+  if (p.translationId) {
+    const g = await repo.getGeneration(p.translationId);
+    translated = g?.kind === "translation" ? (g.output as unknown as TranslationStored) : null;
+    // The stored lines must belong to exactly these ads, otherwise the package would mix two campaigns.
+    if (!translated || JSON.stringify(translated.lines.map((l) => [l.id, l.text])) !== JSON.stringify(linesFromAds(p.variants).map((l) => [l.id, l.text]))) return { ok: false, error: "Çeviri bu metinlere ait değil. Çeviriyi yeniden seç; kredin düşmedi." };
+    const lang = translated.language;
+    const ads = adsFromLines(p.variants.length, translated.lines);
+    for (const [k, i] of picked.entries()) {
+      const ctx = await creativeContext(repo, { brandId: p.brandId, platform: p.platform, sector: p.sector, headline: ads[i].headline, body: ads[i].primaryText, cta: ads[i].cta });
+      if (!ctx) return { ok: false, error: "Marka bulunamadı." };
+      for (const size of AD_SIZE_IDS) files[packageImageName(k + 1, size, lang)] = await renderCreative(ctx, p.layout, size);
+    }
+    files[`metinler-${lang}.csv`] = new TextEncoder().encode(
+      toCsv([
+        ["Sıra", "Başlık", "Ana metin", "Çağrı", "Platform politikası kartları", "Karakter sınırı", "Not"],
+        ...ads.map((a, i) => [i + 1, a.headline, a.primaryText, a.cta, a.issues.map((x) => x.title).join(" | "), a.tooLong ? "Aşıyor" : "Uygun", `${TRANSLATION_NOTICE} Risk değerlendirmesidir, hukuki görüş değildir.`]),
+      ]),
+    );
+  }
   const createdAt = new Date().toISOString();
   files["varyantlar.csv"] = new TextEncoder().encode(toCsv(campaignCsvRows(checked, PLATFORM_SHORT[p.platform])));
   files["kontrol-raporu.pdf"] = new Uint8Array(
@@ -137,7 +162,7 @@ export async function exportCampaignPackage(repo: DataRepo, p: CampaignExportInp
       layoutLabel: LAYOUTS.find((l) => l.id === p.layout)?.label ?? p.layout,
       createdAt,
       variants: checked,
-      notes: [...notes, `Görseller: ${picked.map((i) => `${i + 1}. metin`).join(", ")} (gorseller klasöründe metin-1, metin-2, metin-3 olarak, 4 boyutta).`],
+      notes: [...notes, ...(translated ? [`${LANGUAGES[translated.language].label} metinler metinler-${translated.language}.csv dosyasında, görselleri gorseller-${translated.language} klasöründe. ${TRANSLATION_NOTICE}`] : []), `Görseller: ${picked.map((i) => `${i + 1}. metin`).join(", ")} (gorseller klasöründe metin-1, metin-2, metin-3 olarak, 4 boyutta).`],
     }),
   );
   const zip = zipSync(Object.fromEntries(Object.entries(files).map(([name, bytes]) => [name, [bytes, { level: name.endsWith(".png") ? 0 : 6 }]])));

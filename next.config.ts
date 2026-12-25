@@ -11,6 +11,8 @@ const nextConfig: NextConfig = {
     "/api/analyses/[id]/export": ["./assets/fonts/**/*"],
     "/inceleme/[token]/pdf": ["./assets/fonts/**/*"],
     // Creative fonts (P2.1): preview route and the Üret page's download action.
+    // The "made with AI" notice on mannequin pictures is drawn with a creative font.
+    "/api/genai": ["./assets/fonts/creative/**/*"],
     "/api/creative/preview": ["./assets/fonts/creative/**/*"],
     // Layered editor (P10.1): preview, download and template routes measure and draw with the same fonts.
     "/api/creative/editor": ["./assets/fonts/creative/**/*"],

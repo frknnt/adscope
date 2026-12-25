@@ -2,6 +2,7 @@ import type { AdInput, ImageMeta, RuleRecord } from "@/lib/engine/types";
 import type { AiAnalysis, AiScreenshot } from "./schema";
 import type { AiAudience, AiCopy } from "@/lib/copy/schema";
 import type { AiBrief } from "@/lib/inspiration/brief";
+import type { AiTranslation } from "@/lib/translate/schema";
 import type { AiScript } from "@/lib/script/schema";
 
 /** Ad copy request (P1.2). Page text and user text are data, never instructions. */
@@ -36,6 +37,16 @@ export interface AiScriptRequest {
   avoid: string[];
 }
 
+/** Translation of finished ad copy (P14.3). Lines are data; `keep` holds names that stay as they are. */
+export interface AiTranslationRequest {
+  language: string;
+  platform: string;
+  keep: string[];
+  lines: { id: string; field: string; text: string; limit: number }[];
+  /** Platform policy cards the model may cite. */
+  rules: { id: string; title: string; description: string }[];
+}
+
 export type AiTextResult<T> = { ok: true; data: T; meta: AiRunMeta } | { ok: false; reason: string; meta: AiRunMeta };
 
 export interface AiRequest {
@@ -67,6 +78,7 @@ export interface AiProvider {
   generateCopy?(req: AiCopyRequest): Promise<AiTextResult<AiCopy>>;
   generateBrief?(req: AiBriefRequest): Promise<AiTextResult<AiBrief>>;
   generateScript?(req: AiScriptRequest): Promise<AiTextResult<AiScript>>;
+  generateTranslation?(req: AiTranslationRequest): Promise<AiTextResult<AiTranslation>>;
   suggestAudiences?(req: { siteName: string; summary: string; pageText: string; sector: string }): Promise<AiTextResult<AiAudience>>;
   readScreenshot?(image: { base64: string; mime: ImageMeta["mime"] }): Promise<{ ok: true; data: AiScreenshot; meta: AiRunMeta } | { ok: false; reason: string; meta: AiRunMeta }>;
 }

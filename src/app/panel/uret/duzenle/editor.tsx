@@ -5,7 +5,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { LiveTextField } from "@/components/live-check";
 import { Disclaimer, inputClass, selectClass } from "@/components/ui";
 import { contrastRatio, type BrandFontId } from "@/lib/brand/kit";
-import { applyToAllSizes, colorUnder, EDITOR_LIMITS, LAYER_TYPE_LABEL, layerLabel, pillPad, productOnly, type EditorDoc, type EditorLayer, type LayerType } from "@/lib/creative/editor";
+import { applyToAllSizes, colorUnder, EDITOR_LIMITS, LAYER_TYPE_LABEL, layerLabel, mirrorFrame, pillPad, productOnly, type EditorDoc, type EditorLayer, type LayerType } from "@/lib/creative/editor";
 import { AD_SIZE_IDS, CREATIVE_SIZES, isProductSize, SIZE_GROUPS, STORY_UNSAFE, type CreativeSizeId } from "@/lib/creative/sizes";
 
 type Warning = { kind: string; message: string; ruleId?: string };
@@ -349,6 +349,16 @@ export function CreativeEditor(props: {
           >
             Tüm boyutlara uygula
           </button>
+          <button
+            type="button"
+            onClick={() => {
+              update((d) => ({ ...d, frames: { ...d.frames, [size]: mirrorFrame(d.frames[size], size) } }));
+              setStatus(`${CREATIVE_SIZES[size].label} düzeni yatayda aynalandı. Arapça metin sağdan sola yazılır.`);
+            }}
+            className="inline-flex min-h-11 items-center rounded-xl border border-line-strong bg-card px-3 text-small font-semibold"
+          >
+            Düzeni aynala (sağdan sola)
+          </button>
           {isProductSize(size) ? (
             <button
               type="button"
@@ -507,9 +517,10 @@ export function CreativeEditor(props: {
                 {layer.type === "text" ? (
                   <div className="col-span-2 flex flex-col gap-1">
                     <label htmlFor="ed-hiza" className="text-meta font-semibold text-ink-soft">Hizalama</label>
-                    <select id="ed-hiza" value={layer.align ?? "left"} onChange={(e) => patchLayer(layer.id, { align: e.target.value === "center" ? "center" : "left" })} className={selectClass}>
+                    <select id="ed-hiza" value={layer.align ?? "left"} onChange={(e) => patchLayer(layer.id, { align: e.target.value as "left" | "center" | "right" })} className={selectClass}>
                       <option value="left">Sola</option>
                       <option value="center">Ortaya</option>
+                      <option value="right">Sağa</option>
                     </select>
                   </div>
                 ) : null}

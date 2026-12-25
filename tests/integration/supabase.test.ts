@@ -503,6 +503,10 @@ describe.skipIf(!reachable)("Supabase: agency mode, feedback, review links, API 
     expect((broke.data as { status: string }[])[0].status).toBe("insufficient_credits");
     expect((await stranger.client.from("generations").select("id")).data ?? []).toHaveLength(0);
     // Clients cannot call the RPC themselves.
+    // Translations are a known kind; anything outside the list is refused.
+    const kind = (p_kind: string) => admin().rpc("record_generation", { p_user_id: owner.id, p_client_request_id: randomUUID(), p_kind, p_credit_cost: 0, p_brand_id: null, p_platform: "meta", p_output: {} });
+    expect((await kind("translation")).error).toBeNull();
+    expect((await kind("baska")).error).not.toBeNull();
     const self = await owner.client.rpc("record_generation", { p_user_id: owner.id, p_client_request_id: randomUUID(), p_kind: "copy", p_credit_cost: 0, p_brand_id: null, p_platform: null, p_output: {} });
     expect(self.error).not.toBeNull();
   });

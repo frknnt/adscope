@@ -7,7 +7,10 @@ import { FRAMEWORK_LABEL } from "@/lib/copy/schema";
 import { LiveTextField } from "@/components/live-check";
 import type { Platform } from "@/lib/platforms";
 import type { Sector } from "@/lib/sectors";
+import type { TranslationStored } from "@/lib/translate/service";
 import { CopyButton } from "../forms";
+import { translateCopyResultAction } from "./translate-actions";
+import { TranslateBox } from "./translate-box";
 
 const RISK = {
   ok: { label: "Kural uyarısı yok", cls: "bg-risk-low-tint text-risk-low" },
@@ -43,7 +46,7 @@ function Line({ line, name, value, selected, onSelect, limit }: { line: CopyLine
   );
 }
 
-export function CopyResults({ copy, platform, sector, limits, aiFailed, brandId }: { copy: CopyOutput; platform: Platform; sector: Sector; limits: { headline: number; primaryText: number; description: number; cta: number }; aiFailed?: boolean; brandId?: string | null }) {
+export function CopyResults({ copy, platform, sector, limits, aiFailed, brandId, translation }: { copy: CopyOutput; platform: Platform; sector: Sector; limits: { headline: number; primaryText: number; description: number; cta: number }; aiFailed?: boolean; brandId?: string | null; translation: { sourceId: string; enabled: boolean; balance: number; made: { id: string; stored: TranslationStored }[] } }) {
   const first = (l: CopyLine[]) => (l.find((x) => x.risk === "ok") ?? l[0]) as CopyLine | undefined;
   const [h, setH] = useState(first(copy.headlines)?.text ?? "");
   const [p, setP] = useState(first(copy.primaryTexts)?.text ?? "");
@@ -112,6 +115,19 @@ export function CopyResults({ copy, platform, sector, limits, aiFailed, brandId 
             </li>
           ))}
         </ul>
+      </section>
+      <section aria-labelledby="ceviri" className="grid gap-4 rounded-2xl border border-line bg-card p-4">
+        <div>
+          <h3 id="ceviri" className="text-lg font-bold">Başka dilde</h3>
+          <p className="text-meta text-muted">Yukarıdaki önerilerin tamamı tek seferde çevrilir. Riskli satırların güvenli sürümü kullanılır.</p>
+        </div>
+        <TranslateBox
+          translations={translation.made}
+          enabled={translation.enabled}
+          balance={translation.balance}
+          visual={{ platform, brandId: brandId ?? null }}
+          translate={(language, requestId) => translateCopyResultAction({ language, requestId, sourceId: translation.sourceId })}
+        />
       </section>
       <p className="text-meta text-muted">Risk değerlendirmesidir, hukuki görüş değildir. Kural uyarısı olmaması reklamın onaylanacağı anlamına gelmez.</p>
     </div>

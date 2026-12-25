@@ -17,6 +17,10 @@ import type { Sector } from "@/lib/rules/catalog";
 import { SECTOR_IDS, SECTOR_INFO } from "@/lib/sectors";
 import { drawFrame, type FrameImage } from "@/lib/video-maker/draw";
 import { buildTimeline } from "@/lib/video-maker/timeline";
+import { LANGUAGES } from "@/lib/translate/languages";
+import type { TranslationStored } from "@/lib/translate/service";
+import { translateCampaignAction } from "./translate-actions";
+import { TranslateBox } from "./translate-box";
 import { campaignDraftAction, campaignExportAction, campaignPreviewAction, campaignReadAction } from "./campaign-actions";
 
 type BrandOpt = { id: string; name: string; sector: Sector; website: string | null; primaryColor: string | null; secondaryColor: string | null };
@@ -46,6 +50,7 @@ export function CampaignPackage({
   defaultSector,
   balance,
   aiOn,
+  canTranslate,
   cost,
   pick,
   initial,
@@ -55,6 +60,7 @@ export function CampaignPackage({
   defaultSector: Sector;
   balance: number;
   aiOn: boolean;
+  canTranslate: boolean;
   cost: number;
   pick: number;
   initial: { url: string; brandId: string; auto: boolean };
@@ -72,12 +78,15 @@ export function CampaignPackage({
   const [done, setDone] = useState<{ key: string; href: string; charged: number; video: boolean } | null>(null);
   const [progress, setProgress] = useState<number | null>(null);
   const [brief, setBrief] = useState<Brief | null>(null);
+  const [translation, setTranslation] = useState<{ id: string; stored: TranslationStored } | null>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const started = useRef(false);
 
   const set = <K extends keyof typeof form>(k: K, v: (typeof form)[K]) => setForm((f) => ({ ...f, [k]: v }));
   const pickedTexts: VariantText[] = useMemo(() => (draft ? picked.map((i) => draft.variants[i]).map((v) => ({ headline: v.headline, primaryText: v.primaryText, cta: v.cta })) : []), [draft, picked]);
-  const key = draft ? JSON.stringify([draft.variants.map((v) => v.headline), picked, layout]) : "";
+  // Previews depend on the ads and the layout; the package also on the added translation.
+  const previewKey = draft ? JSON.stringify([draft.variants.map((v) => v.headline), picked, layout]) : "";
+  const key = previewKey && `${previewKey}|${translation?.id ?? ""}`;
   // One request id per package content: a second click is not charged again, a changed package is new.
   const requestId = useMemo(() => (key ? crypto.randomUUID() : ""), [key]);
 
@@ -87,6 +96,7 @@ export function CampaignPackage({
       setDraft(null);
       setPreview(null);
       setDone(null);
+      setTranslation(null);
       setPicked([]);
       setBusy("Sayfa okunuyor (1/2)…");
       const read = await campaignReadAction({ url: f.url, productName: f.productName, description: f.description });
@@ -139,7 +149,7 @@ export function CampaignPackage({
     const res = await campaignPreviewAction({ brandId: draft.brandId, platform: draft.platform, sector: draft.sector, layout, variants: pickedTexts });
     setBusy(null);
     if (!res.ok) return setError(res.error);
-    setPreview({ key, items: res.items });
+    setPreview({ key: previewKey, items: res.items });
   }
 
   async function recordVideo(zip: Record<string, Uint8Array>): Promise<{ bytes: Uint8Array; ext: string } | null> {
@@ -191,6 +201,7 @@ export function CampaignPackage({
       layout,
       productName: product.value.name.slice(0, 80),
       variants: draft.variants.map((v) => ({ headline: v.headline, primaryText: v.primaryText, cta: v.cta })),
+      translationId: translation?.id ?? "",
       picked,
     });
     if (!res.ok) {
@@ -224,9 +235,9 @@ export function CampaignPackage({
     setDone({ key, href: res.href, charged: res.charged, video });
   }
 
-  const step = done?.key === key ? 4 : preview?.key === key ? 3 : draft ? (picked.length === pick ? 2 : 1) : 0;
+  const step = done?.key === key ? 4 : preview?.key === previewKey ? 3 : draft ? (picked.length === pick ? 2 : 1) : 0;
   const brandAudiences = audiences.filter((a) => a.brandId === form.brandId);
-  const q = (v: VariantText): CreativeQuery => ({ marka: draft?.brandId || null, platform: draft?.platform ?? "meta", sektor: draft?.sector ?? "genel", baslik: v.headline.slice(0, 90), metin: v.primaryText.slice(0, 220), cta: v.cta.slice(0, 30), boyut: "kare", yerlesim: layout, sablon: null });
+  const q = (v: VariantText): CreativeQuery => ({ marka: draft?.brandId || null, platform: draft?.platform ?? "meta", sektor: draft?.sector ?? "genel", baslik: v.headline.slice(0, 90), metin: v.primaryText.slice(0, 220), cta: v.cta.slice(0, 30), boyut: "kare", yerlesim: layout, sablon: null, dil: null });
 
   return (
     <div className="grid gap-6">
@@ -365,7 +376,7 @@ export function CampaignPackage({
         </section>
       ) : null}
 
-      {draft && preview?.key === key ? (
+      {draft && preview?.key === previewKey ? (
         <section aria-labelledby="paket-gorseller" className="grid gap-4 rounded-2xl border border-line bg-card p-4 sm:p-6">
           <div>
             <h2 id="paket-gorseller" className="text-xl font-bold">3. Görseller</h2>
@@ -409,7 +420,24 @@ export function CampaignPackage({
         </section>
       ) : null}
 
-      {draft && preview?.key === key ? (
+      {draft && preview?.key === previewKey ? (
+        <section aria-labelledby="paket-ceviri" className="grid gap-4 rounded-2xl border border-line bg-card p-4 sm:p-6">
+          <div>
+            <h2 id="paket-ceviri" className="text-xl font-bold">Başka dilde (isteğe bağlı)</h2>
+            <p className="mt-1 text-meta text-muted">{draft.variants.length} metnin tamamı çevrilir. Seçili dilin metin tablosu ve {pick} görseli pakete ayrı klasörde eklenir.</p>
+          </div>
+          <TranslateBox
+            key={JSON.stringify(draft.variants.map((v) => v.headline))}
+            translations={[]}
+            enabled={canTranslate}
+            balance={balance}
+            onChange={setTranslation}
+            translate={(language, id) => translateCampaignAction({ language, requestId: id, platform: draft.platform, sector: draft.sector, brandId: draft.brandId, productName: product?.value.name.slice(0, 80) ?? "", variants: draft.variants.map((v) => ({ headline: v.headline, primaryText: v.primaryText, cta: v.cta })) })}
+          />
+        </section>
+      ) : null}
+
+      {draft && preview?.key === previewKey ? (
         <section aria-labelledby="paket-indir" className="grid gap-4 rounded-2xl border border-line bg-card p-4 sm:p-6">
           <h2 id="paket-video" className="text-xl font-bold">4. Video (isteğe bağlı)</h2>
           <label className="flex min-h-11 cursor-pointer items-start gap-3 text-small">
@@ -430,6 +458,7 @@ export function CampaignPackage({
             <li>{pick * AD_SIZE_IDS.length} PNG: {pick} metin, her biri 4 boyutta</li>
             <li>Varyant tablosu (CSV): {draft.variants.length} metin, risk düzeyi ve güvenli sürüm</li>
             <li>PDF kontrol raporu</li>
+            {translation ? <li>{LANGUAGES[translation.stored.language].label} metin tablosu ve {pick * AD_SIZE_IDS.length} PNG</li> : null}
             {withVideo ? <li>Dikey video ({VIDEO_SECONDS} sn)</li> : null}
           </ul>
           <div className="flex flex-wrap items-center gap-3">

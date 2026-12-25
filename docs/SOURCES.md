@@ -193,3 +193,9 @@ Shopier tekrarlayan ödeme (20.11.2026): "Shopier abonelik / tekrarlayan ödeme 
 - Amazon satıcı rehberi (genel, İngilizce): https://sell.amazon.com/blog/product-photos. Okunan kurallar: beyaz zemin (RGB 255, 255, 255), uzun kenar 500–10.000 piksel, yakınlaştırma için 1.000 pikselden büyük. Türkiye satıcı panelindeki görsel sayfası giriş istediği için okunamadı. Kart: `MP-AMAZON-URUN-GORSELI`.
 - Hepsiburada: herkese açık resmî bir görsel kuralı sayfası okunamadı; kural yazılmadı, arayüz satıcı paneline yönlendirir.
 - Üç kart da `requires_review` durumundadır, yalnızca ürün görseli boyutlarında "dikkat" notu üretir ve reklam kontrolünde kullanılmaz.
+
+## Çeviri ve Arapça görseller (25.12.2026)
+
+- Yazı tipi: Cairo (SIL Open Font License 1.1, https://github.com/Gue3bara/Cairo; `@fontsource/cairo` 5.3.1 paketinden 400 ve 800 ağırlık). Latin, Türkçe ve Arapça alt kümeleri tek dosyada birleştirildi; yatay oklar Manrope'tan (OFL) eklendi, yalnız duran harflerin sunum biçimleri aynı çizimlere bağlandı. Lisans: `assets/fonts/creative/OFL-cairo.txt`.
+- Harf birleştirme Unicode "Arabic Presentation Forms-B" bloğuna, sağdan sola sıralama Unicode çift yönlü yazı kurallarının (UAX #9, https://www.unicode.org/reports/tr9/) reklam satırları için gereken kısmına göre `src/lib/creative/script.ts` içinde yapılır. Hareke işaretleri görselde çizilmez.
+- Çeviride karakter sınırları platformun Türkçe için kullanılan sınırlarıyla aynıdır; dört dilin hiçbirinde çift genişlikli karakter yoktur. Hedef ülke mevzuatı için hiçbir kaynak okunmadı ve kural yazılmadı; arayüz bunu açıkça söyler.

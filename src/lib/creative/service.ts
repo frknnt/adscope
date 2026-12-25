@@ -7,8 +7,9 @@ import { legalRisk, metaRisk } from "@/lib/engine/scoring";
 import { ruleAppliesTo, type Platform } from "@/lib/platforms";
 import type { Sector } from "@/lib/rules/catalog";
 import { loadCreativeFont, type LoadedFont } from "./fonts";
-import { buildPlan, DEFAULT_PRIMARY, DEFAULT_SECONDARY, planWarnings, type LayoutId, type Plan, type PlanWarning } from "./layouts";
+import { buildPlan, DEFAULT_PRIMARY, DEFAULT_SECONDARY, mirrorPlan, planWarnings, type LayoutId, type Plan, type PlanWarning } from "./layouts";
 import { renderPlanPng } from "./render";
+import { fontForText, isRtl } from "./script";
 import { withDpi } from "./png-dpi";
 import { AD_SIZE_IDS, CREATIVE_SIZES, isProductSize, type CreativeSizeId } from "./sizes";
 import { cleanForFont } from "./text-fit";
@@ -28,7 +29,10 @@ export interface CreativeRequest {
 }
 
 export interface CreativeContext {
+  /** Family the copy is drawn with; Arabic copy uses Cairo whatever the brand typeface is. */
   font: LoadedFont;
+  brandFont: BrandFontId;
+  rtl: boolean;
   sector: Sector;
   platform: Platform;
   brandId: string | null;
@@ -45,7 +49,8 @@ export async function creativeContext(repo: DataRepo, req: CreativeRequest): Pro
   const brand = req.brandId ? ((await repo.listBrands()).find((b) => b.id === req.brandId) ?? null) : null;
   if (req.brandId && !brand) return null;
   const fontId: BrandFontId = brand?.font && BRAND_FONT_IDS.includes(brand.font) ? brand.font : "manrope";
-  const font = await loadCreativeFont(fontId);
+  const copy = `${req.headline} ${req.body} ${req.cta}`;
+  const font = await loadCreativeFont(fontForText(fontId, copy));
   const ms = [font.regular.m, font.bold.m];
   const notes: string[] = [];
   let dropped = false;
@@ -69,17 +74,19 @@ export async function creativeContext(repo: DataRepo, req: CreativeRequest): Pro
     if (logo && (logo.mime === "image/png" || logo.mime === "image/jpeg")) logoDataUrl = `data:${logo.mime};base64,${Buffer.from(logo.bytes).toString("base64")}`;
     else if (logo) notes.push("Logo WebP biçiminde olduğu için görsele eklenmedi; PNG ya da JPEG logo yükleyebilirsin.");
   }
-  return { font, sector: brand?.sector ?? req.sector, platform: req.platform, brandId: brand?.id ?? null, text, kit, logoDataUrl, notes };
+  return { font, brandFont: fontId, rtl: isRtl(copy), sector: brand?.sector ?? req.sector, platform: req.platform, brandId: brand?.id ?? null, text, kit, logoDataUrl, notes };
 }
 
 export function planFor(ctx: CreativeContext, layout: LayoutId, size: CreativeSizeId): Plan {
-  return buildPlan(layout, size, {
+  const plan = buildPlan(layout, size, {
     ...ctx.text,
     ...ctx.kit,
     hasLogo: Boolean(ctx.logoDataUrl),
     regular: ctx.font.regular.m,
     bold: ctx.font.bold.m,
+    leading: ctx.rtl ? 1.22 : 1,
   });
+  return ctx.rtl ? mirrorPlan(plan) : plan;
 }
 
 export function warningsFor(ctx: CreativeContext, layout: LayoutId, size: CreativeSizeId): PlanWarning[] {

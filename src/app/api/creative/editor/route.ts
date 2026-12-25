@@ -49,7 +49,7 @@ export async function POST(req: Request) {
     if (!head) return json(400, { ok: false, message: "Düzenleyici verisi okunamadı. Sayfayı yenileyip yeniden dene." });
     const ctx = await docContext(repo, head);
     if (!ctx) return json(404, { ok: false, message: "Marka bulunamadı." });
-    const checked = checkDoc(ctx, d.doc);
+    const checked = await checkDoc(ctx, d.doc);
     if (!checked.ok) return json(400, { ok: false, message: checked.error });
     if (d.op === "template") {
       if (!checked.doc.brandId) return json(400, { ok: false, message: "Şablon bir markaya kaydedilir. Önce bir marka kiti seç." });

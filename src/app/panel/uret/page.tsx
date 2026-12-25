@@ -11,6 +11,7 @@ import { panelPrefs } from "@/lib/panel/prefs";
 import { PLATFORM_SHORT } from "@/lib/platforms";
 import type { ScriptStored } from "@/lib/script/service";
 import { getTtsProvider, type VoiceoverStored } from "@/lib/speech/voiceover";
+import type { TranslationStored } from "@/lib/translate/service";
 import { CampaignPackage } from "./campaign-package";
 import { CopyForm } from "./copy-form";
 import { CopyResults } from "./copy-results";
@@ -35,6 +36,10 @@ export default async function GeneratePage({ searchParams }: { searchParams: Pro
   const resultId = typeof sp.sonuc === "string" ? sp.sonuc : null;
   const result = resultId && /^[0-9a-f-]{36}$/i.test(resultId) ? await repo.getGeneration(resultId) : null;
   const stored = result?.kind === "copy" ? (result.output as unknown as CopyStored) : null;
+  const translations = stored && result
+    ? (await repo.listGenerations("translation", 50)).map((g) => ({ id: g.id, stored: g.output as unknown as TranslationStored })).filter((t) => t.stored.sourceId === result.id)
+    : [];
+  const canTranslate = Boolean(getAiProvider()?.generateTranslation);
   const storedScript = result?.kind === "script" ? (result.output as unknown as ScriptStored) : null;
   const scriptVoiceovers =
     storedScript && result
@@ -76,6 +81,7 @@ export default async function GeneratePage({ searchParams }: { searchParams: Pro
             defaultSector={profile?.defaultSector ?? "genel"}
             balance={balance}
             aiOn={aiOn}
+            canTranslate={canTranslate}
             cost={CAMPAIGN_PACKAGE_CREDIT_COST}
             pick={CAMPAIGN_PICK}
             initial={{
@@ -203,7 +209,7 @@ export default async function GeneratePage({ searchParams }: { searchParams: Pro
             <h2 id="sonuc-baslik" className="font-display text-xl">{stored ? `Öneriler: ${stored.input.productName || "ürün"}` : "Öneriler"}</h2>
             <div className="mt-4">
               {stored && result?.platform ? (
-                <CopyResults copy={stored.copy} platform={result.platform} sector={brands.find((b) => b.id === result.brandId)?.sector ?? profile?.defaultSector ?? "genel"} limits={COPY_LIMITS[result.platform]} aiFailed={stored.aiFailed} brandId={result.brandId} />
+                <CopyResults key={result.id} translation={{ sourceId: result.id, enabled: canTranslate, balance, made: translations }} copy={stored.copy} platform={result.platform} sector={brands.find((b) => b.id === result.brandId)?.sector ?? profile?.defaultSector ?? "genel"} limits={COPY_LIMITS[result.platform]} aiFailed={stored.aiFailed} brandId={result.brandId} />
               ) : (
                 <p className="rounded-2xl border border-dashed border-line-strong bg-card px-6 py-10 text-center text-ink-soft">
                   Soldaki formu doldur. 10 başlık, 10 ana metin, 5 açıklama ve 3 harekete geçirici ifade burada listelenir; birini seçip tek tıkla analize aktarabilirsin.
