@@ -3,11 +3,11 @@ import { RiskBadge } from "@/components/panel-ui";
 import { buttonClass, Disclaimer, inputClass, selectClass } from "@/components/ui";
 import { getRepo } from "@/lib/data";
 import type { Brand } from "@/lib/data/types";
-import { LAYOUTS } from "@/lib/creative/layouts";
+import { LAYOUTS, type PlanWarning } from "@/lib/creative/layouts";
 import { creativeQueryString, parseCreativeQuery } from "@/lib/creative/request";
 import { docFromTemplate, docWarnings } from "@/lib/creative/editor-service";
 import { creativeContext, CREATIVE_LIMITS, scoreCreative, warningsFor } from "@/lib/creative/service";
-import { CREATIVE_SIZE_IDS, CREATIVE_SIZES } from "@/lib/creative/sizes";
+import { CREATIVE_SIZES, isProductSize, SIZE_GROUPS } from "@/lib/creative/sizes";
 import { PLATFORM_IDS, PLATFORM_SHORT } from "@/lib/platforms";
 import type { Sector } from "@/lib/rules/catalog";
 import { SECTOR_IDS, SECTOR_INFO } from "@/lib/sectors";
@@ -36,11 +36,11 @@ export async function CreativeStudio({ sp, brands, defaultSector, balance }: { s
         )
       ).filter((x) => x !== null)
     : [];
-  const cardFoot = (label: string, query: string, warnings: { kind: string; message: string }[], extra?: React.ReactNode) => (
+  const cardFoot = (label: string, query: string, warnings: PlanWarning[], extra?: React.ReactNode) => (
     <>
       {warnings.length ? (
         <ul className="grid gap-1.5" aria-label={`${label}: uyarılar`}>
-          {warnings.map((w, i) => <li key={`${w.kind}-${i}`} className="rounded-lg bg-risk-mid-tint px-3 py-2 text-meta text-ink">{w.message}</li>)}
+          {warnings.map((w, i) => <li key={`${w.kind}-${i}`} className="rounded-lg bg-risk-mid-tint px-3 py-2 text-meta text-ink">{w.message}{w.ruleId ? <> <Link href={`/kurallar#${w.ruleId}`}>Kural kartı</Link></> : null}</li>)}
         </ul>
       ) : (
         <p className="text-meta text-risk-low">Taşma, güvenli alan ve kontrast sorunu yok.</p>
@@ -100,8 +100,11 @@ export async function CreativeStudio({ sp, brands, defaultSector, balance }: { s
         </fieldset>
         <fieldset>
           <legend className="text-small font-semibold text-ink">Önizleme boyutu</legend>
-          <div className="mt-2 grid grid-cols-2 gap-2">
-            {CREATIVE_SIZE_IDS.map((s) => (
+          {SIZE_GROUPS.map((g) => (
+          <div key={g.label} role="group" aria-label={g.label} className="mt-3">
+            <p className="text-meta font-semibold text-ink-soft">{g.label}</p>
+            <div className="mt-1.5 grid grid-cols-2 gap-2">
+            {g.ids.map((s) => (
               <label key={s} className="flex min-h-12 cursor-pointer items-center gap-2 rounded-lg border border-line px-3 py-1.5 text-small has-[:checked]:border-ink has-[:checked]:bg-paper-2">
                 <input type="radio" name="boyut" value={s} defaultChecked={q.boyut === s} className="accent-ink" />
                 <span>
@@ -110,7 +113,10 @@ export async function CreativeStudio({ sp, brands, defaultSector, balance }: { s
                 </span>
               </label>
             ))}
+            </div>
+            {g.note ? <p className="mt-1.5 text-meta text-muted">{g.note}</p> : null}
           </div>
+          ))}
         </fieldset>
         <button type="submit" className={buttonClass("accent")}>Önizlemeleri göster</button>
         <p className="text-meta text-muted">Önizleme ücretsizdir. Tam boyutlu PNG ya da tüm boyutlar ZIP olarak 1 kredi; dosyalar yalnızca senin erişebildiğin özel alanda 90 gün tutulur.</p>
@@ -133,6 +139,7 @@ export async function CreativeStudio({ sp, brands, defaultSector, balance }: { s
               </p>
             </div>
             {ctx.notes.map((n) => <p key={n} className="mt-3 rounded-xl bg-info-tint px-4 py-3 text-small text-info">{n}</p>)}
+            {isProductSize(q.boyut) ? <p className="mt-3 rounded-xl bg-info-tint px-4 py-3 text-small text-info">Pazaryeri ürün görselleri çoğunlukla yazısız olur. Bir yerleşimi “Düzenle” ile aç, ürün fotoğrafını ekle ve “Yalnızca ürün” düğmesine bas: zemin beyaz olur, yazılar gizlenir.</p> : null}
             {balance < 1 ? <p className="mt-3 text-small text-accent">İndirme için kredin yok. <Link href="/panel/krediler">Krediler</Link> sayfasından paket alabilirsin; önizleme ücretsiz.</p> : null}
             <ul className={`mt-6 grid gap-5 ${q.boyut === "yatay" ? "lg:grid-cols-2" : "sm:grid-cols-2 2xl:grid-cols-3"}`}>
               {LAYOUTS.map((l) => {

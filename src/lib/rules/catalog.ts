@@ -21,7 +21,7 @@ import reviewDecisions from "./review-decisions.json";
 import { applyReviewDecisions, type ReviewDecisions } from "./review";
 
 export type { Sector };
-import type { RulePlatform } from "@/lib/platforms";
+import { MARKETPLACE_CATEGORY, type RulePlatform } from "@/lib/platforms";
 export type RuleDomain = "meta_policy" | "tr_law" | "creative_quality";
 export type RuleStatus = "active" | "draft" | "requires_review" | "retired";
 export type RiskLevel = "high" | "medium" | "low";
@@ -1675,6 +1675,62 @@ const BASE_CATALOG: RuleCardDef[] = [
     reference: "Financial services (ülke tablosu teyit edilmedi)",
   }),
 ];
+
+/** Product image rules of marketplaces (P14.1). Read on the page named in `source`, still waiting for a review. */
+const MARKETPLACE_VERIFIED_ON = "2026-12-25";
+function marketplaceCard(c: Pick<RuleCardDef, "id" | "title" | "description" | "riskyExamples" | "safeFix" | "verificationNote"> & { source: { org: string; title: string; url: string }; reference: string }): RuleCardDef {
+  const { source, reference, ...rest } = c;
+  return {
+    ...rest,
+    domain: "creative_quality",
+    category: MARKETPLACE_CATEGORY,
+    sector: "genel",
+    version: 1,
+    status: "requires_review",
+    riskLevel: "low",
+    matchPatterns: [],
+    safeReplacements: [],
+    platform: "all",
+    sourceOrg: source.org,
+    sourceTitle: source.title,
+    sourceUrl: source.url,
+    sourceReference: reference,
+    lastVerifiedAt: MARKETPLACE_VERIFIED_ON,
+    legalReviewStatus: "pending",
+  };
+}
+BASE_CATALOG.push(
+  marketplaceCard({
+    id: "MP-GOOGLE-URUN-GORSELI",
+    title: "Google Alışveriş ürün görseli",
+    description: "Google Merchant Center, ürün görselinde tanıtım yazısı, sonradan eklenmiş logo, filigran ve çerçeve istemez. Ürün görselin %75 ile %90 arasını kaplamalıdır. 31 Ocak 2027'den itibaren en az 500×500 piksel gerekir; 1500×1500 ve üzeri önerilir.",
+    riskyExamples: ["Görsel üzerinde “%50 indirim” yazısı", "Köşeye eklenmiş mağaza logosu"],
+    safeFix: "Ürünün yazısız, logosuz ve çerçevesiz fotoğrafını kullanın.",
+    source: { org: "Google", title: "Merchant Center Yardım: Image link [image_link]", url: "https://support.google.com/merchants/answer/6324350" },
+    reference: "Image requirements; promotional overlays; frame",
+    verificationNote: "Sayfa 25.12.2026'da okundu. Kart uzman incelemesi bekliyor.",
+  }),
+  marketplaceCard({
+    id: "MP-TRENDYOL-GORSEL-BOYUTU",
+    title: "Trendyol ürün görseli boyutu",
+    description: "Trendyol'un satıcı entegrasyon belgesi ürün görsellerinin 1200×1800 piksel ve 96 dpi olmasını, bir barkod için en fazla 8 görsel yüklenmesini ister.",
+    riskyExamples: ["1080×1080 piksel ürün görseli"],
+    safeFix: "Görseli 1200×1800 piksel hazırlayın.",
+    source: { org: "Trendyol", title: "Trendyol Developers: Ürün Yaratma v2", url: "https://developers.trendyol.com/docs/%C3%BCr%C3%BCn-yaratma-v2" },
+    reference: "images alanı",
+    verificationNote: "Sayfa 25.12.2026'da okundu. Zemin ve yazı kuralları bu sayfada yer almıyor; karta eklenmedi.",
+  }),
+  marketplaceCard({
+    id: "MP-AMAZON-URUN-GORSELI",
+    title: "Amazon ürün görseli",
+    description: "Amazon'un satıcı rehberi ürün fotoğrafının beyaz zeminde (RGB 255, 255, 255) çekilmesini ve uzun kenarın 500 ile 10.000 piksel arasında olmasını ister; yakınlaştırma için 1.000 pikselden büyük görsel önerir.",
+    riskyExamples: ["Renkli zemin üzerinde ürün", "400 piksel genişliğinde fotoğraf"],
+    safeFix: "Ürünü düz beyaz zeminde ve en az 1.000 piksel hazırlayın.",
+    source: { org: "Amazon", title: "Sell on Amazon: How to take product photos", url: "https://sell.amazon.com/blog/product-photos" },
+    reference: "Amazon image requirements",
+    verificationNote: "Sayfa 25.12.2026'da okundu; Amazon'un genel satıcı rehberidir. Türkiye satıcı panelindeki sayfa giriş istediği için okunamadı.",
+  }),
+);
 
 /** The catalog with expert review decisions (docs/KURAL_INCELEME.md → review-decisions.json) applied. */
 export const RULE_CATALOG: RuleCardDef[] = applyReviewDecisions(BASE_CATALOG, reviewDecisions as ReviewDecisions);

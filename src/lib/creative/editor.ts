@@ -71,12 +71,14 @@ export const DocSchema = z
     brandId: z.string().regex(UUID).nullable(),
     platform: z.enum(PLATFORM_IDS),
     sector: z.enum(SECTOR_IDS),
-    frames: z.object({ kare: FrameSchema, dikey: FrameSchema, hikaye: FrameSchema, yatay: FrameSchema }),
+    // Templates saved before the marketplace sizes hold only the four ad sizes.
+    frames: z.object({ kare: FrameSchema, dikey: FrameSchema, hikaye: FrameSchema, yatay: FrameSchema, "urun-kare": FrameSchema.optional(), "urun-dikey": FrameSchema.optional() }),
     /** Uploaded images (product photo, background) as data URLs, shared by every size. */
     assets: z.record(z.string().regex(ID), z.string().max(EDITOR_LIMITS.assetChars).regex(DATA_URL)).default({}),
   })
   .refine((d) => Object.keys(d.assets).length <= EDITOR_LIMITS.assets, { message: "too many images" })
-  .refine((d) => CREATIVE_SIZE_IDS.every((s) => new Set(d.frames[s].layers.map((l) => l.id)).size === d.frames[s].layers.length), { message: "duplicate layer id" });
+  .refine((d) => CREATIVE_SIZE_IDS.every((s) => new Set(d.frames[s]?.layers.map((l) => l.id)).size === (d.frames[s]?.layers.length ?? 0)), { message: "duplicate layer id" })
+  .transform((d) => ({ ...d, frames: { ...d.frames, "urun-kare": d.frames["urun-kare"] ?? carry(d.frames.kare, "kare", "urun-kare"), "urun-dikey": d.frames["urun-dikey"] ?? carry(d.frames.dikey, "dikey", "urun-dikey") } }));
 export type EditorDoc = z.infer<typeof DocSchema>;
 
 export function parseDoc(raw: unknown): EditorDoc | null {
@@ -248,13 +250,26 @@ export function scaleLayer(l: EditorLayer, from: CreativeSizeId, to: CreativeSiz
   };
 }
 
-/** "Tüm boyutlara uygula": the layers and background of one size, carried to the other three. */
+const carry = (src: EditorFrame, from: CreativeSizeId, to: CreativeSizeId): EditorFrame => ({ background: { ...src.background }, layers: src.layers.map((l) => scaleLayer(l, from, to)) });
+
+/** Clean product image: white ground, the product centred at about 82 % of the frame, everything else hidden. */
+export function productOnly(frame: EditorFrame, size: CreativeSizeId): EditorFrame {
+  const { w, h } = CREATIVE_SIZES[size];
+  const main = frame.layers.filter((l) => l.type === "image").sort((a, b) => b.w * b.h - a.w * a.h)[0];
+  const box = { w: round(w * 0.82), h: round(h * 0.82) };
+  return {
+    background: { color: "#ffffff", asset: null },
+    layers: frame.layers.map((l) => (l === main ? { ...l, ...box, x: round((w - box.w) / 2), y: round((h - box.h) / 2), fit: "contain", radius: 0, hidden: false } : { ...l, hidden: true })),
+  };
+}
+
+/** "Tüm boyutlara uygula": the layers and background of one size, carried to the others. */
 export function applyToAllSizes(doc: EditorDoc, from: CreativeSizeId): EditorDoc {
   const src = doc.frames[from];
   const frames = { ...doc.frames };
   for (const to of CREATIVE_SIZE_IDS) {
     if (to === from) continue;
-    frames[to] = { background: { ...src.background }, layers: src.layers.map((l) => scaleLayer(l, from, to)) };
+    frames[to] = carry(src, from, to);
   }
   return { ...doc, frames };
 }

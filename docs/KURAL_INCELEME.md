@@ -1,6 +1,6 @@
 # Kural kartı inceleme tablosu
 
-Oluşturulma: 2026-11-17. Bu dosya `npx tsx scripts/rule-review.ts export` ile üretilir.
+Oluşturulma: 2026-12-25. Bu dosya `npx tsx scripts/rule-review.ts export` ile üretilir.
 
 Nasıl doldurulur:
 
@@ -76,3 +76,6 @@ Bu tablo bir risk değerlendirmesi aracının iç kontrolüdür; hukuki görüş
 | TT-YANILTICI-IDDIA | Abartılı veya kanıtsız iddia | Doğrulama bekliyor | [TikTok](https://ads.tiktok.com/help/article/tiktok-ads-policy-misleading-and-false-content) | Misleading and false content (bölüm teyit edilmedi) |  |  |
 | TT-ESTETIK-ISLEM | Kozmetik işlem reklamı | Doğrulama bekliyor | [TikTok](https://ads.tiktok.com/help/article/tiktok-ads-policy-healthcare-pharmaceuticals) | Healthcare and Pharmaceuticals → cosmetic procedures (bölüm teyit edilmedi) |  |  |
 | TT-FINANSAL-HIZMET | Finansal hizmet ve yatırım reklamı | Doğrulama bekliyor | [TikTok](https://ads.tiktok.com/help/article/tiktok-advertising-policies) | Financial services (ülke tablosu teyit edilmedi) |  |  |
+| MP-GOOGLE-URUN-GORSELI | Google Alışveriş ürün görseli | Doğrulama bekliyor | [Google](https://support.google.com/merchants/answer/6324350) | Image requirements; promotional overlays; frame |  |  |
+| MP-TRENDYOL-GORSEL-BOYUTU | Trendyol ürün görseli boyutu | Doğrulama bekliyor | [Trendyol](https://developers.trendyol.com/docs/%C3%BCr%C3%BCn-yaratma-v2) | images alanı |  |  |
+| MP-AMAZON-URUN-GORSELI | Amazon ürün görseli | Doğrulama bekliyor | [Amazon](https://sell.amazon.com/blog/product-photos) | Amazon image requirements |  |  |

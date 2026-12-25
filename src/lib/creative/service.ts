@@ -9,7 +9,8 @@ import type { Sector } from "@/lib/rules/catalog";
 import { loadCreativeFont, type LoadedFont } from "./fonts";
 import { buildPlan, DEFAULT_PRIMARY, DEFAULT_SECONDARY, planWarnings, type LayoutId, type Plan, type PlanWarning } from "./layouts";
 import { renderPlanPng } from "./render";
-import { CREATIVE_SIZE_IDS, CREATIVE_SIZES, type CreativeSizeId } from "./sizes";
+import { withDpi } from "./png-dpi";
+import { AD_SIZE_IDS, CREATIVE_SIZES, isProductSize, type CreativeSizeId } from "./sizes";
 import { cleanForFont } from "./text-fit";
 
 import { CREATIVE_CREDIT_COST } from "./costs";
@@ -107,6 +108,9 @@ export function renderCreative(ctx: CreativeContext, layout: LayoutId, size: Cre
   return renderPlanPng(planFor(ctx, layout, size), ctx.font, { scale, logoDataUrl: ctx.logoDataUrl });
 }
 
+/** Trendyol asks for 96 dpi product images; the value is only written, the pixels do not change. */
+export const fileBytes = (png: Uint8Array, size: CreativeSizeId) => (isProductSize(size) ? withDpi(png, 96) : png);
+
 export type CreativeExportResult = { ok: true; generation: GenerationRecord; charged: number } | { ok: false; error: string };
 
 /**
@@ -119,11 +123,11 @@ export async function exportCreative(repo: DataRepo, p: { requestId: string; lay
   if ((await repo.getBalance()) < CREATIVE_CREDIT_COST) return { ok: false, error: "Bu indirme için 1 kredi gerekiyor. Krediler sayfasından kredi alabilirsin." };
   const ctx = await creativeContext(repo, p.req);
   if (!ctx) return { ok: false, error: "Marka bulunamadı." };
-  const sizes = p.size === "hepsi" ? CREATIVE_SIZE_IDS : [p.size];
+  const sizes = p.size === "hepsi" ? AD_SIZE_IDS : [p.size];
   const pngs: { name: string; bytes: Uint8Array }[] = [];
   for (const size of sizes) {
     const { w, h } = CREATIVE_SIZES[size];
-    pngs.push({ name: `adscope-${p.layout}-${w}x${h}.png`, bytes: await renderCreative(ctx, p.layout, size) });
+    pngs.push({ name: `adscope-${p.layout}-${w}x${h}.png`, bytes: fileBytes(await renderCreative(ctx, p.layout, size), size) });
   }
   const file =
     p.size === "hepsi"

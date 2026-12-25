@@ -4,7 +4,7 @@ import { productFromPage, type CopyAudience, type CopyContext } from "@/lib/copy
 import { composeCopy } from "@/lib/copy/service";
 import { LAYOUTS, type LayoutId } from "@/lib/creative/layouts";
 import { creativeContext, renderCreative, warningsFor } from "@/lib/creative/service";
-import { CREATIVE_SIZE_IDS, CREATIVE_SIZES, type CreativeSizeId } from "@/lib/creative/sizes";
+import { AD_SIZE_IDS, CREATIVE_SIZES } from "@/lib/creative/sizes";
 import type { DataRepo, GenerationRecord } from "@/lib/data/types";
 import { packageImageName } from "@/lib/campaign/names";
 import { buildCampaignPdf } from "@/lib/export/campaign-pdf";
@@ -62,7 +62,7 @@ export async function draftCampaign(
 export interface PreviewCheck {
   check: VariantCheck;
   /** Overflow, safe-area and contrast warnings per size for the chosen layout. */
-  warnings: Record<CreativeSizeId, string[]>;
+  warnings: Record<(typeof AD_SIZE_IDS)[number], string[]>;
 }
 
 /** Step 3: rule check and layout warnings of the picked ads (the images come from the free preview route). */
@@ -73,7 +73,7 @@ export async function previewCampaign(repo: DataRepo, p: { brandId: string | nul
     const ctx = await creativeContext(repo, { brandId: p.brandId, platform: p.platform, sector: p.sector, headline: v.headline, body: v.primaryText, cta: v.cta });
     if (!ctx) return null;
     const rules = await rulesFor(repo, ctx.sector, p.platform);
-    const warnings = Object.fromEntries(CREATIVE_SIZE_IDS.map((s) => [s, warningsFor(ctx, p.layout, s).map((w) => w.message)])) as Record<CreativeSizeId, string[]>;
+    const warnings = Object.fromEntries(AD_SIZE_IDS.map((s) => [s, warningsFor(ctx, p.layout, s).map((w) => w.message)])) as Record<(typeof AD_SIZE_IDS)[number], string[]>;
     out.push({ check: checkVariant(v, ctx.sector, rules, brand), warnings });
   }
   return out;
@@ -120,7 +120,7 @@ export async function exportCampaignPackage(repo: DataRepo, p: CampaignExportInp
     sector = ctx.sector;
     brandName = ctx.kit.brandName;
     ctx.notes.forEach((n) => notes.add(n));
-    for (const size of CREATIVE_SIZE_IDS) files[packageImageName(k + 1, size)] = await renderCreative(ctx, p.layout, size);
+    for (const size of AD_SIZE_IDS) files[packageImageName(k + 1, size)] = await renderCreative(ctx, p.layout, size);
   }
 
   const rules = await rulesFor(repo, sector, p.platform);

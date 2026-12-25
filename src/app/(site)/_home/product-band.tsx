@@ -5,7 +5,7 @@ import { Tabs } from "@/components/interactive";
 import { MARK_LABEL, MARK_OF, Marker } from "@/components/marker";
 import { RiskBadge } from "@/components/panel-ui";
 import { packageImageName } from "@/lib/campaign/names";
-import { CREATIVE_SIZE_IDS, CREATIVE_SIZES } from "@/lib/creative/sizes";
+import { AD_SIZE_IDS, CREATIVE_SIZES } from "@/lib/creative/sizes";
 import type { AnalysisResult } from "@/lib/engine/types";
 import { adById, type SampleAdId } from "@/lib/landing/ads";
 import { SAMPLE_AD } from "@/lib/sample";
@@ -126,7 +126,7 @@ function MakeScreen() {
 }
 
 function PackScreen() {
-  const files = [...[1, 2, 3].flatMap((n) => CREATIVE_SIZE_IDS.slice(0, 2).map((s) => packageImageName(n, s))), "varyantlar.csv", "kontrol-raporu.pdf"];
+  const files = [...[1, 2, 3].flatMap((n) => AD_SIZE_IDS.slice(0, 2).map((s) => packageImageName(n, s))), "varyantlar.csv", "kontrol-raporu.pdf"];
   return (
     <Screen label="Kampanya paketi ekranından bir bölüm">
       <div className="grid lg:grid-cols-[minmax(0,1fr)_23.75rem]">

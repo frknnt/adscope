@@ -4,6 +4,7 @@
  * font metrics; nothing is left for the renderer to wrap.
  */
 import { contrastRatio, textOn, type BrandFontId } from "@/lib/brand/kit";
+import { marketplaceNotes } from "./marketplace";
 import { CREATIVE_SIZES, STORY_UNSAFE, type CreativeSizeId } from "./sizes";
 import { fitBlock, type Measurer } from "./text-fit";
 
@@ -392,8 +393,10 @@ export function buildPlan(layout: LayoutId, size: CreativeSizeId, input: PlanInp
 export const ROLE_LABEL: Record<TextRole, string> = { headline: "Başlık", body: "Metin", cta: "Çağrı", brand: "Marka adı", tagline: "Slogan", note: "Zorunlu ibare" };
 
 export interface PlanWarning {
-  kind: "overflow" | "safe_area" | "contrast";
+  kind: "overflow" | "safe_area" | "contrast" | "marketplace";
   message: string;
+  /** Rule card behind a marketplace note. */
+  ruleId?: string;
 }
 
 /** Overflow, 9:16 safe-area and contrast problems of a plan, in plain Turkish. */
@@ -420,5 +423,6 @@ export function planWarnings(plan: Plan, size: CreativeSizeId): PlanWarning[] {
     if (ratio < (large ? 3 : 4.5)) low.add(`${ROLE_LABEL[e.role]} (${ratio.toFixed(1)}:1)`);
   }
   if (low.size) out.push({ kind: "contrast", message: `Düşük kontrast: ${[...low].join(", ")}. Marka renklerini değiştirmeyi ya da başka bir yerleşimi dene.` });
+  for (const n of marketplaceNotes(plan, size)) out.push({ kind: "marketplace", ...n });
   return out;
 }

@@ -99,7 +99,10 @@ describe("creative layouts", () => {
           expect(t.y + t.h, where).toBeLessThanOrEqual(plan.h + 1);
           for (const line of t.lines) expect((t.weight === 800 ? base.bold : base.regular).width(line, t.size), `${where} ${t.role}`).toBeLessThanOrEqual(t.w + 1);
         }
-        expect(planWarnings(plan, size), where).toEqual([]);
+        // An ad layout on a marketplace size always gets the product photo notes; nothing else may show up.
+        const warnings = planWarnings(plan, size);
+        expect(warnings.filter((w) => w.kind !== "marketplace"), where).toEqual([]);
+        if (size !== "urun-kare") expect(warnings, where).toEqual([]);
         expect(textBoxes(plan).some((t) => t.role === "headline" && t.lines.join(" ").includes("ışıldayan"))).toBe(true);
       }
     }

@@ -8,8 +8,8 @@ import { DocSchema, EDITOR_LIMITS, fillTemplate, frameToPlan, frameWarnings, pla
 import { loadCreativeFont, type LoadedFont } from "./fonts";
 import type { LayoutId, PlanWarning, TextRole } from "./layouts";
 import { renderPlanPng } from "./render";
-import { creativeContext, planFor, type CreativeContext } from "./service";
-import { CREATIVE_SIZE_IDS, CREATIVE_SIZES, type CreativeSizeId } from "./sizes";
+import { creativeContext, fileBytes, planFor, type CreativeContext } from "./service";
+import { AD_SIZE_IDS, CREATIVE_SIZE_IDS, CREATIVE_SIZES, type CreativeSizeId } from "./sizes";
 import { cleanForFont } from "./text-fit";
 
 /** Families a text layer may use: the brand kit's typeface, or any bundled family without a brand. */
@@ -128,11 +128,11 @@ export async function exportDoc(repo: DataRepo, p: { requestId: string; doc: unk
   if (!checked.ok) return checked;
   const doc = checked.doc;
   const slug = p.label.toLocaleLowerCase("tr-TR").replace(/ı/g, "i").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 30) || "duzenlenmis";
-  const sizes = p.size === "hepsi" ? CREATIVE_SIZE_IDS : [p.size];
+  const sizes = p.size === "hepsi" ? AD_SIZE_IDS : [p.size];
   const pngs: { name: string; bytes: Uint8Array }[] = [];
   for (const size of sizes) {
     const { w, h } = CREATIVE_SIZES[size];
-    pngs.push({ name: `adscope-${slug}-${w}x${h}.png`, bytes: (await renderDoc(ctx, doc, size)).png });
+    pngs.push({ name: `adscope-${slug}-${w}x${h}.png`, bytes: fileBytes((await renderDoc(ctx, doc, size)).png, size) });
   }
   const file =
     p.size === "hepsi"

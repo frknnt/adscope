@@ -5,10 +5,10 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { LiveTextField } from "@/components/live-check";
 import { Disclaimer, inputClass, selectClass } from "@/components/ui";
 import { contrastRatio, type BrandFontId } from "@/lib/brand/kit";
-import { applyToAllSizes, colorUnder, EDITOR_LIMITS, LAYER_TYPE_LABEL, layerLabel, pillPad, type EditorDoc, type EditorLayer, type LayerType } from "@/lib/creative/editor";
-import { CREATIVE_SIZE_IDS, CREATIVE_SIZES, STORY_UNSAFE, type CreativeSizeId } from "@/lib/creative/sizes";
+import { applyToAllSizes, colorUnder, EDITOR_LIMITS, LAYER_TYPE_LABEL, layerLabel, pillPad, productOnly, type EditorDoc, type EditorLayer, type LayerType } from "@/lib/creative/editor";
+import { AD_SIZE_IDS, CREATIVE_SIZES, isProductSize, SIZE_GROUPS, STORY_UNSAFE, type CreativeSizeId } from "@/lib/creative/sizes";
 
-type Warning = { kind: string; message: string };
+type Warning = { kind: string; message: string; ruleId?: string };
 type Hist = { past: EditorDoc[]; present: EditorDoc; future: EditorDoc[]; tag: string | null; version: number };
 type Drag = { id: string; mode: "move" | "resize"; px: number; py: number; start: EditorLayer; k: number; tag: string };
 
@@ -276,8 +276,8 @@ export function CreativeEditor(props: {
       return;
     }
     if (target === "background") {
-      update((d) => ({ ...d, assets: { ...d.assets, [assetId]: url }, frames: Object.fromEntries(CREATIVE_SIZE_IDS.map((s) => [s, { ...d.frames[s], background: { ...d.frames[s].background, asset: assetId } }])) as EditorDoc["frames"] }));
-      setStatus("Zemin görseli eklendi; dört boyutta da kullanılır.");
+      update((d) => ({ ...d, assets: { ...d.assets, [assetId]: url }, frames: { ...d.frames, ...Object.fromEntries((isProductSize(size) ? [size] : AD_SIZE_IDS).map((s) => [s, { ...d.frames[s], background: { ...d.frames[s].background, asset: assetId } }])) } as EditorDoc["frames"] }));
+      setStatus("Zemin görseli eklendi; reklam boyutlarının hepsinde kullanılır.");
     } else if (target === "replace" && layer) {
       update((d) => ({ ...d, assets: { ...d.assets, [assetId]: url } }));
       if (!layer.asset) patchLayer(layer.id, { asset: assetId });
@@ -330,7 +330,7 @@ export function CreativeEditor(props: {
     <div className="grid grid-cols-[minmax(0,1fr)] gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,24rem)] xl:grid-rows-[auto_1fr]" onKeyDown={onKeyDownRoot}>
       <div className="min-w-0">
         <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Boyut">
-          {CREATIVE_SIZE_IDS.map((s) => (
+          {SIZE_GROUPS.flatMap((g) => g.ids).map((s) => (
             <button key={s} type="button" aria-pressed={s === size} onClick={() => { setSize(s); setSelected(null); }} className="inline-flex min-h-11 items-center rounded-xl border border-line-strong bg-card px-3 text-small font-semibold text-ink aria-pressed:border-ink aria-pressed:bg-ink aria-pressed:text-paper">
               {CREATIVE_SIZES[s].label}
             </button>
@@ -343,19 +343,32 @@ export function CreativeEditor(props: {
             type="button"
             onClick={() => {
               update((d) => applyToAllSizes(d, size));
-              setStatus(`${CREATIVE_SIZES[size].label} düzeni diğer üç boyuta orantılı taşındı.`);
+              setStatus(`${CREATIVE_SIZES[size].label} düzeni diğer boyutlara orantılı taşındı.`);
             }}
             className="inline-flex min-h-11 items-center rounded-xl bg-ink px-4 text-small font-semibold text-paper hover:bg-ink-2"
           >
             Tüm boyutlara uygula
           </button>
+          {isProductSize(size) ? (
+            <button
+              type="button"
+              onClick={() => {
+                update((d) => ({ ...d, frames: { ...d.frames, [size]: productOnly(d.frames[size], size) } }));
+                setSelected(null);
+                setStatus(frame.layers.some((l) => l.type === "image" && l.asset && doc.assets[l.asset]) ? "Zemin beyaz yapıldı, ürün ortalandı, diğer katmanlar gizlendi." : "Zemin beyaz yapıldı, yazılar gizlendi. Şimdi “Ürün görseli” ile fotoğrafını ekle.");
+              }}
+              className="inline-flex min-h-11 items-center rounded-xl border border-line-strong bg-card px-3 text-small font-semibold"
+            >
+              Yalnızca ürün
+            </button>
+          ) : null}
           <span className="text-meta text-muted" aria-hidden>{busy ? "Önizleme güncelleniyor…" : ""}</span>
         </div>
 
         <div
           ref={canvas}
           className="relative mt-4 w-full overflow-hidden rounded-xl border border-line bg-paper-2"
-          style={{ aspectRatio: `${W} / ${H}`, maxWidth: size === "hikaye" ? "26rem" : size === "dikey" ? "34rem" : size === "kare" ? "38rem" : "100%" }}
+          style={{ aspectRatio: `${W} / ${H}`, maxWidth: size === "hikaye" ? "26rem" : H > W ? "34rem" : H === W ? "38rem" : "100%" }}
           onPointerMove={moveDrag}
           onPointerUp={endDrag}
           onPointerCancel={endDrag}
@@ -418,7 +431,7 @@ export function CreativeEditor(props: {
           {shown ? (
             shown.warnings.length ? (
               <ul className="mt-2 grid gap-1.5">
-                {shown.warnings.map((w, i) => <li key={i} className="rounded-lg bg-risk-mid-tint px-3 py-2 text-meta text-ink">{w.message}</li>)}
+                {shown.warnings.map((w, i) => <li key={i} className="rounded-lg bg-risk-mid-tint px-3 py-2 text-meta text-ink">{w.message}{w.ruleId ? <> <Link href={`/kurallar#${w.ruleId}`}>Kural kartı</Link></> : null}</li>)}
               </ul>
             ) : (
               <p className="mt-2 text-meta text-risk-low">Bu boyutta taşma, güvenli alan ve kontrast sorunu yok.</p>
@@ -551,7 +564,7 @@ export function CreativeEditor(props: {
               PNG indir ({CREATIVE_SIZES[size].label})
             </button>
             <button type="button" disabled={balance < 1 || download.pending} onClick={() => runDownload("hepsi")} className="inline-flex min-h-11 items-center rounded-xl border border-line-strong bg-card px-4 text-small font-semibold text-ink hover:border-ink disabled:opacity-50">
-              Tüm boyutlar (ZIP)
+              Dört reklam boyutu (ZIP)
             </button>
           </div>
           <p className="text-meta text-muted">

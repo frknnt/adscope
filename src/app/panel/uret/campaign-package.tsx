@@ -11,7 +11,7 @@ import type { CampaignVariant, VariantText } from "@/lib/campaign/variants";
 import { BRIEF_LABEL, BRIEF_MAX, briefFromHash, type Brief } from "@/lib/inspiration/brief";
 import { LAYOUTS, type LayoutId } from "@/lib/creative/layouts";
 import { creativeQueryString, type CreativeQuery } from "@/lib/creative/request";
-import { CREATIVE_SIZE_IDS, CREATIVE_SIZES } from "@/lib/creative/sizes";
+import { AD_SIZE_IDS, CREATIVE_SIZES } from "@/lib/creative/sizes";
 import { PLATFORM_IDS, PLATFORM_SHORT, type Platform } from "@/lib/platforms";
 import type { Sector } from "@/lib/rules/catalog";
 import { SECTOR_IDS, SECTOR_INFO } from "@/lib/sectors";
@@ -381,7 +381,7 @@ export function CampaignPackage({
                     <RiskBadge level={item.check.metaLevel} score={item.check.metaScore} label="Görseldeki sözcüklerin kural puanı" />
                   </div>
                   <ul className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-                    {CREATIVE_SIZE_IDS.map((s) => (
+                    {AD_SIZE_IDS.map((s) => (
                       <li key={s} className="grid content-start gap-1.5">
                         {/* eslint-disable-next-line @next/next/no-img-element */}
                         <img
@@ -427,7 +427,7 @@ export function CampaignPackage({
 
           <h2 id="paket-indir" className="text-xl font-bold">5. Paketi indir</h2>
           <ul className="grid gap-1 text-small text-ink-soft">
-            <li>{pick * CREATIVE_SIZE_IDS.length} PNG: {pick} metin, her biri 4 boyutta</li>
+            <li>{pick * AD_SIZE_IDS.length} PNG: {pick} metin, her biri 4 boyutta</li>
             <li>Varyant tablosu (CSV): {draft.variants.length} metin, risk düzeyi ve güvenli sürüm</li>
             <li>PDF kontrol raporu</li>
             {withVideo ? <li>Dikey video ({VIDEO_SECONDS} sn)</li> : null}
