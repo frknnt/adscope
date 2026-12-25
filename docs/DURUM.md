@@ -245,7 +245,7 @@ Yapay zekâ görsel ve video üretimi (18.11.2026, kullanıcı kararı: Google G
 
   Ölçüm aynı makinede ve ağ gecikmesi olmadan yapıldı; canlı sitede sayılar daha düşük çıkabilir.
 - **Denenemeyenler:** gerçek Anthropic, Gemini, Photoroom, Resend ve Shopier hesabı olmadığı için çeviri, manken, e-posta gönderimi ve ödeme yalnızca sahte hizmetlerle denendi. Hata sayfasının düzeni birim testle, 404 sayfaları tarayıcıda test edildi. Chrome eklentisinin yeni menüsü gerçek Chrome'da denenmedi.
-- @@TESTS@@
+- Testler (25.12.2026): tip denetimi ve lint temiz, birim + entegrasyon 426/426 (yerel Supabase ile), `next build` temiz, `supabase db advisors --level warn` sorun bulmadı. Uçtan uca: demo masaüstü 98, demo mobil 96, Supabase masaüstü 98 test geçti. Atlananlar yalnızca o projeye ait olmayan testlerdir (Supabase'e özgü e-posta doğrulama, tek projede tutulan referans görüntüler, masaüstü menüsü). Yönetim testleri Supabase modunda ilk kez çalıştı: `signUpAdmin` rolü yalnızca yerel Supabase'te verir.
 
 25.12.2026: Kalan küçük eksikler. Şifremi unuttum akışı (`/sifremi-unuttum`, `/sifre-yenile`; tek kullanımlık bağlantı, imzalı 15 dakikalık kurtarma çerezi, hesabın varlığını söylemeyen yanıt), webhook için "Test olayı gönder" (`test.ping`), kupon ayırma düzeltmesi (`reserve_coupon` her geçerli kuponda 42702 hatası veriyordu, yani Supabase'te kupon hiç çalışmıyordu; göç `20261225080000_reserve_coupon_fix.sql`). Entegrasyon testleri ve `supabase db advisors` ilk kez Faz 9–12 göçleriyle birlikte yerel Supabase'te çalıştırıldı.
 
