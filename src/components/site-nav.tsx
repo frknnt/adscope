@@ -2,63 +2,64 @@
 
 import Link from "next/link";
 import { useEffect, useId, useRef, useState, type ComponentType, type SVGProps } from "react";
-import {
-  IconAppeal,
-  IconBoard,
-  IconCalendar,
-  IconDoc,
-  IconKey,
-  IconLink,
-  IconMenu,
-  IconMeta,
-  IconPen,
-  IconScale,
-  IconSpark,
-  IconUsers,
-  IconVideo,
-} from "./icons";
+import { IconAppeal, IconBoard, IconCalc, IconCheck, IconDoc, IconKey, IconLink, IconMenu, IconPen, IconScale, IconSpark, IconTools, IconUsers, IconVideo } from "./icons";
 import { Logo } from "./logo";
+import { MarginNote, Marker } from "./marker";
 import { buttonClass } from "./ui";
 
-type Item = { href: string; label: string; desc: string; Icon: ComponentType<SVGProps<SVGSVGElement>>; isNew?: boolean };
+type Item = { href: string; label: string; desc: string; Icon: ComponentType<SVGProps<SVGSVGElement>> };
 
 export const MENU: { group: string; items: Item[] }[] = [
   {
     group: "Kontrol et",
     items: [
-      { href: "/#kontrol", label: "Reklam ön kontrolü", desc: "Meta, Google Ads, TikTok ve Türk mevzuatı", Icon: IconScale },
-      { href: "/#video", label: "Video ve Reels analizi", desc: "Kareler, kanca, altyazı, dış ses", Icon: IconVideo },
+      { href: "/#rapor", label: "Görsel ve metin", desc: "Ret riski, mevzuat ve kreatif skoru", Icon: IconScale },
+      { href: "/#video", label: "Video ve Reels", desc: "Kare kare kanca, altyazı ve dış ses", Icon: IconVideo },
+      { href: "/nasil-calisir", label: "Açılış sayfası", desc: "Reklamla sayfa aynı şeyi mi söylüyor?", Icon: IconLink },
+      { href: "/#toplu", label: "Toplu kontrol", desc: "20 metni aynı anda tara", Icon: IconDoc },
       { href: "/reklamim-reddedilir-mi", label: "Ücretsiz hızlı kontrol", desc: "Kayıt olmadan metnini tara", Icon: IconSpark },
-      { href: "/#hepsi", label: "Toplu kontrol", desc: "20 reklamı tek seferde tara", Icon: IconDoc, isNew: true },
     ],
   },
   {
-    group: "Düzelt",
+    group: "Düzelt ve üret",
     items: [
-      { href: "/#guvenli-metin", label: "Güvenli metin ve varyantlar", desc: "Riskli ifadeye güvenli öneri, 5 varyant", Icon: IconPen },
-      { href: "/#itiraz", label: "İtiraz asistanı", desc: "Reddedilen reklam için TR + EN taslak", Icon: IconAppeal },
-      { href: "/#ihtiyac", label: "Hesap kısıtlama rehberi", desc: "Adım adım ne yapmalı", Icon: IconMeta, isNew: true },
+      { href: "/#once-sonra", label: "Güvenli metin ve varyantlar", desc: "Riskli ifadenin yerine öneri", Icon: IconPen },
+      { href: "/#rapor", label: "Kampanya paketi", desc: "Ürün adresinden metin ve görsel", Icon: IconBoard },
+      { href: "/#duzenleyici", label: "Katmanlı düzenleyici", desc: "Görseli dört boyuta uyarla", Icon: IconTools },
+      { href: "/#itiraz", label: "İtiraz asistanı", desc: "Reddedilen reklam için taslak", Icon: IconAppeal },
     ],
   },
   {
-    group: "Planla ve yönet",
+    group: "Ekip ve geliştirici",
     items: [
-      { href: "/#hepsi", label: "Sezon takvimi", desc: "Türkiye'ye özel kampanya günleri", Icon: IconCalendar },
-      { href: "/#hepsi", label: "İlham panosu", desc: "Uzun süre yayında kalan reklamlar", Icon: IconBoard, isNew: true },
-      { href: "/#ajans", label: "Ajans modu", desc: "Çoklu marka, ekip, avukat bağlantısı", Icon: IconUsers },
-      { href: "/#hepsi", label: "API ve Chrome eklentisi", desc: "Kendi akışına bağla", Icon: IconKey },
+      { href: "/#ajans", label: "Ajans modu", desc: "Çoklu marka, ekip ve roller", Icon: IconUsers },
+      { href: "/#ajans", label: "Müşteri onayı", desc: "Oturumsuz onay bağlantısı", Icon: IconCheck },
+      { href: "/#api", label: "API ve Chrome eklentisi", desc: "Kendi akışına bağla", Icon: IconKey },
+      { href: "/reklam-butce-hesaplama", label: "Bütçe hesaplayıcı", desc: "Başa baş ROAS ve kâr", Icon: IconCalc },
     ],
   },
 ];
 
 const LINKS = [
+  { href: "/rehber", label: "Sektörler" },
   { href: "/fiyatlandirma", label: "Fiyatlar" },
-  { href: "/#ajans", label: "Ajanslar" },
   { href: "/kurallar", label: "Kurallar" },
 ];
 
-function NewBadge() {
-  return <span className="rounded-full bg-accent-tint px-1.5 py-px text-fine font-bold text-accent">Yeni</span>;
+/** Right column of the menu: one marked phrase, the way it looks in a report. */
+function MenuSample() {
+  return (
+    <div className="border-l border-line pl-6">
+      <p className="px-0 text-small text-muted">Raporda böyle görünür</p>
+      <p className="mt-3 font-display text-xl leading-snug text-ink">
+        “Bu çayla <Marker level="high">7 günde 5 kilo</Marker> ver”
+      </p>
+      <MarginNote level="high" ruleId="META-UO-TIMEFRAME" className="mt-3">
+        Belirli sürede kesin sonuç vaadi
+      </MarginNote>
+      <p className="mt-4 text-meta text-muted">Örnek metindir. Risk değerlendirmesidir, hukuki görüş değildir.</p>
+    </div>
+  );
 }
 
 export function SiteNav({ loggedIn }: { loggedIn: boolean }) {
@@ -77,7 +78,7 @@ export function SiteNav({ loggedIn }: { loggedIn: boolean }) {
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
 
-  // Close menus on link click, outside click and Escape.
+  // Close menus on outside click and Escape (link clicks close them below).
   useEffect(() => {
     if (!menu && !mobile) return;
     const onDown = (e: MouseEvent) => {
@@ -109,11 +110,6 @@ export function SiteNav({ loggedIn }: { loggedIn: boolean }) {
       <Link href="/giris" className="inline-flex min-h-11 items-center px-2 text-body font-semibold text-ink no-underline hover:text-accent">
         Giriş
       </Link>
-      <span className="hidden lg:inline-flex">
-        <Link href="/reklamim-reddedilir-mi" className={buttonClass("ghost", "h-11 px-4")}>
-          Ücretsiz kontrol
-        </Link>
-      </span>
       <Link href="/kayit" className={buttonClass("primary", "h-11 px-4")}>
         Ücretsiz başla
       </Link>
@@ -129,9 +125,9 @@ export function SiteNav({ loggedIn }: { loggedIn: boolean }) {
           setMobile(false);
         }
       }}
-      className={`no-print sticky top-0 z-40 border-b bg-paper/90 backdrop-blur-md transition-[border-color,box-shadow] ${scrolled ? "border-line shadow-[0_8px_24px_-20px_rgb(11_27_63/.5)]" : "border-transparent"}`}
+      className={`no-print sticky top-0 z-40 border-b bg-paper transition-[border-color] duration-150 ${scrolled || menu ? "border-line" : "border-transparent"}`}
     >
-      <header className="relative mx-auto flex h-[4.25rem] max-w-[75rem] items-center gap-6 px-5 sm:px-6">
+      <header className="relative mx-auto flex h-16 max-w-[77.5rem] items-center gap-8 px-5 sm:px-6">
         <Logo />
         <nav aria-label="Ana menü" className="hidden items-center gap-1 lg:flex">
           <button
@@ -142,7 +138,7 @@ export function SiteNav({ loggedIn }: { loggedIn: boolean }) {
             onClick={() => setMenu((v) => !v)}
             className="inline-flex min-h-11 items-center gap-1 rounded-lg px-3 text-body font-semibold text-ink hover:bg-paper-2"
           >
-            Özellikler
+            Ürün
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" aria-hidden className={`transition-transform ${menu ? "rotate-180" : ""}`}>
               <path d="m6 9 6 6 6-6" />
             </svg>
@@ -165,60 +161,44 @@ export function SiteNav({ loggedIn }: { loggedIn: boolean }) {
           <IconMenu />
         </button>
 
-        {/* Desktop mega menu */}
         {menu ? (
-        <div
-          id={panelId}
-          className="absolute inset-x-5 top-full mt-2 hidden rounded-3xl border border-line bg-card p-6 shadow-raised sm:inset-x-6 lg:block"
-        >
-          <div className="grid grid-cols-[1fr_1fr_1fr_17rem] gap-6">
-            {MENU.map((g) => (
-              <div key={g.group}>
-                <p className="px-3 text-fine font-bold uppercase tracking-[0.08em] text-muted">{g.group}</p>
-                <ul className="mt-2 space-y-0.5">
-                  {g.items.map((it) => (
-                    <li key={it.label}>
-                      <Link href={it.href} className="flex gap-3 rounded-xl p-3 no-underline hover:bg-paper-2">
-                        <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-paper-2 text-ink-soft">
-                          <it.Icon />
-                        </span>
-                        <span>
-                          <span className="flex items-center gap-2 text-body font-bold text-ink">
-                            {it.label} {it.isNew ? <NewBadge /> : null}
+          <div id={panelId} className="absolute inset-x-5 top-full mt-2 hidden rounded-3xl border border-line bg-card p-6 shadow-raised sm:inset-x-6 lg:block">
+            <div className="grid grid-cols-[1fr_1fr_1fr_17rem] gap-6">
+              {MENU.map((g) => (
+                <div key={g.group}>
+                  <p className="px-3 text-small text-muted">{g.group}</p>
+                  <ul className="mt-2">
+                    {g.items.map((it) => (
+                      <li key={it.label}>
+                        <Link href={it.href} className="flex gap-3 rounded-xl px-3 py-2.5 no-underline hover:bg-paper-2">
+                          <it.Icon className="mt-0.5 shrink-0 text-ink-soft" />
+                          <span>
+                            <span className="block text-body font-semibold text-ink">{it.label}</span>
+                            <span className="mt-0.5 block text-meta text-muted">{it.desc}</span>
                           </span>
-                          <span className="mt-0.5 block text-meta text-muted">{it.desc}</span>
-                        </span>
-                      </Link>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            ))}
-            <Link href="/reklamim-reddedilir-mi" className="flex flex-col justify-between rounded-2xl p-5 text-paper no-underline" style={{ background: "var(--gradient-brand)" }}>
-              <span>
-                <span className="text-fine font-bold uppercase tracking-[0.08em] text-paper/80">Kayıt gerekmez</span>
-                <span className="mt-2 block text-xl font-extrabold leading-snug">Reklam metnini 10 saniyede kontrol et</span>
-              </span>
-              <span className="mt-6 inline-flex items-center gap-1.5 text-body font-semibold">
-                Ücretsiz kontrol <IconLink />
-              </span>
-            </Link>
+                        </Link>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ))}
+              <MenuSample />
+            </div>
           </div>
-        </div>
         ) : null}
       </header>
 
       {/* Mobile menu */}
-      <div id={mobileId} hidden={!mobile} className="max-h-[calc(100dvh-4.25rem)] overflow-y-auto border-t border-line bg-card px-5 pb-6 lg:hidden">
+      <div id={mobileId} hidden={!mobile} className="max-h-[calc(100dvh-4rem)] overflow-y-auto border-t border-line bg-card px-5 pb-6 lg:hidden">
         {MENU.map((g) => (
           <div key={g.group} className="mt-5">
-            <p className="text-fine font-bold uppercase tracking-[0.08em] text-muted">{g.group}</p>
+            <p className="text-small text-muted">{g.group}</p>
             <ul className="mt-2 grid gap-1">
               {g.items.map((it) => (
                 <li key={it.label}>
                   <Link href={it.href} className="flex min-h-11 items-center gap-3 rounded-xl px-2 text-body font-semibold text-ink no-underline hover:bg-paper-2">
                     <span className="text-ink-soft"><it.Icon /></span>
-                    {it.label} {it.isNew ? <NewBadge /> : null}
+                    {it.label}
                   </Link>
                 </li>
               ))}

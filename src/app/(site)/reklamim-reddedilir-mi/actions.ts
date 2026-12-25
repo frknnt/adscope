@@ -28,6 +28,9 @@ export type QuickCheckState =
   | {
       status: "done";
       platform: Platform;
+      /** The checked text, so the marks still fit when the visitor keeps typing. */
+      text: string;
+      marks: { text: string; severity: "red" | "yellow" | "info" }[];
       platformScore: number;
       platformLevel: Level;
       legalLevel: Level;
@@ -90,6 +93,8 @@ export async function quickCheckAction(_prev: QuickCheckState, form: FormData): 
     return {
       status: "done",
       platform: d.platform,
+      text: d.primaryText,
+      marks: ruled.filter((f) => f.matched_text && f.field !== "headline").map((f) => ({ text: f.matched_text!, severity: f.severity })),
       platformScore: result.meta_risk_score,
       platformLevel: result.meta_risk_level,
       legalLevel: result.legal_risk_level,

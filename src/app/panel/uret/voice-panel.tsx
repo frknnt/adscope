@@ -67,7 +67,7 @@ export function VoicePanel({ scriptId, scenes, sector, platform, enabled, balanc
 
   if (!enabled) {
     return (
-      <section aria-labelledby="dis-ses-baslik" className="grid gap-2 rounded-2xl border border-line bg-card p-4 shadow-card">
+      <section aria-labelledby="dis-ses-baslik" className="grid gap-2 rounded-2xl border border-line bg-card p-4">
         <h3 id="dis-ses-baslik" className="text-lg font-bold">Türkçe dış ses</h3>
         <p className="rounded-xl bg-info-tint px-4 py-3 text-small text-info">Seslendirme bu ortamda kapalı: metinden sese hizmeti bağlı değil. Dış sesi SRT olarak indirip kendi kaydını kullanabilirsin.</p>
       </section>
@@ -99,7 +99,7 @@ export function VoicePanel({ scriptId, scenes, sector, platform, enabled, balanc
   }
 
   return (
-    <section aria-labelledby="dis-ses-baslik" className="grid gap-4 rounded-2xl border border-line bg-card p-4 shadow-card">
+    <section aria-labelledby="dis-ses-baslik" className="grid gap-4 rounded-2xl border border-line bg-card p-4">
       <div>
         <h3 id="dis-ses-baslik" className="text-lg font-bold">Türkçe dış ses</h3>
         <p className="mt-1 text-small text-ink-soft">
@@ -122,7 +122,7 @@ export function VoicePanel({ scriptId, scenes, sector, platform, enabled, balanc
           <legend className="text-small font-semibold text-ink">Hız</legend>
           <div className="mt-2 inline-flex flex-wrap gap-1 rounded-xl bg-paper-2 p-1">
             {TTS_SPEEDS.map((s) => (
-              <label key={s.id} className={`inline-flex min-h-10 cursor-pointer items-center rounded-lg px-4 text-small font-semibold has-[:focus-visible]:outline-2 ${speed === s.id ? "bg-card text-ink shadow-card" : "text-ink-soft"}`}>
+              <label key={s.id} className={`inline-flex min-h-10 cursor-pointer items-center rounded-lg px-4 text-small font-semibold has-[:focus-visible]:outline-2 ${speed === s.id ? "bg-card text-ink" : "text-ink-soft"}`}>
                 <input type="radio" name="tts-speed" value={s.id} checked={speed === s.id} onChange={() => setSpeed(s.id)} className="sr-only" />
                 {s.label}
               </label>

@@ -1,11 +1,13 @@
 import { Marker } from "@/components/marker";
 import type { Metadata } from "next";
+import Link from "next/link";
 import { IconExternal } from "@/components/icons";
 import { DOMAIN_LABEL, RuleStatusPill, SECTOR_LABEL, formatDateTr } from "@/components/rule-status";
 import { SegmentedLinks } from "@/components/panel-ui";
 import { RuleTrustBand } from "@/components/rule-trust-band";
 import { Disclaimer } from "@/components/ui";
 import { getRepo } from "@/lib/data";
+import { GUIDE_SLUGS, isGuideSlug, type GuideSlug } from "@/lib/guides/guides";
 import { matchesRuleStatusFilter, parseRuleStatusFilter, type RuleStatusFilter } from "@/lib/rules/stats";
 
 export const metadata: Metadata = { title: "Kural kartları ve kaynaklar · AdScope" };
@@ -14,27 +16,48 @@ const RISK_LABEL = { high: "Yüksek", medium: "Orta", low: "Düşük" } as const
 const REVIEW_LABEL = { pending: "Bekliyor", reviewed: "İncelendi", changes_requested: "Değişiklik istendi" } as const;
 
 const FILTER_LABEL: Record<RuleStatusFilter, string> = { hepsi: "Tümü", dogrulandi: "Doğrulandı", inceleme: "İncelemede" };
-const FILTER_HREF: Record<RuleStatusFilter, string> = { hepsi: "/kurallar", dogrulandi: "/kurallar?durum=dogrulandi", inceleme: "/kurallar?durum=inceleme" };
+const FILTERS = ["hepsi", "dogrulandi", "inceleme"] as const;
 
-export default async function RulesPage({ searchParams }: { searchParams: Promise<{ durum?: string | string[] }> }) {
-  const filter = parseRuleStatusFilter((await searchParams).durum);
-  const all = (await getRepo().listAllRules()).filter((r) => matchesRuleStatusFilter(r, "hepsi"));
+function href(durum: RuleStatusFilter, sektor: GuideSlug | null) {
+  const q = new URLSearchParams();
+  if (durum !== "hepsi") q.set("durum", durum);
+  if (sektor) q.set("sektor", sektor);
+  return q.size ? `/kurallar?${q}` : "/kurallar";
+}
+
+export default async function RulesPage({ searchParams }: { searchParams: Promise<{ durum?: string | string[]; sektor?: string | string[] }> }) {
+  const sp = await searchParams;
+  const filter = parseRuleStatusFilter(sp.durum);
+  const slug = typeof sp.sektor === "string" && isGuideSlug(sp.sektor) ? sp.sektor : null;
+  const all = (await getRepo().listAllRules()).filter((r) => matchesRuleStatusFilter(r, "hepsi") && (!slug || r.sector === GUIDE_SLUGS[slug]));
   const rules = all.filter((r) => matchesRuleStatusFilter(r, filter));
   const groups = (["meta_policy", "tr_law"] as const).map((d) => ({ domain: d, rules: rules.filter((r) => r.domain === d) })).filter((g) => g.rules.length);
   const count = (f: RuleStatusFilter) => all.filter((r) => matchesRuleStatusFilter(r, f)).length;
 
   return (
-    <div className="mx-auto max-w-6xl px-4 py-14 sm:px-6">
+    <div className="mx-auto max-w-[77.5rem] px-5 py-14 sm:px-6">
       <h1 className="max-w-3xl font-display text-4xl leading-tight sm:text-[3.4rem]">Kural kartları ve resmî kaynaklar</h1>
       <p className="mt-5 max-w-3xl text-lg leading-relaxed text-ink-soft">
         AdScope&apos;un gösterdiği her bulgu aşağıdaki kartlardan birine dayanır. Aktif kartların içeriği resmî kaynakta okundu; bu kartlar kırmızı ya da sarı bayrak üretebilir. &quot;Doğrulama bekliyor&quot; olan kartlar yalnızca bilgilendirme notu üretir; ihlal sayılmaz, risk seviyesini değiştirmez.
       </p>
       <RuleTrustBand className="mt-8" />
 
-      <div className="mt-10 flex flex-wrap items-center gap-3">
+      <nav aria-label="Sektöre göre süz" className="mt-10 flex flex-wrap gap-2">
+        {[null, ...(Object.keys(GUIDE_SLUGS) as GuideSlug[])].map((s) => (
+          <Link
+            key={s ?? "tum"}
+            href={href(filter, s)}
+            aria-current={s === slug ? "true" : undefined}
+            className={`inline-flex min-h-11 items-center rounded-full border px-4 text-small font-semibold no-underline ${s === slug ? "border-ink bg-ink text-paper" : "border-line-strong text-ink hover:border-muted hover:bg-paper-2"}`}
+          >
+            {s ? SECTOR_LABEL[GUIDE_SLUGS[s]] : "Tüm sektörler"}
+          </Link>
+        ))}
+      </nav>
+      <div className="mt-4 flex flex-wrap items-center gap-3">
         <SegmentedLinks
           label="Kart durumu"
-          items={(["hepsi", "dogrulandi", "inceleme"] as const).map((f) => ({ href: FILTER_HREF[f], label: `${FILTER_LABEL[f]} (${count(f)})`, active: filter === f }))}
+          items={FILTERS.map((f) => ({ href: href(f, slug), label: `${FILTER_LABEL[f]} (${count(f)})`, active: filter === f }))}
         />
         <p className="text-small text-muted" aria-live="polite">{rules.length} kart gösteriliyor.</p>
       </div>

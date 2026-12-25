@@ -6,6 +6,7 @@ import { LAYOUTS, type LayoutId } from "@/lib/creative/layouts";
 import { creativeContext, renderCreative, warningsFor } from "@/lib/creative/service";
 import { CREATIVE_SIZE_IDS, CREATIVE_SIZES, type CreativeSizeId } from "@/lib/creative/sizes";
 import type { DataRepo, GenerationRecord } from "@/lib/data/types";
+import { packageImageName } from "@/lib/campaign/names";
 import { buildCampaignPdf } from "@/lib/export/campaign-pdf";
 import { toCsv } from "@/lib/export/csv";
 import { fetchLanding } from "@/lib/landing/fetch";
@@ -71,7 +72,6 @@ export async function previewCampaign(repo: DataRepo, p: { brandId: string | nul
 }
 
 export const PACKAGE_MAX_BYTES = 24 * 1024 * 1024;
-export const packageImageName = (n: number, size: CreativeSizeId) => `gorseller/metin-${n}-${CREATIVE_SIZES[size].w}x${CREATIVE_SIZES[size].h}.png`;
 
 export interface CampaignExportInput {
   requestId: string;

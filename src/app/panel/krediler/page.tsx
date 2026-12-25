@@ -60,7 +60,7 @@ export default async function CreditsPage({ searchParams }: { searchParams: Prom
       ) : null}
 
       {periods.length ? (
-        <section id="ajans-paketi" aria-labelledby="ajans-paketi-baslik" className="mt-8 scroll-mt-24 rounded-2xl border border-line bg-card p-5 shadow-card sm:p-6">
+        <section id="ajans-paketi" aria-labelledby="ajans-paketi-baslik" className="mt-8 scroll-mt-24 rounded-2xl border border-line bg-card p-5 sm:p-6">
           <h2 id="ajans-paketi-baslik" className="font-display text-xl">Ajans paketin</h2>
           {plan.current ? (
             <p className="mt-2 text-body text-ink">

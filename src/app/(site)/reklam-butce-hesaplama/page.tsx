@@ -49,10 +49,9 @@ const jsonLd = {
 
 export default function BudgetPage() {
   return (
-    <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6 sm:py-16">
+    <div className="mx-auto max-w-[77.5rem] px-5 py-12 sm:px-6 sm:py-16">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} />
-      <p className="text-meta font-bold uppercase tracking-wide text-risk-high">Ücretsiz · üyeliksiz</p>
-      <h1 className="mt-2 max-w-3xl font-display text-4xl leading-tight sm:text-[3.2rem]">Reklam bütçe ve kâr hesaplayıcı</h1>
+      <h1 className="max-w-3xl font-display text-4xl leading-tight sm:text-[3.2rem]">Reklam bütçe ve kâr hesaplayıcı</h1>
       <p className="mt-4 max-w-2xl text-lg leading-relaxed text-ink-soft">
         Ürün başına ne kadar reklam harcayabileceğini, başa baş ROAS&apos;ı ve aylık kâr senaryolarını gör. Hesap tamamen tarayıcında yapılır; girdiğin rakamlar hiçbir yere gönderilmez ve saklanmaz.
       </p>

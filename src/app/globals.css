@@ -1,5 +1,14 @@
 @import "tailwindcss";
 
+/* The lira sign (₺) is missing in Geist and is drawn like a pound sign in Schibsted Grotesk: take it from Manrope. */
+@font-face {
+  font-family: "Lira";
+  src: url("@fontsource-variable/manrope/files/manrope-latin-ext-wght-normal.woff2") format("woff2-variations");
+  font-weight: 200 800;
+  font-display: swap;
+  unicode-range: U+20BA;
+}
+
 /*
  * Two surfaces, one set of token names (docs/TASARIM_YONU_2.md). The public site is white; the signed-in
  * panel is black. Any element with data-surface="panel" repaints everything inside it, and the element
@@ -124,10 +133,9 @@
   --shadow-float: var(--elev);
 
   --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
-  /* Geist has no lira sign (₺); the browser takes that one glyph from Schibsted Grotesk. */
-  --font-sans: "Geist Variable", "Schibsted Grotesk Variable", ui-sans-serif, system-ui, sans-serif;
-  --font-display: "Schibsted Grotesk Variable", "Geist Variable", ui-sans-serif, sans-serif;
-  --font-mono: "Geist Mono Variable", "Schibsted Grotesk Variable", ui-monospace, monospace;
+  --font-sans: "Lira", "Geist Variable", "Schibsted Grotesk Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Lira", "Schibsted Grotesk Variable", "Geist Variable", ui-sans-serif, sans-serif;
+  --font-mono: "Lira", "Geist Mono Variable", "Schibsted Grotesk Variable", ui-monospace, monospace;
 }
 
 html {
@@ -185,6 +193,10 @@ a {
 
 .tabular {
   font-variant-numeric: tabular-nums;
+}
+/* Tabular figures also widen the thousands separator in the headline face ("₺1 . 497"). */
+.font-display.tabular {
+  font-variant-numeric: normal;
 }
 
 h1, h2, h3 {
@@ -263,6 +275,53 @@ p {
   }
   .draw-mark {
     animation: draw 0.24s cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+}
+
+/* Landing page: the ad wall drifts very slowly, one ad is inspected in front of it. Nothing else moves. */
+.wall-toggle {
+  display: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .wall-toggle {
+    display: inline-flex;
+  }
+  .wall-col {
+    animation: wall 100s linear infinite;
+    will-change: transform;
+  }
+  .wall-down {
+    animation-direction: reverse;
+  }
+  .wall[data-paused="true"] .wall-col {
+    animation-play-state: paused;
+  }
+  .inspect-note {
+    animation: appear 0.24s ease-out 1.5s both;
+  }
+  .inspect-safe {
+    animation: write 0.9s ease-out 2.6s both;
+  }
+}
+
+@keyframes wall {
+  to {
+    transform: translateY(-50%);
+  }
+}
+
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes write {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0);
   }
 }
 

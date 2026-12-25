@@ -560,7 +560,7 @@ export function AnalysisWizard({
         </div>
       ) : null}
       <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
-        <section className="min-w-0 rounded-2xl border border-line bg-card p-5 shadow-card sm:p-8" aria-labelledby={`${ids}-h`}>
+        <section className="min-w-0 rounded-2xl border border-line bg-card p-5 sm:p-8" aria-labelledby={`${ids}-h`}>
           <h2 id={`${ids}-h`} ref={headingRef} tabIndex={-1} className="font-display text-title outline-none">
             <span className="sr-only">Adım {step + 1} / 7: </span>
             {stepTitle}
@@ -986,7 +986,7 @@ export function AnalysisWizard({
           </div>
         </section>
         <aside aria-label="Önizleme" className="hidden lg:sticky lg:top-20 lg:block">
-          <div className="rounded-2xl border border-line bg-card p-4 shadow-card">{preview}</div>
+          <div className="rounded-2xl border border-line bg-card p-4">{preview}</div>
         </aside>
       </div>
       <details className="mt-6 rounded-2xl border border-line bg-card p-4 lg:hidden">

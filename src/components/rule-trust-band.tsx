@@ -11,19 +11,19 @@ import { ruleTrustStats } from "@/lib/rules/stats";
 export function RuleTrustBand({ link = false, className = "" }: { link?: boolean; className?: string }) {
   const s = ruleTrustStats(RULE_CATALOG);
   return (
-    <section aria-label="Kural kartı güven göstergesi" className={`rounded-2xl border border-line bg-card px-5 py-4 shadow-card ${className}`}>
+    <section aria-label="Kural kartı güven göstergesi" className={`border-y border-line py-5 ${className}`}>
       <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
         <ul className="flex flex-wrap items-baseline gap-x-6 gap-y-2 text-body text-ink-soft">
           <li>
-            <strong className="text-lg font-extrabold tabular text-ink">{s.total}</strong> kural kartı
+            <strong className="font-mono text-lg font-semibold tabular text-ink">{s.total}</strong> kural kartı
           </li>
           <li>
-            <strong className="text-lg font-extrabold tabular text-ink">{s.active}</strong> tanesi resmî kaynakta doğrulandı
+            <strong className="font-mono text-lg font-semibold tabular text-ink">{s.active}</strong> tanesi resmî kaynakta doğrulandı
           </li>
           <li>
             {s.lawyerReviewed ? (
               <>
-                <strong className="text-lg font-extrabold tabular text-ink">{s.lawyerReviewed}</strong> tanesi hukukçu tarafından doğrulandı
+                <strong className="font-mono text-lg font-semibold tabular text-ink">{s.lawyerReviewed}</strong> tanesi hukukçu tarafından doğrulandı
               </>
             ) : (
               "Hukukçu tarafından doğrulanan kart henüz yok"

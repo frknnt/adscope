@@ -242,7 +242,7 @@ export function VideoMaker({ brands, creatives, defaultSector, voiceovers = [] }
   return (
     <div className="grid gap-8 xl:grid-cols-[minmax(0,26rem)_minmax(0,1fr)]">
       <form
-        className="grid content-start gap-4 rounded-2xl border border-line bg-card p-4 shadow-card sm:p-5"
+        className="grid content-start gap-4 rounded-2xl border border-line bg-card p-4 sm:p-5"
         onSubmit={(e) => {
           e.preventDefault();
           void render();

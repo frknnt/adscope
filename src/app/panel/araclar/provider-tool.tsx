@@ -93,7 +93,7 @@ export function ProviderTool(props: { op: Op; cost: number; balance: number; pro
         </p>
       ) : null}
       <form
-        className="grid gap-4 rounded-2xl border border-line bg-card p-4 shadow-card sm:p-5"
+        className="grid gap-4 rounded-2xl border border-line bg-card p-4 sm:p-5"
         onSubmit={(e) => {
           e.preventDefault();
           void submit(e.currentTarget);

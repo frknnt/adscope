@@ -64,7 +64,7 @@ export default async function SettingsPage() {
       </section>
 
       <section aria-labelledby="sil" className="mt-8 scroll-mt-24 rounded-2xl border-2 border-risk-high/50 bg-risk-high-tint/40 p-5 sm:p-7">
-        <p className="text-meta font-bold uppercase tracking-[0.08em] text-risk-high">Tehlikeli bölge</p>
+        <p className="text-meta font-semibold text-risk-high">Tehlikeli bölge</p>
         <h2 id="sil" className="mt-1 font-display text-xl text-risk-high">Hesabı sil</h2>
         <p className="mt-2 text-body text-ink-soft">
           Hesabın, tüm analizlerin, yüklediğin görseller ve kalan kredilerin kalıcı olarak silinir. Bu işlem geri alınamaz.

@@ -91,7 +91,7 @@ export default async function TeamPage({ searchParams }: { searchParams: Promise
           {team.members.length === 0 ? <p className="mt-3 text-body text-muted">Henüz ekip üyesi yok. Sağdaki karttan davet gönder.</p> : null}
         </section>
 
-        <section aria-labelledby="davet" className="rounded-2xl border border-line bg-card p-5 shadow-card sm:p-6 lg:sticky lg:top-24">
+        <section aria-labelledby="davet" className="rounded-2xl border border-line bg-card p-5 sm:p-6 lg:sticky lg:top-24">
           <h2 id="davet" className="text-lg font-bold">Ekibine davet et</h2>
           <div className="mt-4"><InviteForm /></div>
           {team.invites.length ? (
@@ -118,7 +118,7 @@ export default async function TeamPage({ searchParams }: { searchParams: Promise
       </div>
 
       {team.memberships.length ? (
-        <section aria-labelledby="uyelik" className="mt-10 rounded-2xl border border-line bg-card p-5 shadow-card sm:p-7">
+        <section aria-labelledby="uyelik" className="mt-10 rounded-2xl border border-line bg-card p-5 sm:p-7">
           <h2 id="uyelik" className="font-display text-xl">Üyesi olduğun ekipler</h2>
           <ul className="mt-3 grid gap-2 text-body">
             {team.memberships.map((m) => (

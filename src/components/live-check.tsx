@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { liveCheck, type LiveFinding } from "@/lib/engine/live";
+import { markRanges } from "@/lib/engine/mark-ranges";
 import type { Platform } from "@/lib/platforms";
 import type { Sector } from "@/lib/rules/catalog";
 import { MARK_CLASS, MARK_OF } from "./marker";
@@ -23,26 +24,12 @@ export function useLiveCheck(text: string, sector: Sector, platform: Platform): 
   return state;
 }
 
-function ranges(text: string, findings: LiveFinding[]) {
-  const lower = text.toLocaleLowerCase("tr-TR");
-  const out: { start: number; end: number; severity: LiveFinding["severity"] }[] = [];
-  for (const f of findings) {
-    const needle = f.matchedText.toLocaleLowerCase("tr-TR");
-    const idx = needle ? lower.indexOf(needle) : -1;
-    if (idx < 0) continue;
-    const end = idx + needle.length;
-    if (out.some((r) => idx < r.end && end > r.start)) continue;
-    out.push({ start: idx, end, severity: f.severity });
-  }
-  return out.sort((a, b) => a.start - b.start);
-}
-
 function Underlined({ text, findings }: { text: string; findings: LiveFinding[] }) {
   const parts: React.ReactNode[] = [];
   let cursor = 0;
-  ranges(text, findings).forEach((r, i) => {
+  markRanges(text, findings.map((f) => ({ text: f.matchedText, severity: f.severity }))).forEach((r, i) => {
     if (r.start > cursor) parts.push(text.slice(cursor, r.start));
-    parts.push(<span key={i} className={`${MARK_CLASS[MARK_OF[r.severity]]} draw-mark`}>{text.slice(r.start, r.end)}</span>);
+    parts.push(<span key={i} className={`${MARK_CLASS[MARK_OF[r.mark.severity]]} draw-mark`}>{text.slice(r.start, r.end)}</span>);
     cursor = r.end;
   });
   parts.push(text.slice(cursor));

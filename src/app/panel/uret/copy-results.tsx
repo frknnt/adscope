@@ -58,7 +58,7 @@ export function CopyResults({ copy, platform, sector, limits, aiFailed, brandId 
   ];
   return (
     <div className="grid gap-6">
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-line bg-card p-4 shadow-card">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-line bg-card p-4">
         <p className="text-small text-ink-soft">
           {copy.source === "ai" ? "Yapay zekâ ile üretildi; her satır kural motorundan geçti." : aiFailed ? "Yapay zekâ yanıt veremedi; şablon öneriler gösteriliyor, kredi düşülmedi." : "Şablon öneriler (yapay zekâ kapalı)."} {copy.limitNote}
         </p>
@@ -71,7 +71,7 @@ export function CopyResults({ copy, platform, sector, limits, aiFailed, brandId 
           </Link>
         </span>
       </div>
-      <section aria-labelledby="secilenler" className="grid gap-4 rounded-2xl border border-line bg-card p-4 shadow-card">
+      <section aria-labelledby="secilenler" className="grid gap-4 rounded-2xl border border-line bg-card p-4">
         <div>
           <h3 id="secilenler" className="text-lg font-bold">Seçtiklerini düzenle</h3>
           <p className="text-meta text-muted">Yazarken riskli ifadelerin altı çizilir; bu yalnızca bilgilendirmedir, kredi düşmez ve metin sunucuya gönderilmez. Düğmeler buradaki son hâli kullanır.</p>

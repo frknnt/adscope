@@ -63,7 +63,7 @@ export function VariantPaste({
 
   return (
     <div className="grid gap-8 xl:grid-cols-[minmax(0,24rem)_minmax(0,1fr)] xl:items-start">
-      <form action={run} onSubmit={() => setCopied(null)} className="grid gap-5 rounded-2xl border border-line bg-card p-5 shadow-card sm:p-6">
+      <form action={run} onSubmit={() => setCopied(null)} className="grid gap-5 rounded-2xl border border-line bg-card p-5 sm:p-6">
         <div className={`grid gap-4 ${publicMode ? "sm:grid-cols-2 xl:grid-cols-1" : "sm:grid-cols-3 xl:grid-cols-1"}`}>
           <Field label="Varyantları üreten platform" htmlFor={`${id}-platform`}>
             <select id={`${id}-platform`} name="platform" defaultValue="meta" className={selectClass}>

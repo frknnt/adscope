@@ -354,7 +354,7 @@ export function CreativeEditor(props: {
 
         <div
           ref={canvas}
-          className="relative mt-4 w-full overflow-hidden rounded-xl border border-line bg-paper-2 shadow-card"
+          className="relative mt-4 w-full overflow-hidden rounded-xl border border-line bg-paper-2"
           style={{ aspectRatio: `${W} / ${H}`, maxWidth: size === "hikaye" ? "26rem" : size === "dikey" ? "34rem" : size === "kare" ? "38rem" : "100%" }}
           onPointerMove={moveDrag}
           onPointerUp={endDrag}
@@ -432,7 +432,7 @@ export function CreativeEditor(props: {
       </div>
 
       <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] content-start gap-4 xl:col-start-2 xl:row-span-2 xl:row-start-1">
-        <section aria-labelledby="ed-katmanlar" className="rounded-2xl border border-line bg-card p-4 shadow-card">
+        <section aria-labelledby="ed-katmanlar" className="rounded-2xl border border-line bg-card p-4">
           <h2 id="ed-katmanlar" className="text-lg font-bold">Katmanlar</h2>
           <p className="text-meta text-muted">Üstteki katman önde çizilir.</p>
           <ul className="mt-3 grid grid-cols-[minmax(0,1fr)] gap-1.5">
@@ -464,7 +464,7 @@ export function CreativeEditor(props: {
         </section>
 
         {layer ? (
-          <section aria-labelledby="ed-ozellik" className="grid gap-4 rounded-2xl border border-line bg-card p-4 shadow-card">
+          <section aria-labelledby="ed-ozellik" className="grid gap-4 rounded-2xl border border-line bg-card p-4">
             <div className="flex items-center justify-between gap-2">
               <h2 id="ed-ozellik" className="text-lg font-bold">{layerLabel(layer)}</h2>
               <button type="button" onClick={() => { setLayers((ls) => ls.filter((l) => l.id !== layer.id)); setSelected(null); }} className="inline-flex min-h-10 items-center rounded-lg px-3 text-meta font-semibold text-risk-high hover:bg-risk-high-tint">Katmanı kaldır</button>
@@ -531,7 +531,7 @@ export function CreativeEditor(props: {
           <p className="rounded-2xl border border-dashed border-line-strong bg-card px-4 py-6 text-center text-small text-ink-soft">Düzenlemek için tuvalde ya da listede bir katman seç.</p>
         )}
 
-        <section aria-labelledby="ed-arka" className="grid gap-3 rounded-2xl border border-line bg-card p-4 shadow-card">
+        <section aria-labelledby="ed-arka" className="grid gap-3 rounded-2xl border border-line bg-card p-4">
           <h2 id="ed-arka" className="text-lg font-bold">Arka plan</h2>
           <ColorPicker id="ed-arka-renk" label="Arka plan rengi" value={frame.background.color} swatches={swatches} onChange={(c) => update((d) => ({ ...d, frames: { ...d.frames, [size]: { ...d.frames[size], background: { ...d.frames[size].background, color: c } } } }))} />
           <div className="flex flex-wrap gap-2">
@@ -544,7 +544,7 @@ export function CreativeEditor(props: {
       </div>
       {/* Download and template come after the layer panels on small screens. */}
       <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] content-start">
-        <section aria-labelledby="ed-indir" className="grid gap-3 rounded-2xl border border-line bg-card p-4 shadow-card">
+        <section aria-labelledby="ed-indir" className="grid gap-3 rounded-2xl border border-line bg-card p-4">
           <h2 id="ed-indir" className="text-lg font-bold">İndir</h2>
           <div className="flex flex-wrap gap-2">
             <button type="button" disabled={balance < 1 || download.pending} onClick={() => runDownload(size)} className="inline-flex min-h-11 items-center rounded-xl border border-line-strong bg-card px-4 text-small font-semibold text-ink hover:border-ink disabled:opacity-50">
@@ -564,7 +564,7 @@ export function CreativeEditor(props: {
           {download.error ? <p role="alert" className="text-small font-medium text-risk-high">{download.error}</p> : null}
         </section>
 
-        <section aria-labelledby="ed-sablon" className="mt-4 grid gap-3 rounded-2xl border border-line bg-card p-4 shadow-card">
+        <section aria-labelledby="ed-sablon" className="mt-4 grid gap-3 rounded-2xl border border-line bg-card p-4">
           <h2 id="ed-sablon" className="text-lg font-bold">Şablon olarak kaydet</h2>
           {doc.brandId ? (
             <>

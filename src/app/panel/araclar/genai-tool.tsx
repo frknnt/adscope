@@ -84,7 +84,7 @@ export function GenaiTool(props: { op: Op; perResult: number; maxResults: number
         Üretilen {op === "ai_video" ? "video" : "görsel"} gerçek bir çekim değildir. Ürününün gerçeğinden farklı görünen (rengi, etiketi, içeriği, sonucu) bir kreatif tüketiciyi yanıltabilir. Yayından önce ürünle karşılaştır, reklam metnini Yeni analiz ile kontrol et ve gerçekçi insan içeriyorsa platformun yapay zekâ etiketini kullan.
       </p>
       <form
-        className="grid gap-4 rounded-2xl border border-line bg-card p-4 shadow-card sm:p-5"
+        className="grid gap-4 rounded-2xl border border-line bg-card p-4 sm:p-5"
         onSubmit={(e) => {
           e.preventDefault();
           void submit(e.currentTarget);

@@ -53,7 +53,7 @@ function EventCard({ e, today, open, sector }: { e: SeasonEvent; today: Date; op
       <div className="grid gap-5 sm:grid-cols-[5.5rem_1fr]">
         <div className="flex items-baseline gap-2 sm:block sm:text-center" aria-hidden>
           <p className="font-display text-title leading-none tabular sm:text-5xl">{fmt(e.start, { day: "numeric" })}</p>
-          <p className="mt-1 text-meta font-semibold uppercase tracking-wide text-muted">{fmt(e.start, { month: "short" })}</p>
+          <p className="mt-1 text-meta font-semibold text-ink-soft">{fmt(e.start, { month: "short" })}</p>
         </div>
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
@@ -93,13 +93,13 @@ function EventCard({ e, today, open, sector }: { e: SeasonEvent; today: Date; op
             <summary className="cursor-pointer py-3 text-body font-semibold">Öneriler ve uyum hatırlatmaları</summary>
             <div className="mt-3 grid gap-5 md:grid-cols-2">
               <div>
-                <h4 className="text-meta font-bold uppercase tracking-wide text-muted">Kreatif önerileri</h4>
+                <h4 className="text-meta font-semibold text-ink-soft">Kreatif önerileri</h4>
                 <ul className="mt-2 grid gap-1.5 text-body leading-relaxed">
                   {e.tips.map((t) => <li key={t} className="flex gap-2"><span aria-hidden className="text-risk-high">•</span>{t}</li>)}
                 </ul>
               </div>
               <div>
-                <h4 className="text-meta font-bold uppercase tracking-wide text-muted">Yayından önce kontrol et</h4>
+                <h4 className="text-meta font-semibold text-ink-soft">Yayından önce kontrol et</h4>
                 <ul className="mt-2 grid gap-3 text-body leading-relaxed">
                   {e.reminders.map((r) => (
                     <li key={r.text}>
@@ -201,8 +201,8 @@ export default async function CalendarPage({ searchParams }: { searchParams: Pro
       ) : null}
 
       {events.length ? (
-        <section aria-labelledby="zaman-cizelgesi" className="mt-6 rounded-2xl border border-line bg-card p-4 shadow-card sm:p-5">
-          <h2 id="zaman-cizelgesi" className="text-meta font-bold uppercase tracking-[0.08em] text-muted">Önümüzdeki 12 ay</h2>
+        <section aria-labelledby="zaman-cizelgesi" className="mt-6 rounded-2xl border border-line bg-card p-4 sm:p-5">
+          <h2 id="zaman-cizelgesi" className="text-meta font-semibold text-ink-soft">Önümüzdeki 12 ay</h2>
           <div className="relative mt-3 overflow-x-auto pb-1" tabIndex={0} role="group" aria-label="Aylara göre dönemler">
             <ol className="grid min-w-[44rem] grid-cols-12 gap-1">
               {Array.from({ length: 12 }, (_, i) => {

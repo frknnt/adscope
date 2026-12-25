@@ -42,7 +42,7 @@ export function ApprovalForm({ token, items, defaultName }: { token: string; ite
       </Field>
       <ol className="grid gap-5">
         {items.map((it, n) => (
-          <li key={it.key} className="rounded-2xl border border-line bg-card p-5 shadow-card sm:p-6">
+          <li key={it.key} className="rounded-2xl border border-line bg-card p-5 sm:p-6">
             <fieldset>
               <legend className="text-lg font-bold">
                 <span className="text-muted tabular">{n + 1}.</span> {it.label}

@@ -185,7 +185,7 @@ export function ReportsView({
         >
           {items.map((a) => (
             <li key={a.id}>
-              <article className="flex h-full flex-col rounded-2xl border border-line bg-card shadow-card">
+              <article className="flex h-full flex-col rounded-2xl border border-line bg-card">
                 <div className="relative">
                   <AdThumb
                     id={a.id}
@@ -197,7 +197,7 @@ export function ReportsView({
                       <RiskBadge
                         level={a.metaRiskLevel}
                         score={a.metaRiskScore}
-                        className="shadow-card"
+                        
                       />
                     ) : (
                       <Status a={a} />

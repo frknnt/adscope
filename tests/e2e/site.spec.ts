@@ -24,6 +24,83 @@ test("home shows the disclaimer and a real sample report", async ({ page }) => {
   await expect(page.getByText("Meta ret riski").first()).toBeVisible();
 });
 
+test("landing hero: the check works in place, marks the text and shows the notice", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Yayına almadan önce bir kez daha bak.");
+  const box = page.locator("#dene");
+  await box.getByLabel("Reklam metni").fill("7 günde 5 kilo ver! Garantili sonuç, sipariş için yaz.");
+  await box.getByLabel("Sektör").selectOption("takviye_gida");
+  await box.getByRole("button", { name: "Ücretsiz kontrol et" }).click();
+  const result = box.getByRole("region", { name: "Kontrol sonucu" });
+  await expect(result.locator("mark").first()).toContainText("Yüksek risk: 7 günde 5 kilo");
+  await expect(result.getByText("Güvenli metin önerisi")).toBeVisible();
+  await expect(result.getByText(DISCLAIMER)).toBeVisible();
+  await expect(page).toHaveURL(/\/$/);
+  await noHorizontalScroll(page);
+  const axe = await new AxeBuilder({ page }).include("#dene").withTags(["wcag2a", "wcag2aa"]).analyze();
+  expect(axe.violations.map((v) => v.id)).toEqual([]);
+});
+
+test("landing wall: the visitor can pause it, ads are labelled as examples", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.goto("/");
+  const wall = page.locator(".wall");
+  await expect(wall.getByAltText("Örnek reklam: seramik kupa")).toHaveCount(1);
+  const state = () => wall.locator(".wall-col").first().evaluate((el) => getComputedStyle(el).animationPlayState);
+  expect(await state()).toBe("running");
+  await page.getByRole("button", { name: "Duvarı duraklat" }).click();
+  expect(await state()).toBe("paused");
+  await page.getByRole("button", { name: "Duvarı oynat" }).click();
+  expect(await state()).toBe("running");
+});
+
+test("landing before/after: sectors, engine-made safe text, divider by keyboard", async ({ page, isMobile }) => {
+  await page.goto("/");
+  const section = page.locator("#once-sonra");
+  const picker = section.getByRole("tablist", { name: "Sektör seç" });
+  await expect(picker.getByRole("tab")).toHaveCount(7);
+  await picker.getByRole("tab", { name: "Emlak" }).click();
+  const panel = section.getByRole("tabpanel");
+  await expect(panel).toContainText("Garantili kira getirisi");
+  await expect(panel).toContainText("özenle seçilmiş projesi");
+  await expect(panel).toContainText("ihlal değil, dikkat notudur");
+  if (isMobile) return; // Stacked on phones, no divider.
+  const slider = section.getByRole("slider", { name: "Önce ve sonra ayracı" });
+  await slider.focus();
+  await page.keyboard.press("ArrowRight");
+  await expect(slider).toHaveAttribute("aria-valuenow", "55");
+  await page.keyboard.press("End");
+  await expect(slider).toHaveAttribute("aria-valuenow", "70");
+});
+
+test("landing product band shows the four panel screens", async ({ page }) => {
+  await page.goto("/#rapor");
+  const tabs = page.getByRole("tablist", { name: "Ürün ekranları" });
+  for (const [tab, text] of [["Kontrol et", "Meta ret riski"], ["Düzelt", "Yeniden tarandı"], ["Üret", "1080×1920"], ["Paketle", "adscope-kampanya-paketi.zip"]] as const) {
+    await tabs.getByRole("tab", { name: tab }).click();
+    await expect(page.locator("#rapor").getByText(text).filter({ visible: true }).first()).toBeVisible();
+  }
+  const axe = await new AxeBuilder({ page }).include("#rapor").withTags(["wcag2a", "wcag2aa"]).analyze();
+  expect(axe.violations.map((v) => v.id)).toEqual([]);
+});
+
+test("mega menu opens, lists three groups and closes with Escape", async ({ page, isMobile }) => {
+  await page.goto("/");
+  if (isMobile) {
+    await page.getByRole("button", { name: "Menüyü aç" }).click();
+    await expect(page.getByRole("link", { name: "İtiraz asistanı" }).filter({ visible: true })).toBeVisible();
+    return;
+  }
+  const trigger = page.getByRole("button", { name: "Ürün" });
+  await trigger.click();
+  for (const g of ["Kontrol et", "Düzelt ve üret", "Ekip ve geliştirici"]) await expect(page.locator("header").getByText(g, { exact: true })).toBeVisible();
+  const axe = await new AxeBuilder({ page }).include("header").withTags(["wcag2a", "wcag2aa"]).analyze();
+  expect(axe.violations.map((v) => v.id)).toEqual([]);
+  await page.keyboard.press("Escape");
+  await expect(trigger).toBeFocused();
+  await expect(trigger).toHaveAttribute("aria-expanded", "false");
+});
+
 test("rule cards list official sources", async ({ page }) => {
   await page.goto("/kurallar");
   const links = page.getByRole("link", { name: /Resmî kaynak/ });
@@ -63,6 +140,16 @@ test("rule cards can be filtered by status", async ({ page }) => {
   expect(verified + inReview).toBe(total);
   const axe = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa"]).analyze();
   expect(axe.violations.filter((v) => v.impact === "serious" || v.impact === "critical").map((v) => v.id)).toEqual([]);
+});
+
+test("rule cards can be filtered by sector", async ({ page }) => {
+  await page.goto("/kurallar?sektor=finans");
+  await expect(page.getByRole("navigation", { name: "Sektöre göre süz" }).getByRole("link", { name: "Finans" })).toHaveAttribute("aria-current", "true");
+  const cards = page.locator("article[id]");
+  expect(await cards.count()).toBeGreaterThan(2);
+  await expect(cards.filter({ hasNotText: "Finans" })).toHaveCount(0);
+  await page.getByRole("group", { name: "Kart durumu" }).getByRole("link", { name: /^İncelemede/ }).click();
+  await expect(page).toHaveURL(/durum=inceleme&sektor=finans/);
 });
 
 test("pricing explains how credits are charged, with examples from the cost tables", async ({ page }) => {

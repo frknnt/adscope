@@ -23,7 +23,7 @@ async function activeCampaigns(): Promise<ActiveCampaign[]> {
 export default async function PricingPage() {
   const campaigns = await activeCampaigns();
   const plans = [
-    { name: "Ücretsiz", price: "0 ₺", credits: SIGNUP_BONUS_CREDITS, note: "Kayıtta bir kez, kart bilgisi gerekmez.", cta: { href: "/kayit", label: "Ücretsiz başla" }, featured: false },
+    { name: "Ücretsiz", price: formatTry(0), credits: SIGNUP_BONUS_CREDITS, note: "Kayıtta bir kez, kart bilgisi gerekmez.", cta: { href: "/kayit", label: "Ücretsiz başla" }, featured: false },
     ...CREDIT_PACKAGES.filter((p) => !p.plan).map((p) => ({
       name: p.name,
       price: formatTry(p.priceMinor),
@@ -42,7 +42,7 @@ export default async function PricingPage() {
     },
   ];
   return (
-    <div className="mx-auto max-w-6xl px-4 py-14 sm:px-6">
+    <div className="mx-auto max-w-[77.5rem] px-5 py-14 sm:px-6">
       {campaigns.map((c) => (
         <aside key={c.code} aria-label="Aktif kampanya" className="mb-8 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-2xl border border-risk-high bg-risk-high-tint px-5 py-4 text-body text-ink">
           <strong className="font-bold">{c.label}</strong>
@@ -61,23 +61,24 @@ export default async function PricingPage() {
         {plans.map((p) => (
           <section
             key={p.name}
-            className={`flex flex-col rounded-2xl border p-6 ${p.featured ? "border-ink bg-ink text-paper" : "border-line bg-card"}`}
+            data-surface={p.featured ? "panel" : undefined}
+            className="flex flex-col rounded-2xl border border-line p-6"
           >
             <h2 className="font-display text-2xl">{p.name}</h2>
             <p className="mt-4 flex items-baseline gap-2">
               <span className="font-display text-4xl tabular">{p.price}</span>
-              <span className={p.featured ? "text-paper/75" : "text-muted"}>/ {p.credits} analiz{p.name === "Ajans" ? " · ay" : ""}</span>
+              <span className="text-muted">/ {p.credits} analiz{p.name === "Ajans" ? " · ay" : ""}</span>
             </p>
-            <p className={`mt-3 text-body ${p.featured ? "text-paper/85" : "text-ink-soft"}`}>{p.note}</p>
-            <CreditExamples credits={p.credits} className={`mt-2 ${p.featured ? "text-paper/85" : "text-muted"}`} />
-            <ul className={`mt-5 space-y-2 text-body ${p.featured ? "text-paper/90" : "text-ink-soft"}`}>
+            <p className="mt-3 text-body text-ink-soft">{p.note}</p>
+            <CreditExamples credits={p.credits} className="mt-2 text-muted" />
+            <ul className="mt-5 space-y-2 text-body text-ink-soft">
               <li>Meta ret riski, mevzuat riski, kreatif skoru</li>
               <li>Güvenli metin ve 5 Türkçe varyant</li>
               <li>TR + EN itiraz taslağı</li>
               <li>PDF / yazdırılabilir rapor, geçmiş</li>
             </ul>
             <div className="mt-auto pt-6">
-              <ButtonLink href={p.cta.href} variant={p.featured ? "accent" : "primary"} className="w-full">
+              <ButtonLink href={p.cta.href} variant={p.featured ? "accent" : "ghost"} className="w-full">
                 {p.cta.label}
               </ButtonLink>
             </div>

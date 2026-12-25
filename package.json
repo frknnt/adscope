@@ -16,6 +16,7 @@
     "rules:review:export": "tsx scripts/rule-review.ts export",
     "rules:review:apply": "tsx scripts/rule-review.ts apply",
     "ai:eval": "tsx --conditions=react-server scripts/ai-eval.ts",
+    "sample:ads": "tsx --conditions=react-server scripts/sample-ads.ts",
     "db:reset": "supabase db reset",
     "db:advisors": "supabase db advisors --level info"
   },

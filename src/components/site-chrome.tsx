@@ -16,6 +16,7 @@ const FOOTER = [
       ["/reklamim-reddedilir-mi", "Ücretsiz kontrol"],
       ["/nasil-calisir", "Nasıl çalışır?"],
       ["/fiyatlandirma", "Fiyatlar"],
+      ["/#hepsi", "Araçlar"],
       ["/#ajans", "Ajanslar için"],
     ],
   },

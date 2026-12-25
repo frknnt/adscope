@@ -56,7 +56,7 @@ export async function CreativeStudio({ sp, brands, defaultSector, balance }: { s
 
   return (
     <div className="grid gap-8 xl:grid-cols-[minmax(0,24rem)_minmax(0,1fr)]">
-      <form method="get" action="/panel/uret" className="grid content-start gap-4 rounded-2xl border border-line bg-card p-5 shadow-card">
+      <form method="get" action="/panel/uret" className="grid content-start gap-4 rounded-2xl border border-line bg-card p-5">
         <input type="hidden" name="sekme" value="gorsel" />
         <div className="flex flex-col gap-1.5">
           <label htmlFor="cr-baslik" className="text-sm font-semibold text-ink">Başlık</label>
@@ -124,7 +124,7 @@ export async function CreativeStudio({ sp, brands, defaultSector, balance }: { s
           </p>
         ) : (
           <>
-            <div className="mt-4 flex flex-wrap items-center gap-3 rounded-2xl border border-line bg-card p-4 shadow-card">
+            <div className="mt-4 flex flex-wrap items-center gap-3 rounded-2xl border border-line bg-card p-4">
               <RiskBadge level={score!.metaLevel} score={score!.metaScore} label={`${PLATFORM_SHORT[q.platform]} kural puanı`} />
               <p className="min-w-0 flex-1 text-small text-ink-soft">
                 Görseldeki sözcükler kural motorundan geçti. Mevzuat riski: {LEGAL_LABEL[score!.legalLevel]}.{" "}
@@ -138,7 +138,7 @@ export async function CreativeStudio({ sp, brands, defaultSector, balance }: { s
               {LAYOUTS.map((l) => {
                 const warnings = warningsFor(ctx, l.id, q.boyut);
                 return (
-                  <li key={l.id} className="flex flex-col overflow-hidden rounded-2xl border border-line bg-card shadow-card">
+                  <li key={l.id} className="flex flex-col overflow-hidden rounded-2xl border border-line bg-card">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img
                       src={`/api/creative/preview?${creativeQueryString(q, { yerlesim: l.id, sablon: null })}`}
@@ -170,7 +170,7 @@ export async function CreativeStudio({ sp, brands, defaultSector, balance }: { s
                     {templateCards.map(({ t, warnings }) => {
                       const query = creativeQueryString(q, { sablon: t.id });
                       return (
-                        <li key={t.id} className="flex flex-col overflow-hidden rounded-2xl border border-line bg-card shadow-card">
+                        <li key={t.id} className="flex flex-col overflow-hidden rounded-2xl border border-line bg-card">
                           {/* eslint-disable-next-line @next/next/no-img-element */}
                           <img src={`/api/creative/preview?${query}`} alt={`${t.name} şablonu, ${size.label} önizleme`} width={Math.round(size.w * 0.4)} height={Math.round(size.h * 0.4)} loading="lazy" className="h-auto w-full border-b border-line bg-paper-2" />
                           <div className="flex flex-1 flex-col gap-3 p-4">

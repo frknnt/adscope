@@ -34,7 +34,7 @@ export function BudgetCalculator() {
 
   return (
     <div className="grid gap-8 lg:grid-cols-[minmax(0,22rem)_minmax(0,1fr)]">
-      <form className="grid content-start gap-4 rounded-2xl border border-line bg-card p-5 shadow-card" onSubmit={(e) => e.preventDefault()} aria-label="Hesaplama girdileri">
+      <form className="grid content-start gap-4 rounded-2xl border border-line bg-card p-5" onSubmit={(e) => e.preventDefault()} aria-label="Hesaplama girdileri">
         {FIELDS.map((f) => (
           <div key={f.key} className="flex flex-col gap-1.5">
             <label htmlFor={`b-${f.key}`} className="text-sm font-semibold text-ink">{f.label}</label>

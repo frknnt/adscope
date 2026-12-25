@@ -38,7 +38,7 @@ export default async function BrandsPage() {
         ) : (
           <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
             {brands.map((b) => (
-              <li key={b.id} className="flex flex-col rounded-2xl border border-line bg-card p-5 shadow-card">
+              <li key={b.id} className="flex flex-col rounded-2xl border border-line bg-card p-5">
                 <div className="flex items-center gap-3">
                   {b.hasLogo ? (
                     // eslint-disable-next-line @next/next/no-img-element

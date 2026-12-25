@@ -53,7 +53,7 @@ export function BulkCheck({ brands, defaultSector, activeBrand = null }: { brand
 
   return (
     <div className="grid gap-8 xl:grid-cols-[minmax(0,24rem)_minmax(0,1fr)] xl:items-start">
-      <form ref={form} action={action} className="grid gap-5 rounded-2xl border border-line bg-card p-5 shadow-card sm:p-6 xl:sticky xl:top-24">
+      <form ref={form} action={action} className="grid gap-5 rounded-2xl border border-line bg-card p-5 sm:p-6 xl:sticky xl:top-24">
         <div className="grid gap-4 sm:grid-cols-3 xl:grid-cols-1">
           <Field label="Platform" htmlFor="b-platform">
             <select id="b-platform" name="platform" {...bind("platform")} className={selectClass}>

@@ -19,7 +19,7 @@ export function PricingTerms({ className = "" }: { className?: string }) {
       <h2 id="ucretlendirme" className="font-display text-2xl">Nasıl ücretlendiriyoruz</h2>
       <ul className="mt-5 grid gap-4 sm:grid-cols-2">
         {PRICING_TERMS.map((t) => (
-          <li key={t.title} className="rounded-2xl border border-line bg-card p-5 shadow-card">
+          <li key={t.title} className="rounded-2xl border border-line bg-card p-5">
             <h3 className="text-body font-bold text-ink">{t.title}</h3>
             <p className="mt-1.5 text-body leading-relaxed text-ink-soft">{t.body}</p>
           </li>

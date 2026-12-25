@@ -104,7 +104,7 @@ export function ResizeTool() {
   return (
     <div className="mt-4 grid gap-6">
       <form
-        className="grid gap-4 rounded-2xl border border-line bg-card p-4 shadow-card sm:p-5"
+        className="grid gap-4 rounded-2xl border border-line bg-card p-4 sm:p-5"
         onSubmit={(e) => {
           e.preventDefault();
           void run();
@@ -201,7 +201,7 @@ export function WatermarkTool({ brands }: { brands: { id: string; name: string }
   return (
     <div className="mt-4 grid gap-6">
       <form
-        className="grid gap-4 rounded-2xl border border-line bg-card p-4 shadow-card sm:p-5"
+        className="grid gap-4 rounded-2xl border border-line bg-card p-4 sm:p-5"
         onSubmit={(e) => {
           e.preventDefault();
           void run();

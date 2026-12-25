@@ -219,7 +219,7 @@ export function CampaignPackage({
       <p aria-live="polite" className="sr-only">{busy ?? ""}</p>
 
       <form
-        className="grid gap-4 rounded-2xl border border-line bg-card p-4 shadow-card sm:p-6"
+        className="grid gap-4 rounded-2xl border border-line bg-card p-4 sm:p-6"
         onSubmit={(e) => {
           e.preventDefault();
           void start(form);
@@ -279,7 +279,7 @@ export function CampaignPackage({
       </form>
 
       {draft && product ? (
-        <section aria-labelledby="paket-metinler" className="grid gap-4 rounded-2xl border border-line bg-card p-4 shadow-card sm:p-6">
+        <section aria-labelledby="paket-metinler" className="grid gap-4 rounded-2xl border border-line bg-card p-4 sm:p-6">
           <div>
             <h2 id="paket-metinler" className="text-xl font-bold">2. Metinler</h2>
             <p className="mt-1 text-small text-ink-soft">
@@ -333,7 +333,7 @@ export function CampaignPackage({
       ) : null}
 
       {draft && preview?.key === key ? (
-        <section aria-labelledby="paket-gorseller" className="grid gap-4 rounded-2xl border border-line bg-card p-4 shadow-card sm:p-6">
+        <section aria-labelledby="paket-gorseller" className="grid gap-4 rounded-2xl border border-line bg-card p-4 sm:p-6">
           <div>
             <h2 id="paket-gorseller" className="text-xl font-bold">3. Görseller</h2>
             <p className="mt-1 text-meta text-muted">Önizlemeler küçültülmüş ve ücretsizdir. Pakette her biri tam boyutlu PNG olarak yer alır.</p>
@@ -377,7 +377,7 @@ export function CampaignPackage({
       ) : null}
 
       {draft && preview?.key === key ? (
-        <section aria-labelledby="paket-indir" className="grid gap-4 rounded-2xl border border-line bg-card p-4 shadow-card sm:p-6">
+        <section aria-labelledby="paket-indir" className="grid gap-4 rounded-2xl border border-line bg-card p-4 sm:p-6">
           <h2 id="paket-video" className="text-xl font-bold">4. Video (isteğe bağlı)</h2>
           <label className="flex min-h-11 cursor-pointer items-start gap-3 text-small">
             <input type="checkbox" checked={withVideo} disabled={Boolean(busy)} onChange={(e) => setWithVideo(e.target.checked)} className="mt-0.5 size-5 accent-ink" />

@@ -1,37 +1,26 @@
+import { markRanges, type MarkSeverity } from "@/lib/engine/mark-ranges";
 import { MARK_OF, Marker } from "./marker";
 
-type Mark = { text: string | null; severity: "red" | "yellow" | "info"; /** Finding id: the mark links to #bulgu-<id>. */ id?: string };
+export type TextMark = { text: string | null; severity: MarkSeverity; /** Finding id: the mark links to #bulgu-<id>. */ id?: string };
 
-/** Wraps flagged phrases (case-insensitive, Turkish-aware) in AdScope's marker. */
-export function HighlightedText({ text, marks, animate = false }: { text: string; marks: Mark[]; animate?: boolean }) {
-  const lower = text.toLocaleLowerCase("tr-TR");
-  const ranges: { start: number; end: number; severity: Mark["severity"]; id?: string }[] = [];
-  for (const m of marks) {
-    if (!m.text) continue;
-    const needle = m.text.toLocaleLowerCase("tr-TR");
-    const idx = lower.indexOf(needle);
-    if (idx < 0) continue;
-    const end = idx + needle.length;
-    if (ranges.some((r) => idx < r.end && end > r.start)) continue;
-    ranges.push({ start: idx, end, severity: m.severity, id: m.id });
-  }
-  ranges.sort((a, b) => a.start - b.start);
+/** Wraps flagged phrases in AdScope's marker. `delayMs` is when the first stroke is drawn. */
+export function HighlightedText({ text, marks, animate = false, delayMs = 300 }: { text: string; marks: TextMark[]; animate?: boolean; delayMs?: number }) {
   const out: React.ReactNode[] = [];
   let cursor = 0;
-  ranges.forEach((r, i) => {
-    if (r.start > cursor) out.push(text.slice(cursor, r.start));
+  markRanges(text, marks).forEach(({ start, end, mark }, i) => {
+    if (start > cursor) out.push(text.slice(cursor, start));
     out.push(
-      <Marker key={i} level={MARK_OF[r.severity]} draw={animate} delayMs={300 + i * 220} data-finding={r.id}>
-        {r.id ? (
-          <a href={`#bulgu-${r.id}`} className="text-inherit underline decoration-transparent">
-            {text.slice(r.start, r.end)}
+      <Marker key={i} level={MARK_OF[mark.severity]} draw={animate} delayMs={delayMs + i * 220} data-finding={mark.id}>
+        {mark.id ? (
+          <a href={`#bulgu-${mark.id}`} className="text-inherit underline decoration-transparent">
+            {text.slice(start, end)}
           </a>
         ) : (
-          text.slice(r.start, r.end)
+          text.slice(start, end)
         )}
       </Marker>,
     );
-    cursor = r.end;
+    cursor = end;
   });
   if (cursor < text.length) out.push(text.slice(cursor));
   return <>{out}</>;

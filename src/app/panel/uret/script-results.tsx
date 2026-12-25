@@ -43,7 +43,7 @@ export function ScriptResults({ script, aiFailed, voice }: { script: ScriptOutpu
           ))}
         </ul>
       ) : null}
-      <div className="grid gap-3 rounded-2xl border border-line bg-card p-4 shadow-card">
+      <div className="grid gap-3 rounded-2xl border border-line bg-card p-4">
         <p className="text-small text-ink-soft">
           {script.source === "ai" ? "Yapay zekâ ile üretildi; her satır kural motorundan geçti." : aiFailed ? "Yapay zekâ yanıt veremedi; şablon senaryo gösteriliyor, kredi düşülmedi." : "Şablon senaryo (yapay zekâ kapalı); her satır kural motorundan geçti."} Toplam {script.duration} saniye, {script.scenes.length} sahne.
         </p>
@@ -59,7 +59,7 @@ export function ScriptResults({ script, aiFailed, voice }: { script: ScriptOutpu
       </div>
       <ol className="grid gap-3" aria-label="Sahneler">
         {script.scenes.map((s, i) => (
-          <li key={i} className="rounded-2xl border border-line bg-card p-4 shadow-card">
+          <li key={i} className="rounded-2xl border border-line bg-card p-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h3 className="font-bold">
                 {i + 1}. sahne <span className="tabular text-small font-semibold text-muted">{sec(s.start)}–{sec(s.end)}</span>

@@ -25,7 +25,7 @@ export default async function InvitePage() {
         Bağlantınla kaydolan kişi ilk kredi paketini satın aldığında ikinize de <strong className="text-ink">{REFERRAL_BONUS_CREDITS} kredi</strong> eklenir. Ödül her e-posta adresi için bir kez verilir; ödeme iade edilirse ödül kredisi geri alınır.
       </p>
 
-      <section aria-labelledby="davet-baglanti" className="mt-8 rounded-2xl border border-line bg-card p-5 shadow-card">
+      <section aria-labelledby="davet-baglanti" className="mt-8 rounded-2xl border border-line bg-card p-5">
         <h2 id="davet-baglanti" className="text-lg font-bold">Davet bağlantın</h2>
         <p className="mt-1 text-small text-ink-soft">Davet kodun: <strong className="tabular text-ink">{o.inviteCode}</strong></p>
         <div className="mt-4"><CopyLink url={link} /></div>

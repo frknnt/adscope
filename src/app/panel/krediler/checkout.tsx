@@ -32,7 +32,7 @@ export function PackageGrid({
   return (
     <>
       {providers.length ? (
-        <fieldset className="mt-4 rounded-2xl border border-line bg-card p-5 shadow-card">
+        <fieldset className="mt-4 rounded-2xl border border-line bg-card p-5">
           <legend className="sr-only">Ödeme öncesi onaylar</legend>
           <p className="text-small font-semibold text-ink">Ödemeye geçmeden önce</p>
           <label className="mt-3 flex items-start gap-3 text-body text-ink-soft">
@@ -51,7 +51,7 @@ export function PackageGrid({
         </fieldset>
       ) : null}
       {renew && (providers.length || demo) ? (
-        <div id="yenile" className="mt-4 scroll-mt-24 rounded-2xl border-2 border-accent bg-card p-5 shadow-card">
+        <div id="yenile" className="mt-4 scroll-mt-24 rounded-2xl border-2 border-accent bg-card p-5">
           <h3 className="text-lg font-bold">Ajans paketini yenile</h3>
           <p className="mt-1 text-body text-ink-soft">
             {renew.name}: <span className="tabular">{formatTry(renew.priceMinor)}</span>, <span className="tabular">{renew.credits}</span> kredi. Yeni ay, süren dönemin bittiği andan başlar.
@@ -78,7 +78,7 @@ export function PackageGrid({
       ) : null}
       <div className="mt-4 grid gap-4 md:grid-cols-2 xl:grid-cols-3">
         {packages.map((p) => (
-          <div key={p.id} className="flex flex-col rounded-2xl border border-line bg-card p-5 shadow-card">
+          <div key={p.id} className="flex flex-col rounded-2xl border border-line bg-card p-5">
             <div className="flex items-baseline justify-between gap-3">
               <h3 className="text-lg font-bold">{p.name}</h3>
               <span className="font-display text-xl tabular">

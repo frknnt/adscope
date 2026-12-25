@@ -34,7 +34,7 @@ export function ScriptForm({ brands, audiences, defaultSector, aiOn, balance }: 
 
   const noCredit = aiOn && balance < 1;
   return (
-    <form action={action} className="grid gap-4 rounded-2xl border border-line bg-card p-5 shadow-card">
+    <form action={action} className="grid gap-4 rounded-2xl border border-line bg-card p-5">
       <input type="hidden" name="requestId" value={requestId} />
       <Field label="Ürün ya da hizmet adı" htmlFor="sc-name">
         <input id="sc-name" name="productName" maxLength={80} className={inputClass} placeholder="ör. Filtre kahve seti" />
@@ -67,7 +67,7 @@ export function ScriptForm({ brands, audiences, defaultSector, aiOn, balance }: 
           <legend className="text-small font-semibold text-ink">Platform</legend>
           <div className="mt-2 inline-flex flex-wrap gap-1 rounded-xl bg-paper-2 p-1">
             {PLATFORM_IDS.map((p) => (
-              <label key={p} className={`inline-flex min-h-10 cursor-pointer items-center rounded-lg px-4 text-small font-semibold has-[:focus-visible]:outline-2 ${platform === p ? "bg-card text-ink shadow-card" : "text-ink-soft"}`}>
+              <label key={p} className={`inline-flex min-h-10 cursor-pointer items-center rounded-lg px-4 text-small font-semibold has-[:focus-visible]:outline-2 ${platform === p ? "bg-card text-ink" : "text-ink-soft"}`}>
                 <input type="radio" name="platform" value={p} checked={platform === p} onChange={() => setPlatform(p)} className="sr-only" />
                 {PLATFORM_SHORT[p]}
               </label>
@@ -78,7 +78,7 @@ export function ScriptForm({ brands, audiences, defaultSector, aiOn, balance }: 
           <legend className="text-small font-semibold text-ink">Süre</legend>
           <div className="mt-2 inline-flex flex-wrap gap-1 rounded-xl bg-paper-2 p-1">
             {DURATIONS.map((d) => (
-              <label key={d} className={`inline-flex min-h-10 cursor-pointer items-center rounded-lg px-4 text-small font-semibold has-[:focus-visible]:outline-2 ${duration === d ? "bg-card text-ink shadow-card" : "text-ink-soft"}`}>
+              <label key={d} className={`inline-flex min-h-10 cursor-pointer items-center rounded-lg px-4 text-small font-semibold has-[:focus-visible]:outline-2 ${duration === d ? "bg-card text-ink" : "text-ink-soft"}`}>
                 <input type="radio" name="duration" value={d} checked={duration === d} onChange={() => setDuration(d)} className="sr-only" />
                 {d} sn
               </label>

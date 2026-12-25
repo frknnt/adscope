@@ -136,3 +136,6 @@ export const IconShield = (p: SVGProps<SVGSVGElement>) => (
 export const IconGift = (p: SVGProps<SVGSVGElement>) => (
   <svg {...base(p)}><rect x="4" y="9" width="16" height="11" rx="1.5" /><path d="M3.5 9h17M12 9v11M12 9c-2.5 0-4.5-1-4.5-2.75S9.5 3.5 12 9Zm0 0c2.5 0 4.5-1 4.5-2.75S14.5 3.5 12 9Z" /></svg>
 );
+export const IconCalc = (p: SVGProps<SVGSVGElement>) => (
+  <svg {...base(p)}><rect x="5" y="3" width="14" height="18" rx="2" /><path d="M9 7h6" /><path d="M9 12h.01M12 12h.01M15 12h.01M9 16h.01M12 16h.01M15 16h.01" /></svg>
+);
