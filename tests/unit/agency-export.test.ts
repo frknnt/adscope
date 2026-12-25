@@ -1,10 +1,11 @@
-import { writeFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { catalogRules } from "@/lib/data/memory-repo";
 import { brandVoiceFindings, normalizeBannedWords, stripBannedWords } from "@/lib/engine/brand-voice";
 import { buildDmKit } from "@/lib/engine/dm";
 import { runPipeline } from "@/lib/engine/pipeline";
 import type { AdInput } from "@/lib/engine/types";
+import { parseTtf } from "@/lib/creative/ttf";
 import { csvCell, toCsv, variantRows, VARIANT_CSV_HEADER } from "@/lib/export/csv";
 import { buildReportPdf, PDF_DISCLAIMER } from "@/lib/export/pdf";
 import { ruleAppliesTo, rulePlatform } from "@/lib/platforms";
@@ -100,7 +101,7 @@ describe("brand voice (agency mode)", () => {
     }
     // word boundaries: "ucuzluk" is not "ucuz"
     expect(brandVoiceFindings(base({ primaryText: "Ucuzluk festivali", brandVoice: { bannedWords: ["ucuz"] } }))).toHaveLength(0);
-    expect(stripBannedWords("Ucuz ve güzel.", ["ucuz"])).toBe("Ve güzel.");
+    expect(stripBannedWords("Ucuz ve güzel.", ["ucuz"])).toBe("Güzel.");
     const { result } = await runPipeline({ input, rules });
     for (const v of result.variants) {
       expect(`${v.headline} ${v.primary_text}`).not.toMatch(/ucuz|süper fırsat/i);
@@ -221,9 +222,17 @@ describe("exports", () => {
     expect(pdf.subarray(0, 5).toString()).toBe("%PDF-");
     const raw = pdf.toString("latin1");
     expect(raw).toMatch(/FontFile2/);
-    expect(raw).toMatch(/Manrope/);
+    for (const font of ["SchibstedGrotesk", "Geist-Regular", "Geist-SemiBold", "GeistMono"]) expect(raw).toContain(font);
     expect(raw).not.toMatch(/Helvetica/);
     expect(PDF_DISCLAIMER).toBe("Risk değerlendirmesidir, hukuki görüş değildir.");
     if (process.env.PDF_OUT) writeFileSync(process.env.PDF_OUT, pdf);
+  });
+
+  it("ships report fonts with every Turkish letter and the lira sign", () => {
+    for (const name of ["SchibstedGrotesk-Bold", "Geist-Regular", "Geist-SemiBold", "GeistMono-Regular"]) {
+      const font = parseTtf(new Uint8Array(readFileSync(`assets/fonts/${name}.ttf`)));
+      const missing = [..."abcçdefgğhıijklmnoöprsştuüvyzABCÇDEFGĞHIİJKLMNOÖPRSŞTUÜVYZâîûqwx0123456789₺%“”‘’…·–—"].filter((c) => !font.hasChar(c.codePointAt(0)!));
+      expect(missing, name).toEqual([]);
+    }
   });
 });

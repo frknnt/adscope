@@ -133,7 +133,7 @@ Toplam kart sayısı: 63.
 
 ## Yazı tipleri
 
-PDF raporda Manrope ve Fraunces gömülüdür. İkisi de SIL Open Font License 1.1 ile lisanslıdır; lisans metinleri `assets/fonts/OFL-Manrope.txt` ve `assets/fonts/OFL-Fraunces.txt` dosyalarındadır.
+Arayüz ve PDF raporları (25.12.2026): başlıkta Schibsted Grotesk, metinde Geist, sayı ve kodda Geist Mono; `@fontsource-variable` paketlerinden gelir, üçü de SIL Open Font License 1.1 ile lisanslıdır. PDF'e gömülen statik dosyalar (`assets/fonts/*.ttf`) aynı paketlerin latin ve latin-ext parçalarının birleştirilmiş, tek kalınlığa indirgenmiş hâlidir. Geist'te "₺" işareti olmadığı, Schibsted Grotesk'te sterline benzediği için bu tek işaret arayüzde de PDF'te de Manrope'tan (SIL OFL 1.1) alınır. Lisans metinleri `assets/fonts/OFL-*.txt` dosyalarındadır.
 
 Görsel üretici (P2.1, 17.11.2026) marka kitindeki yazı tipini görsele gömer: Inter, Manrope, Montserrat, Poppins, Nunito ve Playfair Display, her biri 400 ve 800 kalınlıkta statik TTF olarak `assets/fonts/creative/` altındadır. Dosyalar Google Fonts'tan (fonts.googleapis.com, TrueType çıktısı) indirildi; altısı da SIL Open Font License 1.1 ile lisanslıdır ve lisans metinleri aynı klasörde `OFL-<aile>.txt` adıyla durur (kaynak: github.com/google/fonts, `ofl/<aile>/OFL.txt`). Altı ailenin iki kalınlığı da Türkçe harflerin tamamını içerir (birim testi). Playfair Display'de "₺" işareti olmadığından bu ailede "TL" yazılır.
 

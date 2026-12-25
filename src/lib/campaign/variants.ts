@@ -105,10 +105,13 @@ export function defaultPicks(variants: Pick<CampaignVariant, "risk" | "metaScore
 export const RISK_LABEL = { ok: "Eşleşen kural yok", yellow: "Sarı bayrak", red: "Kırmızı bayrak" } as const;
 export const PACKAGE_NOTE = "Risk değerlendirmesidir, hukuki görüş değildir. Platformun reklamı onaylayacağını garanti etmez.";
 
+/** "Kanca 80, Okunabilirlik 100, …": the measured quality sub-scores in one line. */
+export const qualityLine = (q: QualitySummary) => q.items.map((i) => `${i.label} ${i.score ?? "ölçülmedi"}`).join(", ");
+
 /** Rows of the variant CSV inside the package. */
 export function campaignCsvRows(variants: (VariantText & VariantCheck & { n: number; picked: boolean })[], platformLabel: string): unknown[][] {
   return [
-    ["Sıra", "Görsele dönüştü", "Başlık", "Ana metin", "Çağrı", `${platformLabel} kural puanı`, "Risk", "Eşleşen kural kartları", "Güvenli başlık", "Güvenli ana metin", "Not"],
+    ["Sıra", "Görsele dönüştü", "Başlık", "Ana metin", "Çağrı", `${platformLabel} kural puanı`, "Risk", "Eşleşen kural kartları", "Güvenli başlık", "Güvenli ana metin", "Kanca", "Okunabilirlik", "Çağrı puanı", "Marka", "Not"],
     ...variants.map((v) => [
       v.n,
       v.picked ? "Evet" : "Hayır",
@@ -120,6 +123,7 @@ export function campaignCsvRows(variants: (VariantText & VariantCheck & { n: num
       v.issues.join(" | "),
       v.safe?.headline ?? "",
       v.safe?.primaryText ?? "",
+      ...v.quality.items.map((q) => q.score ?? ""),
       PACKAGE_NOTE,
     ]),
   ];

@@ -3,6 +3,7 @@
 import { unzipSync, zipSync } from "fflate";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { QualityList } from "@/components/quality";
 import { RiskBadge } from "@/components/panel-ui";
 import { buttonClass, Disclaimer, Field, inputClass, selectClass, Stepper } from "@/components/ui";
 import type { CampaignProduct, PreviewCheck } from "@/lib/campaign/service";
@@ -315,6 +316,7 @@ export function CampaignPackage({
                     {v.issues.length ? `: ${v.issues.join(" · ")}` : ""}
                     {v.safeApplied ? " · Riskli ifade güvenli sürümüyle değiştirildi." : ""}
                   </p>
+                  <QualityList quality={v.quality} compact />
                 </li>
               );
             })}

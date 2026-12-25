@@ -14,7 +14,7 @@ import { PLATFORM_SHORT, ruleAppliesTo, type Platform } from "@/lib/platforms";
 import type { Sector } from "@/lib/rules/catalog";
 import { SECTOR_LABEL } from "@/lib/sectors";
 import { CAMPAIGN_PACKAGE_CREDIT_COST, CAMPAIGN_PICK } from "./costs";
-import { campaignCsvRows, checkVariant, variantsFromCopy, type CampaignVariant, type VariantCheck, type VariantText } from "./variants";
+import { campaignCsvRows, checkVariant, variantsFromCopy, type CampaignVariant, type VariantBrand, type VariantCheck, type VariantText } from "./variants";
 
 export type CampaignProduct = CopyContext["product"];
 
@@ -40,6 +40,12 @@ async function rulesFor(repo: DataRepo, sector: Sector, platform: Platform) {
   return (await repo.getRules(sector)).filter((r) => ruleAppliesTo(r, platform));
 }
 
+/** Brand fields the quality sub-scores look at (null without a brand). */
+async function variantBrand(repo: DataRepo, brandId: string | null): Promise<VariantBrand | null> {
+  const b = brandId ? (await repo.listBrands()).find((x) => x.id === brandId) : null;
+  return b ? { name: b.name, requiredPhrases: b.requiredPhrases, bannedWords: b.bannedWords } : null;
+}
+
 /** Step 2: ten rule-checked ads. Nothing is stored or charged here; the package price covers it. */
 export async function draftCampaign(
   repo: DataRepo,
@@ -47,7 +53,7 @@ export async function draftCampaign(
 ): Promise<{ ok: true; variants: CampaignVariant[]; source: "ai" | "template"; aiFailed: boolean; sector: Sector } | { ok: false; error: string }> {
   const composed = await composeCopy(repo, { product: p.product, pageText: "", brandId: p.brandId, platform: p.platform, sector: p.sector, audience: p.audience });
   if (!composed) return { ok: false, error: "Marka bulunamadı." };
-  const variants = variantsFromCopy(composed.copy, composed.sector, await rulesFor(repo, composed.sector, p.platform));
+  const variants = variantsFromCopy(composed.copy, composed.sector, await rulesFor(repo, composed.sector, p.platform), await variantBrand(repo, p.brandId));
   if (variants.length < CAMPAIGN_PICK) return { ok: false, error: "Yeterli metin çıkmadı. Ürünü biraz daha ayrıntılı anlatıp yeniden dene." };
   return { ok: true, variants, source: composed.copy.source, aiFailed: composed.aiFailed, sector: composed.sector };
 }
@@ -61,12 +67,13 @@ export interface PreviewCheck {
 /** Step 3: rule check and layout warnings of the picked ads (the images come from the free preview route). */
 export async function previewCampaign(repo: DataRepo, p: { brandId: string | null; platform: Platform; sector: Sector; layout: LayoutId; variants: VariantText[] }): Promise<PreviewCheck[] | null> {
   const out: PreviewCheck[] = [];
+  const brand = await variantBrand(repo, p.brandId);
   for (const v of p.variants) {
     const ctx = await creativeContext(repo, { brandId: p.brandId, platform: p.platform, sector: p.sector, headline: v.headline, body: v.primaryText, cta: v.cta });
     if (!ctx) return null;
     const rules = await rulesFor(repo, ctx.sector, p.platform);
     const warnings = Object.fromEntries(CREATIVE_SIZE_IDS.map((s) => [s, warningsFor(ctx, p.layout, s).map((w) => w.message)])) as Record<CreativeSizeId, string[]>;
-    out.push({ check: checkVariant(v, ctx.sector, rules), warnings });
+    out.push({ check: checkVariant(v, ctx.sector, rules, brand), warnings });
   }
   return out;
 }
@@ -116,7 +123,8 @@ export async function exportCampaignPackage(repo: DataRepo, p: CampaignExportInp
   }
 
   const rules = await rulesFor(repo, sector, p.platform);
-  const checked = p.variants.map((v, i) => ({ n: i + 1, ...v, ...checkVariant(v, sector, rules), picked: picked.includes(i) }));
+  const brand = await variantBrand(repo, p.brandId);
+  const checked = p.variants.map((v, i) => ({ n: i + 1, ...v, ...checkVariant(v, sector, rules, brand), picked: picked.includes(i) }));
   const createdAt = new Date().toISOString();
   files["varyantlar.csv"] = new TextEncoder().encode(toCsv(campaignCsvRows(checked, PLATFORM_SHORT[p.platform])));
   files["kontrol-raporu.pdf"] = new Uint8Array(
