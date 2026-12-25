@@ -2,6 +2,7 @@ import "server-only";
 import { createHash, createHmac, randomUUID, scryptSync, timingSafeEqual } from "node:crypto";
 import { dirname } from "node:path";
 import { cookies } from "next/headers";
+import { renderEmail } from "@/lib/email/layout";
 import { getEmailProvider } from "@/lib/email/provider";
 import { appMode, demoSessionSecret, retentionDefaultDays, siteUrl } from "@/lib/env";
 import type { AnalysisResult, AppealOut, ImageMeta, RuleRecord, VideoMeta } from "@/lib/engine/types";
@@ -378,8 +379,11 @@ export class MemoryRepo implements DataRepo {
       idempotencyKey: `reset:${token.slice(0, 16)}`,
       to: u.email,
       subject: "AdScope şifreni yenile",
-      text: `Yeni bir şifre belirlemek için bağlantıyı aç:\n${link}\n\nBağlantı bir saat geçerlidir. Bunu sen istemediysen bu e-postayı yok say.`,
-      html: `<p>Yeni bir şifre belirlemek için bağlantıyı aç:</p><p><a href="${link}">Şifremi yenile</a></p><p>Bağlantı bir saat geçerlidir. Bunu sen istemediysen bu e-postayı yok say.</p>`,
+      ...renderEmail({
+        heading: "Şifreni yenile",
+        blocks: [{ p: "Yeni bir şifre belirlemek için düğmeyi kullan. Bağlantı bir saat geçerlidir." }, { button: "Şifremi yenile", href: link }],
+        footer: [{ p: "Bunu sen istemediysen bu e-postayı yok say." }],
+      }),
     });
   }
 

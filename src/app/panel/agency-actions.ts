@@ -9,6 +9,7 @@ import { WORKSPACE_COOKIE } from "@/lib/data/workspace";
 import { ACTIVE_BRAND_COOKIE } from "@/lib/panel/prefs-shared";
 import { TEAM_ROLES } from "@/lib/data/types";
 import { APPROVAL_MAX_DAYS, approvalItems } from "@/lib/approval";
+import { renderEmail } from "@/lib/email/layout";
 import { emailConfigured, getEmailProvider } from "@/lib/email/provider";
 import { BRAND_FONT_IDS, extractSiteSuggestion, normalizeHex, normalizeRequiredPhrases, normalizeWebsite, type SiteSuggestion } from "@/lib/brand/kit";
 import type { BrandInput } from "@/lib/data/types";
@@ -195,9 +196,16 @@ export async function inviteMemberAction(_prev: ActionState, form: FormData): Pr
     const sent = await mailer.send({
       idempotencyKey: `team-invite:${hash}`,
       to: email.data,
-      subject: "AdScope ekibine davet edildiniz",
-      text: `${u.email} sizi AdScope ekibine davet etti. ${roleSentence(role)}\n\nDaveti kabul etmek için (7 gün geçerli):\n${link}\n\nHesabın yoksa önce bu e-posta adresiyle kayıt ol, sonra bağlantıyı yeniden aç.\n\nBu daveti beklemiyorsanız e-postayı yok sayabilirsiniz.`,
-      html: `<p>${escapeHtml(u.email)} sizi AdScope ekibine davet etti. ${escapeHtml(roleSentence(role))}</p><p><a href="${link}">Daveti kabul et</a> (7 gün geçerli)</p><p>Bu daveti beklemiyorsanız e-postayı yok sayabilirsiniz.</p>`,
+      subject: "AdScope ekibine davet edildin",
+      ...renderEmail({
+        heading: "AdScope ekibine davet edildin",
+        blocks: [
+          { p: `${u.email} seni AdScope ekibine davet etti. ${roleSentence(role)}` },
+          { button: "Daveti kabul et", href: link },
+          { p: "Davet 7 gün geçerlidir. Hesabın yoksa önce bu e-posta adresiyle kayıt ol, sonra bağlantıyı yeniden aç." },
+        ],
+        footer: [{ p: "Bu daveti beklemiyorsan e-postayı yok sayabilirsin." }],
+      }),
     });
     if (sent.ok) return { error: null, ok: `Davet ${email.data} adresine gönderildi.`, link };
   }
@@ -208,10 +216,6 @@ function roleSentence(role: "viewer" | "editor") {
   return role === "editor"
     ? "Düzenleyici olarak ekibin alanında analiz başlatabilir ve kreatif üretebilirsiniz; kredi ekip sahibinin bakiyesinden düşer."
     : "Ekip analizlerini ve raporlarını görüntüleyebilirsiniz.";
-}
-
-function escapeHtml(s: string) {
-  return s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
 }
 
 export async function teamAction(form: FormData) {
@@ -353,8 +357,6 @@ const reportMailSchema = z.object({
   note: z.string().trim().max(300, "Not en fazla 300 karakter olabilir.").default(""),
 });
 
-const esc = (t: string) => t.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
-
 export async function sendReportEmailAction(_prev: ActionState, form: FormData): Promise<ActionState> {
   const u = await requireUser();
   const parsed = reportMailSchema.safeParse(Object.fromEntries(form));
@@ -375,14 +377,15 @@ export async function sendReportEmailAction(_prev: ActionState, form: FormData):
     const pdf = await buildReportPdf(a, branding, { creative });
     const brandName = branding?.brandName ?? null;
     const sender = brandName || "Bir AdScope kullanıcısı";
-    const note = d.note ? `\n\nNot: ${d.note}` : "";
-    const text = `${sender} size bir reklam ön kontrol raporu gönderdi. Rapor ekteki PDF dosyasındadır.${note}\n\nRisk değerlendirmesidir, hukuki görüş değildir. Reklamın onaylanacağını garanti etmez.`;
-    const html = `<p>${esc(sender)} size bir reklam ön kontrol raporu gönderdi. Rapor ekteki PDF dosyasındadır.</p>${d.note ? `<p><strong>Not:</strong> ${esc(d.note)}</p>` : ""}<p style="color:#56607a;font-size:13px">Risk değerlendirmesidir, hukuki görüş değildir. Reklamın onaylanacağını garanti etmez.</p>`;
+    const mail = renderEmail({
+      heading: "Reklam ön kontrol raporu",
+      blocks: [{ p: `${sender} size bir reklam ön kontrol raporu gönderdi. Rapor ekteki PDF dosyasındadır.` }, ...(d.note ? [{ p: `Not: ${d.note}` }] : [])],
+      footer: [{ p: "Risk değerlendirmesidir, hukuki görüş değildir. Reklamın onaylanacağını garanti etmez." }],
+    });
     const r = await provider.send({
       to: d.to.toLowerCase(),
       subject: `Reklam ön kontrol raporu${brandName ? ` · ${brandName}` : ""}`,
-      text,
-      html,
+      ...mail,
       idempotencyKey: `report:${a.id}:${await hashKey(d.to.toLowerCase(), d.note)}`,
       attachments: [{ filename: `adscope-rapor-${a.id.slice(0, 8)}.pdf`, contentBase64: Buffer.from(pdf).toString("base64") }],
     });

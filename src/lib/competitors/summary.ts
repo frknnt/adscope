@@ -1,3 +1,4 @@
+import { hello, renderEmail } from "@/lib/email/layout";
 import type { CompetitorSummary } from "@/lib/data/types";
 
 /** Ad fields the weekly summary needs; ad_snapshot_url is never part of it. */
@@ -45,18 +46,19 @@ export function isoWeek(d: Date): string {
   return `${t.getUTCFullYear()}-W${String(week).padStart(2, "0")}`;
 }
 
-const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
-
 export function buildDigest(p: { displayName: string | null; siteUrl: string; watches: { term: string; summary: CompetitorSummary }[] }) {
   const total = p.watches.reduce((a, w) => a + w.summary.newCount, 0);
   const subject = total ? `Rakip izleme: bu hafta ${total} yeni reklam` : "Rakip izleme: haftalık özet";
   const lines = p.watches.map((w) => {
     const top = w.summary.longest[0];
-    return `• ${w.term}: bu hafta ${w.summary.newCount} yeni reklam, ${w.summary.activeCount} yayında${top ? `; en uzun yayında kalan ${top.days} gündür (${top.pageName})` : ""}.`;
+    return `${w.term}: bu hafta ${w.summary.newCount} yeni reklam, ${w.summary.activeCount} yayında${top ? `; en uzun yayında kalan ${top.days} gündür (${top.pageName})` : ""}.`;
   });
-  const hello = p.displayName ? `Merhaba ${p.displayName},` : "Merhaba,";
   const foot = "Yalnızca AB'de yayınlanan reklamlar Meta Reklam Kütüphanesi API'sinde görünür; yalnızca Türkiye'de yayınlanan ticari reklamlar bu özette yer almaz. Bildirimleri İlham panosundaki Rakip izleme bölümünden kapatabilirsin.";
-  const text = [hello, "", "İzlediğin aramaların haftalık özeti:", ...lines, "", `Ayrıntılar: ${p.siteUrl}/panel/ilham#rakip-izleme`, "", foot].join("\n");
-  const html = `<p>${esc(hello)}</p><p>İzlediğin aramaların haftalık özeti:</p><ul>${lines.map((l) => `<li>${esc(l.slice(2))}</li>`).join("")}</ul><p><a href="${esc(p.siteUrl)}/panel/ilham#rakip-izleme">Panelde ayrıntıları gör</a></p><p style="color:#555;font-size:13px">${esc(foot)}</p>`;
+  const { html, text } = renderEmail({
+    heading: subject,
+    hello: hello(p.displayName),
+    blocks: [{ p: "İzlediğin aramaların haftalık özeti:" }, { list: lines }, { button: "Ayrıntıları gör", href: `${p.siteUrl}/panel/ilham#rakip-izleme` }],
+    footer: [{ p: foot }],
+  });
   return { subject, text, html };
 }

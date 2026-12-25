@@ -1,0 +1,18 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`e-mail layout > renders every block in HTML and plain text 2`] = `
+"<!doctype html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><meta name="color-scheme" content="light"></head><body style="margin:0;background:#ffffff;color:#0a0a0b;font-family:Geist,-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif">
+<div style="max-width:560px;margin:0 auto;padding:32px 20px">
+<p style="margin:0 0 28px;font-size:17px;font-weight:700;letter-spacing:-.02em">AdScope</p>
+<h1 style="margin:0 0 16px;font-size:24px;line-height:1.25;letter-spacing:-.02em">Başlık &amp; konu</h1>
+<p style="margin:0 0 14px;font-size:15px;line-height:1.6">Merhaba &lt;Deniz&gt;,</p>
+<p style="margin:0 0 14px;padding:10px 12px;background:#fff4dc;color:#7a4a00;border-radius:8px;font-size:14px;line-height:1.5">Tarih değişebilir.</p>
+<h2 style="margin:26px 0 8px;font-size:16px;line-height:1.4">Liste</h2>
+<ul style="margin:0 0 18px;padding-left:20px;font-size:15px;line-height:1.55"><li style="margin:0 0 8px">Bir</li><li style="margin:0 0 8px"><a href="https://ornek.test/iki" style="color:#0a0a0b">İki</a> <span style="color:#52525b">(doğrulandı)</span></li></ul>
+<p style="margin:22px 0"><a href="https://ornek.test/?a=1&amp;b=2" style="display:inline-block;background:#0a0a0b;color:#ffffff;text-decoration:none;padding:12px 18px;border-radius:8px;font-size:15px;font-weight:600">Aç</a></p>
+<p style="margin:0 0 14px;font-size:15px;line-height:1.6"><a href="https://ornek.test/t" style="color:#0a0a0b;text-decoration:underline">Takvim</a></p>
+<div style="margin-top:28px;padding-top:16px;border-top:1px solid #e7e7ea">
+<p style="margin:0 0 6px;font-size:12px;line-height:1.5;color:#52525b">Risk değerlendirmesidir, hukuki görüş değildir.</p>
+</div>
+</div></body></html>"
+`;
