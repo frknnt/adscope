@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import { MIN_ACCOUNTS, MIN_ADS } from "@/lib/calibration/calc";
+import { QUALITY_KEYS, QUALITY_META } from "@/lib/engine/quality";
 import { ButtonLink, Disclaimer } from "@/components/ui";
 
 export const metadata: Metadata = { title: "Nasıl çalışır? · AdScope" };
@@ -39,7 +41,7 @@ export default function HowItWorksPage() {
       </ol>
 
       <section className="mt-20 grid gap-10 border-t border-line pt-14 lg:grid-cols-[1fr_1.4fr]">
-        <h2 className="font-display text-3xl leading-tight">Skorlar nasıl hesaplanır?</h2>
+        <h2 className="font-display text-3xl leading-tight">Puan nasıl hesaplanıyor?</h2>
         <div className="space-y-8 leading-relaxed text-ink-soft">
           <div>
             <h3 className="text-lg font-bold text-ink">Meta ret riski (0–100)</h3>
@@ -58,6 +60,22 @@ export default function HowItWorksPage() {
             <p className="mt-2">
               Yedi alt skorun toplamıdır: harekete geçirici çağrı (20), başlık (15), ana metin uzunluğu (15), okunabilirlik (15), görsel çözünürlüğü (10), format oranı (10) ve görsel değerlendirme (15). Videoda çözünürlük ve format yerine video çözünürlüğü (5), süre (5) ve Reels formatı (10) puanlanır. Görsel değerlendirme yapay zekâ ile yapılır; yapay zekâ kapalıyken nötr puan verilir ve bu raporda belirtilir. Video ve açılış sayfası notları kreatif kalite önerisidir; Meta veya mevzuat riskini değiştirmez.
             </p>
+          </div>
+          <div id="kalite-puanlari" className="scroll-mt-24">
+            <h3 className="text-lg font-bold text-ink">Kalite alt puanları (0–100)</h3>
+            <p className="mt-2">Raporda reklamın dört yönü ayrı ayrı puanlanır. Her puan metinde okunabilen ölçütlerden gelir; aynı reklam her zaman aynı puanı alır. Yapay zekâ bir not ekleyebilir ama sayıyı değiştiremez.</p>
+            <dl className="mt-4 grid gap-3">
+              {QUALITY_KEYS.map((k) => (
+                <div key={k} className="grid gap-1 border-t border-line pt-3 sm:grid-cols-[9rem_1fr]">
+                  <dt className="font-semibold text-ink">{QUALITY_META[k].label}</dt>
+                  <dd>{QUALITY_META[k].rule}</dd>
+                </div>
+              ))}
+            </dl>
+            <p className="mt-4">
+              Dört puan başlangıçta eşit ağırlıklıdır. Performans raporunu paylaşmayı kendisi seçen kullanıcıların toplu verisi yeterli olduğunda (en az {MIN_ADS} eşleşmiş reklam ve {MIN_ACCOUNTS} farklı hesap) alt puanların tıklama ve dönüşümle ilişkisi hesaplanır. Ağırlıklar kendiliğinden değişmez; bir yönetici onaylarsa yeni sürüm olur ve raporda sürüm numarası yazar. Hiçbir hesabın ya da reklamın verisi tek başına görünmez.
+            </p>
+            <p className="mt-2">Bu puanlar bir kontrol listesidir, reklamın ne kadar satacağını söylemez.</p>
           </div>
           <div>
             <h3 className="text-lg font-bold text-ink">Yapay zekâ neyi yapamaz?</h3>

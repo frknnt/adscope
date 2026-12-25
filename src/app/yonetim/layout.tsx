@@ -11,6 +11,7 @@ const NAV = [
   ["/yonetim/kuponlar", "Kupon ve ortaklık"],
   ["/yonetim/geri-bildirim", "Uyarı geri bildirimleri"],
   ["/yonetim/kurallar", "Kural kartları"],
+  ["/yonetim/kalibrasyon", "Puan kalibrasyonu"],
   ["/yonetim/gunluk", "Denetim günlüğü"],
 ] as const;
 

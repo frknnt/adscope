@@ -9,7 +9,10 @@ import { COUPON_RESERVATION_MS, commissionOf, emailHash, newCode } from "@/lib/g
 import { API_KEY_LIMIT, PERFORMANCE_IMPORT_LIMIT, PIN_LIMIT, TEAM_LIMIT, TEMPLATE_LIMIT, WATCH_LIMIT, WATCH_SEEN_CAP, WEBHOOK_LIMIT } from "./limits";
 import { rateLimit } from "@/lib/security/rate-limit";
 import { lastDays } from "./days";
+import type { QualityWeights } from "@/lib/engine/quality";
 import type {
+  CalibrationRun,
+  CalibrationRunInput,
   PlanRenewalDue,
   LedgerEntry,
   ActiveCampaign,
@@ -2112,6 +2115,61 @@ export class SupabaseAdminRepo implements AdminRepo {
       this.admin.from("jobs").select("id", { count: "exact", head: true }).eq("status", "failed").gte("created_at", sinceIso),
     ]);
     return { signups: ids.length, firstAnalysis: analyzed.size, firstPurchase: bought.size, queuedJobs: queued ?? 0, failedJobs: failed ?? 0 };
+  }
+
+  async calibrationSamples(): Promise<unknown[]> {
+    const { data, error } = await this.admin.rpc("calibration_samples");
+    if (error) throw new Error("calibration_samples_failed");
+    return Array.isArray(data) ? data : [];
+  }
+
+  async listCalibrationRuns(limit = 24): Promise<CalibrationRun[]> {
+    const { data } = await this.admin
+      .from("calibration_runs")
+      .select("id,period,status,ad_count,account_count,results,suggested_weights,created_at,quality_weight_versions(version)")
+      .order("period", { ascending: false })
+      .limit(limit);
+    return (data ?? []).map((r) => {
+      const v = r.quality_weight_versions as unknown as { version: number } | { version: number }[] | null;
+      return {
+        id: r.id,
+        period: r.period,
+        status: r.status,
+        adCount: r.ad_count,
+        accountCount: r.account_count,
+        results: r.status === "ok" ? r.results : null,
+        suggestedWeights: r.suggested_weights,
+        createdAt: r.created_at,
+        approvedVersion: (Array.isArray(v) ? v[0]?.version : v?.version) ?? null,
+      };
+    });
+  }
+
+  async saveCalibrationRun(r: CalibrationRunInput) {
+    const row = { period: r.period, status: r.status, ad_count: r.adCount, account_count: r.accountCount, results: r.results ?? {}, suggested_weights: r.suggestedWeights, created_at: new Date().toISOString() };
+    // Only a run without enough data may be replaced.
+    const { count } = await this.admin.from("calibration_runs").update(row, { count: "exact" }).eq("period", r.period).eq("status", "insufficient");
+    if (count) return true;
+    const { error } = await this.admin.from("calibration_runs").insert(row);
+    return !error;
+  }
+
+  async approveCalibration(p: { adminId: string; runId: string }) {
+    const { data: run } = await this.admin.from("calibration_runs").select("status,suggested_weights").eq("id", p.runId).maybeSingle();
+    if (!run || run.status !== "ok" || !run.suggested_weights) return { ok: false as const, reason: "not_found" as const };
+    const latest = await this.latestQualityWeights();
+    const version = (latest?.version ?? 1) + 1;
+    const { error } = await this.admin.from("quality_weight_versions").insert({ version, weights: run.suggested_weights, run_id: p.runId, approved_by: p.adminId });
+    // 23505: this run already has a version, or another administrator approved one at the same moment.
+    if (error) return { ok: false as const, reason: error.code === "23505" ? ("exists" as const) : ("error" as const) };
+    await this.recordAudit({ adminId: p.adminId, action: "quality_weights", targetUserId: null, details: { version, runId: p.runId } });
+    return { ok: true as const, version };
+  }
+
+  async latestQualityWeights(): Promise<QualityWeights | null> {
+    const { data, error } = await this.admin.from("quality_weight_versions").select("version,weights").order("version", { ascending: false }).limit(1).maybeSingle();
+    if (error) throw new Error("quality_weights_failed");
+    return data ? { version: data.version, weights: data.weights } : null;
   }
 
   repoForUser(user: SessionUser, opts?: { actorId?: string }): DataRepo {

@@ -554,6 +554,32 @@ describe.skipIf(!reachable)("Supabase: agency mode, feedback, review links, API 
     expect((await owner.client.from("performance_rows").update({ spend: 1 }).eq("import_id", imp.data!.id)).error).not.toBeNull();
   });
 
+  it("calibration: samples use opted-in imports only, carry no ids, and clients can neither call nor read any of it", async () => {
+    const a = (await startAnalysis(owner.id)).analysis_id;
+    const done = await admin().from("analyses").update({ status: "completed", meta_risk_score: 5, creative_score: 50, legal_risk_level: "low", score_breakdown: { quality: { items: [{ key: "hook", score: 77 }] } } }).eq("id", a);
+    expect(done.error).toBeNull();
+    const currency = "XTS"; // test currency code, so rows of other tests never match
+    const imp = await owner.client.from("performance_imports").insert({ user_id: owner.id, label: "Kalibrasyon", currency }).select("id").single();
+    const row = { import_id: imp.data!.id, user_id: owner.id, ad_name: "Gizli reklam", analysis_id: a, spend: 10, impressions: 500, clicks: 5 };
+    expect((await owner.client.from("performance_rows").insert([row, row])).error).toBeNull();
+    const mine = async () => {
+      const { data, error } = await admin().rpc("calibration_samples");
+      expect(error).toBeNull();
+      return (data as { currency: string }[]).filter((x) => x.currency === currency);
+    };
+    expect(await mine()).toHaveLength(0);
+    await owner.client.from("performance_imports").update({ share_consent: true }).eq("id", imp.data!.id);
+    const got = await mine();
+    expect(got).toHaveLength(1);
+    expect(got[0]).toMatchObject({ impressions: 1000, clicks: 10, scores: { hook: 77 } });
+    expect(JSON.stringify(got)).not.toMatch(new RegExp(`Gizli|${owner.id}|${a}`));
+
+    expect((await owner.client.rpc("calibration_samples")).error).not.toBeNull();
+    for (const t of ["calibration_runs", "quality_weight_versions"]) expect((await owner.client.from(t).select("*").limit(1)).error?.code, t).toBe("42501");
+    expect((await owner.client.from("calibration_runs").insert({ period: "2020-01", status: "ok", ad_count: 1, account_count: 1 })).error).not.toBeNull();
+    await owner.client.from("performance_imports").delete().eq("id", imp.data!.id);
+  });
+
   it("admin: client roles cannot read the audit log or call admin functions, and cannot make themselves admin", async () => {
     expect((await owner.client.from("admin_audit_log").select("id").limit(1)).error?.code).toBe("42501");
     expect((await owner.client.from("admin_audit_log").insert({ admin_id: owner.id, action: "credit_adjustment" })).error).not.toBeNull();
@@ -577,7 +603,7 @@ describe.skipIf(!reachable)("Supabase: agency mode, feedback, review links, API 
 describe.skipIf(!reachable)("Supabase: client role privileges", () => {
   it("client roles have no blanket privileges on newer tables", async () => {
     const anon = createClient(URL_, PUB, opts);
-    for (const t of ["team_members", "team_invites", "finding_feedback", "review_shares", "newsletter_log", "api_keys", "inspiration_pins", "season_reminder_log", "generations", "audiences", "performance_imports", "performance_rows", "competitor_watches", "admin_audit_log", "coupons", "coupon_redemptions", "invite_codes", "referrals", "referral_email_claims", "affiliate_commissions", "welcome_email_log", "rate_limit_buckets", "jobs", "api_webhooks", "api_usage", "brand_templates", "approval_links", "approval_decisions", "plan_periods"]) {
+    for (const t of ["team_members", "team_invites", "finding_feedback", "review_shares", "newsletter_log", "api_keys", "inspiration_pins", "season_reminder_log", "generations", "audiences", "performance_imports", "performance_rows", "competitor_watches", "admin_audit_log", "coupons", "coupon_redemptions", "invite_codes", "referrals", "referral_email_claims", "affiliate_commissions", "welcome_email_log", "rate_limit_buckets", "jobs", "api_webhooks", "api_usage", "brand_templates", "approval_links", "approval_decisions", "plan_periods", "calibration_runs", "quality_weight_versions"]) {
       const r = await anon.from(t).select("*").limit(1);
       expect(r.error?.code, t).toBe("42501");
     }

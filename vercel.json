@@ -21,6 +21,10 @@
       "schedule": "0 6 1 * *"
     },
     {
+      "path": "/api/cron/calibration",
+      "schedule": "0 3 2 * *"
+    },
+    {
       "path": "/api/cron/competitors",
       "schedule": "0 5 * * 1"
     },

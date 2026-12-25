@@ -2,6 +2,8 @@ import type { AnalysisResult, AppealOut, ImageMeta, Level, RuleRecord, VideoMeta
 import type { Sector } from "@/lib/rules/catalog";
 import type { Platform } from "@/lib/platforms";
 import type { BrandFontId } from "@/lib/brand/kit";
+import type { CalibrationResults } from "@/lib/calibration/calc";
+import type { QualityWeights } from "@/lib/engine/quality";
 
 export interface SessionUser {
   id: string;
@@ -709,6 +711,22 @@ export interface AdminFunnel {
   failedJobs: number;
 }
 
+/** Monthly calibration result (P13.2): totals and correlations only, no account or ad. */
+export interface CalibrationRunInput {
+  period: string;
+  status: "ok" | "insufficient";
+  adCount: number;
+  accountCount: number;
+  results: CalibrationResults | null;
+  suggestedWeights: QualityWeights["weights"] | null;
+}
+export interface CalibrationRun extends CalibrationRunInput {
+  id: string;
+  createdAt: string;
+  /** Weight version made from this run, once an administrator approved it. */
+  approvedVersion: number | null;
+}
+
 export interface AdminRepo {
   applyPurchase(p: {
     provider: string;
@@ -824,4 +842,15 @@ export interface AdminRepo {
   // Analytics (P7.3) ---------------------------------------------------------------------------
   /** Accounts created since the date, how many ran an analysis and how many bought credits (no personal data). */
   adminFunnel(sinceIso: string): Promise<AdminFunnel>;
+  // Calibration (P13.2) ------------------------------------------------------------------------
+  /** One untrusted line per matched ad of opted-in imports; accounts are numbered, never named. */
+  calibrationSamples(): Promise<unknown[]>;
+  /** Newest first. */
+  listCalibrationRuns(limit?: number): Promise<CalibrationRun[]>;
+  /** Creates the month's run or replaces one that had too little data; false when it cannot be written. */
+  saveCalibrationRun(r: CalibrationRunInput): Promise<boolean>;
+  /** Stores the run's suggested weights as the next version (once per run) and writes the audit log. */
+  approveCalibration(p: { adminId: string; runId: string }): Promise<{ ok: true; version: number } | { ok: false; reason: "not_found" | "exists" | "error" }>;
+  /** Null while no version was approved. */
+  latestQualityWeights(): Promise<QualityWeights | null>;
 }

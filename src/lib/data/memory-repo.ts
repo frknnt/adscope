@@ -5,7 +5,7 @@ import { cookies } from "next/headers";
 import { renderEmail } from "@/lib/email/layout";
 import { getEmailProvider } from "@/lib/email/provider";
 import { appMode, demoSessionSecret, retentionDefaultDays, siteUrl } from "@/lib/env";
-import type { AnalysisResult, AppealOut, ImageMeta, RuleRecord, VideoMeta } from "@/lib/engine/types";
+import type { AnalysisResult, AppealOut, ImageMeta, Level, RuleRecord, VideoMeta } from "@/lib/engine/types";
 import { RULE_CATALOG, type Sector } from "@/lib/rules/catalog";
 import type { Platform } from "@/lib/platforms";
 import { findPackage, SIGNUP_BONUS_CREDITS } from "@/lib/payments/packages";
@@ -50,7 +50,8 @@ import type {
 } from "./types";
 import { BRAND_KIT_KEYS } from "./types";
 import type { AdminAuditEntry, AdminErrorStats, AdminFeedbackRow, AdminFunnel, AdminPurchaseRow, AdminUserRow, JobFinish, JobInput, JobRecord, WebhookView } from "./types";
-import type { CompetitorSummary, CompetitorWatch, PerformanceImport, PerformanceImportInput, PerformanceRow } from "./types";
+import type { QualityWeights } from "@/lib/engine/quality";
+import type { CalibrationRun, CalibrationRunInput, CompetitorSummary, CompetitorWatch, PerformanceImport, PerformanceImportInput, PerformanceRow } from "./types";
 import type { ApprovalDecisionView, ApprovalLinkView, ApprovalSubmission, ApprovalSubmitResult, SharedApproval, TeamRole } from "./types";
 import type { PlanPeriod } from "./types";
 import { nextPeriod } from "@/lib/payments/plan";
@@ -139,6 +140,8 @@ interface Store {
   newsletterLog?: { userId: string; period: string; sentAt: string }[];
   apiKeys?: (ApiKeyView & { userId: string; keyHash: string })[];
   pins?: (InspirationPin & { userId: string })[];
+  calibrationRuns?: Omit<CalibrationRun, "approvedVersion">[];
+  qualityWeights?: (QualityWeights & { runId: string })[];
   perfImports?: (PerformanceImport & { userId: string; rows: PerformanceRow[] })[];
   watches?: (CompetitorWatch & { userId: string; seenIds: string[] })[];
   audit?: AdminAuditEntry[];
@@ -2008,6 +2011,72 @@ export class MemoryAdminRepo implements AdminRepo {
       queuedJobs: (s.jobs ?? []).filter((j) => j.status === "queued" || j.status === "running").length,
       failedJobs: (s.jobs ?? []).filter((j) => j.status === "failed" && j.createdAt >= sinceIso).length,
     };
+  }
+
+  async calibrationSamples(): Promise<unknown[]> {
+    const s = store();
+    const accounts: string[] = [];
+    const byAd = new Map<string, { account: number; currency: string; risk: Level | null; spend: number; impressions: number; clicks: number; conversions: number; revenue: number; scores: Record<string, number | null> }>();
+    for (const imp of (s.perfImports ?? []).filter((i) => i.shareConsent)) {
+      for (const r of imp.rows) {
+        const result = r.analysisId ? s.analyses.find((x) => x.id === r.analysisId && x.status === "completed")?.result : null;
+        const items = result?.score_breakdown.quality?.items;
+        if (!result || !items) continue;
+        if (!accounts.includes(imp.userId)) accounts.push(imp.userId);
+        const key = `${r.analysisId}:${imp.currency}`;
+        const x = byAd.get(key) ?? {
+          account: accounts.indexOf(imp.userId) + 1,
+          currency: imp.currency,
+          risk: result.meta_risk_level,
+          spend: 0,
+          impressions: 0,
+          clicks: 0,
+          conversions: 0,
+          revenue: 0,
+          scores: Object.fromEntries(items.map((q) => [q.key, q.score])),
+        };
+        for (const f of ["spend", "impressions", "clicks", "conversions", "revenue"] as const) x[f] += r[f];
+        byAd.set(key, x);
+      }
+    }
+    return [...byAd.values()];
+  }
+
+  async listCalibrationRuns(limit = 24): Promise<CalibrationRun[]> {
+    const s = store();
+    return [...(s.calibrationRuns ?? [])]
+      .sort((a, b) => b.period.localeCompare(a.period))
+      .slice(0, limit)
+      .map((r) => ({ ...r, approvedVersion: (s.qualityWeights ?? []).find((w) => w.runId === r.id)?.version ?? null }));
+  }
+
+  async saveCalibrationRun(r: CalibrationRunInput) {
+    const s = store();
+    s.calibrationRuns ??= [];
+    const old = s.calibrationRuns.find((x) => x.period === r.period);
+    if (old?.status === "ok") return false;
+    s.calibrationRuns = s.calibrationRuns.filter((x) => x !== old);
+    s.calibrationRuns.push({ ...r, id: old?.id ?? randomUUID(), createdAt: new Date().toISOString() });
+    persist();
+    return true;
+  }
+
+  async approveCalibration(p: { adminId: string; runId: string }) {
+    const s = store();
+    const run = (s.calibrationRuns ?? []).find((x) => x.id === p.runId);
+    if (!run || run.status !== "ok" || !run.suggestedWeights) return { ok: false as const, reason: "not_found" as const };
+    s.qualityWeights ??= [];
+    if (s.qualityWeights.some((w) => w.runId === run.id)) return { ok: false as const, reason: "exists" as const };
+    const version = Math.max(1, ...s.qualityWeights.map((w) => w.version)) + 1;
+    s.qualityWeights.push({ version, weights: run.suggestedWeights, runId: run.id });
+    persist();
+    await this.recordAudit({ adminId: p.adminId, action: "quality_weights", targetUserId: null, details: { version, runId: run.id } });
+    return { ok: true as const, version };
+  }
+
+  async latestQualityWeights(): Promise<QualityWeights | null> {
+    const w = [...(store().qualityWeights ?? [])].sort((a, b) => b.version - a.version)[0];
+    return w ? { version: w.version, weights: w.weights } : null;
   }
 
   repoForUser(user: SessionUser, opts?: { actorId?: string }): DataRepo {
