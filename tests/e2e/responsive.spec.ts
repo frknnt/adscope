@@ -6,7 +6,7 @@ import { signUp } from "./helpers";
  * tap target outside running text is at least 44 px high (check boxes and radios 20 px).
  */
 const PUBLIC = ["/", "/fiyatlandirma", "/reklamim-reddedilir-mi", "/reklam-butce-hesaplama", "/rehber", "/rehber/takviye-gida", "/kurallar", "/giris", "/kayit", "/gizlilik"];
-const PANEL = ["/panel", "/panel/yeni", "/panel/gecmis", "/panel/krediler", "/panel/davet", "/panel/uret", "/panel/takvim", "/panel/ilham", "/panel/performans", "/panel/markalar", "/panel/ayarlar", "/panel/itiraz", "/panel/toplu", "/panel/api", "/panel/ekip", "/panel/araclar"];
+const PANEL = ["/panel", "/panel/yeni", "/panel/gecmis", "/panel/krediler", "/panel/davet", "/panel/uret", "/panel/takvim", "/panel/ilham", "/panel/performans", "/panel/markalar", "/panel/ayarlar", "/panel/itiraz", "/panel/toplu", "/panel/api", "/panel/ekip", "/panel/araclar", "/panel/araclar?arac=duzenle", "/panel/araclar?arac=genislet", "/panel/uretimlerim"];
 
 async function audit(page: Page) {
   return page.evaluate(() => {

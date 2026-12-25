@@ -112,6 +112,7 @@ export default async function AnalysisPage({ params }: { params: Promise<{ id: s
           <ReportView
             a={a}
             layout="studio"
+            editHref={(a.ownedByMe || ws.mode === "editor") && a.asset && a.mediaType !== "video" ? `/panel/araclar?arac=duzenle&analiz=${a.id}` : undefined}
             feedback={a.ownedByMe ? feedback : undefined}
             appealSlot={
               a.ownedByMe ? (

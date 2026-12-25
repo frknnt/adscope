@@ -1,39 +1,14 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
-import { readFileSync } from "node:fs";
-import { createServer, type Server } from "node:http";
+import { fakeGemini, PNG } from "./fake-gemini";
 import { balance, noHorizontalScroll, onboard, signUp } from "./helpers";
 
 test.describe.configure({ mode: "serial" });
 
-// Fake Gemini Interactions API on the port configured in playwright.config.ts.
-let server: Server;
-const received: { key: string; body: { model: string; input: { type: string; text?: string; mime_type?: string }[]; response_format: Record<string, string> } }[] = [];
-const PNG = readFileSync("tests/fixtures/ad.png");
-const MP4 = Buffer.concat([Buffer.from([0, 0, 0, 0x18]), Buffer.from("ftypmp42"), Buffer.alloc(2000, 1)]);
-let failNext = false;
-
-test.beforeAll(async () => {
-  server = createServer(async (req, res) => {
-    const chunks: Buffer[] = [];
-    for await (const c of req) chunks.push(c as Buffer);
-    const body = JSON.parse(Buffer.concat(chunks).toString("utf8") || "{}");
-    received.push({ key: String(req.headers["x-goog-api-key"] ?? ""), body });
-    if (failNext) {
-      failNext = false;
-      return res.writeHead(429, { "content-type": "application/json" }).end("{}");
-    }
-    const video = body.response_format?.type === "video";
-    res.writeHead(200, { "content-type": "application/json" }).end(
-      JSON.stringify({ id: "i1", object: "interaction", status: "completed", steps: [{ type: "model_output", content: [{ type: video ? "video" : "image", mime_type: video ? "video/mp4" : "image/png", data: (video ? MP4 : PNG).toString("base64") }] }] }),
-    );
-  });
-  await new Promise<void>((r) => server.listen(3196, "127.0.0.1", r));
-});
-
-test.afterAll(async () => {
-  await new Promise<void>((r) => server.close(() => r()));
-});
+const gemini = fakeGemini();
+const { received } = gemini;
+test.beforeAll(() => gemini.start());
+test.afterAll(() => gemini.stop());
 
 async function axeClean(page: Page) {
   await expect(page).toHaveTitle(/\S/);
@@ -55,6 +30,9 @@ test("AI images and AI video: Gemini request shape, per-result credits, nothing 
   await page.getByLabel("Ne görmek istiyorsun?").fill("Mermer tezgâhta sabah ışığında cam şişe, iletişim: ayse@ornek.com");
   await page.locator("#yukle-ai_image").setInputFiles("tests/fixtures/ad.png");
   await page.getByLabel("Dikey 4:5").check();
+  // One picture is the default; two are chosen here.
+  await expect(page.getByRole("button", { name: "1 görsel üret · 1 kredi" })).toBeVisible();
+  await page.getByLabel("2", { exact: true }).check();
   await page.getByRole("button", { name: "2 görsel üret · 2 kredi" }).click();
   await expect(page.getByRole("img", { name: /^Üretilen görsel \d$/ })).toHaveCount(2);
   await expect(page.getByText("2 kredi düştü.")).toBeVisible();
@@ -74,10 +52,11 @@ test("AI images and AI video: Gemini request shape, per-result credits, nothing 
   // Provider busy: nothing charged.
   await page.goto("/panel/araclar?arac=yz-gorsel");
   await page.getByLabel("Ne görmek istiyorsun?").fill("Sade beyaz zeminde kahve fincanı");
-  await page.getByLabel("1", { exact: true }).check();
-  failNext = true;
+  // The first model and the fallback model are both busy.
+  gemini.failNext = 2;
   await page.getByRole("button", { name: "1 görsel üret · 1 kredi" }).click();
-  await expect(page.getByRole("alert").filter({ hasText: "kredin düşmedi" })).toBeVisible();
+  await expect(page.locator("form").getByRole("alert").filter({ hasText: "kredin düşmedi" })).toBeVisible();
+  expect(received.slice(-2).map((r) => r.body.model)).toEqual(["gemini-nano-banana-2.1", "gemini-nano-banana-3"]);
   expect(await balance(page)).toBe(1);
 
   // Video needs 8 credits.
@@ -90,18 +69,20 @@ test("AI images and AI video: Gemini request shape, per-result credits, nothing 
   await page.goto("/panel/araclar?arac=yz-video");
   await page.getByLabel("Ne görmek istiyorsun?").fill("Kamera ürüne yavaşça yaklaşıyor, sıcak gün ışığı");
   await page.getByLabel("Dikey 9:16 (Reels, TikTok)").check();
-  await page.getByRole("button", { name: "Video üret · 8 kredi" }).click();
+  await expect(page.getByRole("button", { name: "Video üret · 8 kredi" })).toBeVisible();
+  await page.getByLabel(/6 saniye/).check();
+  await page.getByRole("button", { name: "Video üret · 12 kredi" }).click();
   await expect(page.getByLabel("Üretilen video 1")).toBeVisible();
   const v = received.at(-1)!;
-  expect(v.body.model).toBe("gemini-omni-1.1-flash");
-  expect(v.body.response_format).toMatchObject({ type: "video", aspect_ratio: "9:16", resolution: "720p" });
+  expect(v.body.model).toBe("gemini-omni-1.2-flash");
+  expect(v.body.response_format).toMatchObject({ type: "video", aspect_ratio: "9:16", resolution: "720p", duration: "6s" });
   const href = await page.locator('a[download$=".mp4"]').getAttribute("href");
   const file = await page.request.get(href!);
   expect(file.headers()["content-type"]).toBe("video/mp4");
   const part = await page.request.get(href!, { headers: { Range: "bytes=0-9" } });
   expect(part.status()).toBe(206);
   expect((await part.body()).byteLength).toBe(10);
-  expect(await balance(page)).toBe(23);
+  expect(await balance(page)).toBe(19);
 });
 
 test("mannequin tool: fixed choices only, adult and likeness rules in the request, notice and rule card with the result", async ({ page }) => {

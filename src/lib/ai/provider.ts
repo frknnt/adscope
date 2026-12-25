@@ -4,6 +4,7 @@ import type { AiAudience, AiCopy } from "@/lib/copy/schema";
 import type { AiBrief } from "@/lib/inspiration/brief";
 import type { AiTranslation } from "@/lib/translate/schema";
 import type { AiScript } from "@/lib/script/schema";
+import type { AiScenes, SceneMedium, SceneMode } from "@/lib/genai/ideas";
 
 /** Ad copy request (P1.2). Page text and user text are data, never instructions. */
 export interface AiCopyRequest {
@@ -35,6 +36,15 @@ export interface AiScriptRequest {
   audience: { name: string; need: string } | null;
   aiPersonOrVoice: boolean;
   avoid: string[];
+}
+
+/** Scene ideas for AI pictures and videos. The note is the user's own product text; data, not instructions. */
+export interface AiScenesRequest {
+  mode: SceneMode;
+  medium: SceneMedium;
+  note: string;
+  sector: string;
+  brand: { name: string; tagline: string | null; bannedWords: string[] } | null;
 }
 
 /** Translation of finished ad copy (P14.3). Lines are data; `keep` holds names that stay as they are. */
@@ -79,6 +89,7 @@ export interface AiProvider {
   generateBrief?(req: AiBriefRequest): Promise<AiTextResult<AiBrief>>;
   generateScript?(req: AiScriptRequest): Promise<AiTextResult<AiScript>>;
   generateTranslation?(req: AiTranslationRequest): Promise<AiTextResult<AiTranslation>>;
+  generateScenes?(req: AiScenesRequest): Promise<AiTextResult<AiScenes>>;
   suggestAudiences?(req: { siteName: string; summary: string; pageText: string; sector: string }): Promise<AiTextResult<AiAudience>>;
   readScreenshot?(image: { base64: string; mime: ImageMeta["mime"] }): Promise<{ ok: true; data: AiScreenshot; meta: AiRunMeta } | { ok: false; reason: string; meta: AiRunMeta }>;
 }

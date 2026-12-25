@@ -1,7 +1,8 @@
 import "server-only";
+import { getAdminRepo } from "@/lib/data";
 import type { DataRepo, GenerationRecord } from "@/lib/data/types";
 import { validateImage } from "@/lib/security/file-validation";
-import { IMAGE_OPS, type ImageOp } from "./costs";
+import { IMAGE_OP_USD, IMAGE_OPS, type ImageOp } from "./costs";
 import { stripImageMetadata } from "./metadata";
 import { photoroomFromEnv } from "./photoroom";
 import type { ImageInput, ImageOutcome, ImageProvider } from "./provider";
@@ -52,6 +53,11 @@ export async function runImageJob(repo: DataRepo, provider: ImageProvider, p: { 
   }
   if ((await repo.getBalance()) < cost) return { ok: false, error: `Bu işlem ${cost} kredi. Krediler sayfasından paket alabilirsin.` };
 
+  const admin = getAdminRepo();
+  const usd = IMAGE_OP_USD[op];
+  if (!(await admin.budgetAllows(usd))) return { ok: false, error: "Bu araç bu ay için doldu ve geçici olarak kapalı. Kredin düşmedi." };
+  const userId = (await repo.getUser())?.id;
+
   const input: ImageInput = { bytes: stripImageMetadata(p.bytes, check.meta.mime), mime: check.meta.mime, width: check.meta.width, height: check.meta.height };
   const job = p.job;
   let outcomes: ImageOutcome[];
@@ -62,8 +68,14 @@ export async function runImageJob(repo: DataRepo, provider: ImageProvider, p: { 
     const prompt = scenePrompt(job.scene, job.detail);
     outcomes = await Promise.all(seedsFor(p.requestId).map((seed) => provider.generateBackground(input, { prompt, seed, width: size.w, height: size.h })));
   }
+  const ok = outcomes.filter((o) => o.ok).length;
+  // Failed calls are not billed by the provider; the good ones are, even when the job as a whole fails.
+  const spend = (credits: number) => (ok && userId ? admin.recordSpend({ userId, provider: "photoroom", op, model: null, usd: Number(((usd * ok) / outcomes.length).toFixed(4)), credits, status: "spent" }) : Promise.resolve());
   const failed = outcomes.find((o): o is Extract<ImageOutcome, { ok: false }> => !o.ok);
-  if (failed) return { ok: false, error: FAIL[failed.reason] };
+  if (failed) {
+    await spend(0);
+    return { ok: false, error: FAIL[failed.reason] };
+  }
 
   const base = job.op === "remove_background" ? "arka-plansiz" : job.op === "upscale" ? `buyutulmus-${job.factor}x` : `urun-sahnesi-${job.scene}`;
   const files: { path: string; name: string; mime: string }[] = [];
@@ -85,6 +97,7 @@ export async function runImageJob(repo: DataRepo, provider: ImageProvider, p: { 
     platform: null,
     output: { op, ...(job.op === "product_scene" ? { scene: job.scene, size: job.size } : {}), ...(job.op === "upscale" ? { factor: job.factor } : {}), provider: provider.name, files },
   });
+  await spend(res.status === "created" ? cost : 0);
   if (res.status === "created") return { ok: true, generation: res.generation, charged: cost };
   await repo.removeGenerationFiles(files.map((f) => f.path));
   if (res.status === "exists") return { ok: true, generation: res.generation, charged: 0 };

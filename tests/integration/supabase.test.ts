@@ -744,3 +744,118 @@ describe.skipIf(!reachable)("Supabase: limiter, job queue, webhooks, API usage",
     expect((await owner.client.rpc("api_usage_hit", { p_key_id: key.data!.id, p_user_id: owner.id })).error).not.toBeNull();
   });
 });
+
+describe.skipIf(!reachable)("Supabase: Üretimlerim, generation queue, costs and brand references", () => {
+  const record = (userId: string, requestId = randomUUID(), cost = 1) => admin().rpc("record_generation", { p_user_id: userId, p_client_request_id: requestId, p_kind: "ai_image", p_credit_cost: cost, p_brand_id: null, p_platform: null, p_output: { op: "ai_image" } });
+  const enqueue = (userId: string, requestId = randomUUID(), cost = 1) =>
+    admin().rpc("enqueue_genai_job", { p_user_id: userId, p_request_id: requestId, p_op: "ai_image", p_model: "m", p_credit_cost: cost, p_usd: 0.03, p_payload: { requestId } });
+  const status = (r: { data: unknown }) => (r.data as { status: string }[])[0]?.status;
+
+  it("the owner names, stars, files and deletes a generation; nothing else can change and strangers reach nothing", async () => {
+    const owner = await newUser();
+    const stranger = await newUser();
+    const id = ((await record(owner.id)).data as { generation_id: string }[])[0].generation_id;
+    expect((await owner.client.from("generations").update({ title: "Bahar", favorite: true, folder: "Kampanya" }, { count: "exact" }).eq("id", id)).count).toBe(1);
+    expect((await owner.client.from("generations").select("title,favorite,folder").eq("id", id)).data).toEqual([{ title: "Bahar", favorite: true, folder: "Kampanya" }]);
+    expect((await owner.client.from("generations").update({ output: {} }).eq("id", id)).error?.code).toBe("42501");
+    expect((await owner.client.from("generations").update({ credit_cost: 0 }).eq("id", id)).error?.code).toBe("42501");
+    expect((await stranger.client.from("generations").update({ title: "x" }, { count: "exact" }).eq("id", id)).count ?? 0).toBe(0);
+    expect((await stranger.client.from("generations").delete({ count: "exact" }).eq("id", id)).count ?? 0).toBe(0);
+    expect((await owner.client.from("generations").delete({ count: "exact" }).eq("id", id)).count).toBe(1);
+  });
+
+  it("queue: same request once, credits held, one worker per job, one paid call per job; closed to clients", async () => {
+    const owner = await newUser();
+    const requestId = randomUUID();
+    expect(status(await enqueue(owner.id, requestId, 3))).toBe("created");
+    expect(status(await enqueue(owner.id, requestId, 3))).toBe("exists");
+    expect(status(await enqueue(owner.id))).toBe("insufficient_credits");
+    expect(status(await record(owner.id))).toBe("insufficient_credits");
+    const { data: job } = await admin().from("jobs").select("id").eq("user_id", owner.id).single();
+    const claims = await Promise.all([0, 1, 2, 3].map(() => admin().rpc("claim_genai_jobs", { p_limit: 5, p_lock_seconds: 60, p_job_id: job!.id })));
+    expect(claims.flatMap((c) => c.data ?? [])).toHaveLength(1);
+    const marks = await Promise.all([0, 1, 2].map(() => admin().from("jobs").update({ dispatched_at: new Date().toISOString() }).eq("id", job!.id).is("dispatched_at", null).select("id")));
+    expect(marks.filter((m) => m.data?.length === 1)).toHaveLength(1);
+    // Its own delivery may use the credits it held.
+    expect(status(await record(owner.id, requestId, 3))).toBe("created");
+    for (const [fn, args] of [
+      ["claim_genai_jobs", { p_limit: 1, p_lock_seconds: 60 }],
+      ["enqueue_genai_job", { p_user_id: owner.id, p_request_id: randomUUID(), p_op: "x", p_model: "m", p_credit_cost: 0, p_usd: 0, p_payload: {} }],
+      ["provider_budget_allows", { p_usd: 1 }],
+    ] as const)
+      expect((await owner.client.rpc(fn, args)).error?.code).toBe("42501");
+  });
+
+  it("costs and the monthly limit are server-only", async () => {
+    const owner = await newUser();
+    await enqueue(owner.id);
+    expect((await admin().from("provider_spend").select("status").eq("user_id", owner.id)).data).toEqual([{ status: "reserved" }]);
+    for (const table of ["provider_spend", "provider_budget"]) {
+      expect((await owner.client.from(table).select("*").limit(1)).error?.code).toBe("42501");
+      expect((await owner.client.from(table).insert({})).error?.code).toBe("42501");
+    }
+  });
+
+  it("brand references: written by the server on own brands, read and deleted by the owner only, consent for people, 20 per brand", async () => {
+    const owner = await newUser();
+    const stranger = await newUser();
+    const { data: brand } = await owner.client.from("brands").insert({ user_id: owner.id, name: "Marka", sector: "genel" }).select("id").single();
+    const add = (userId: string, role = "urun", consent = false) => admin().rpc("add_brand_reference", { p_user_id: userId, p_brand_id: brand!.id, p_role: role, p_name: "Şişe", p_storage_path: `${userId}/r/${randomUUID()}.png`, p_mime: "image/png", p_consent: consent });
+    expect(status(await add(owner.id))).toBe("created");
+    expect(status(await add(stranger.id))).toBe("brand_not_found");
+    expect((await add(owner.id, "kisi")).error?.code).toBe("23514");
+    expect(status(await add(owner.id, "kisi", true))).toBe("created");
+    const rest = await Promise.all(Array.from({ length: 22 }, () => add(owner.id)));
+    expect(rest.filter((r) => status(r) === "created")).toHaveLength(18);
+    expect((await stranger.client.from("brand_references").select("id").eq("brand_id", brand!.id)).data ?? []).toHaveLength(0);
+    const own = (await owner.client.from("brand_references").select("id").eq("brand_id", brand!.id)).data!;
+    expect(own).toHaveLength(20);
+    expect((await stranger.client.from("brand_references").delete({ count: "exact" }).eq("id", own[0].id)).count ?? 0).toBe(0);
+    expect((await owner.client.from("brand_references").delete({ count: "exact" }).eq("id", own[0].id)).count).toBe(1);
+    expect((await owner.client.from("brand_references").insert({ user_id: owner.id, brand_id: brand!.id, role: "urun", name: "Sahte", storage_path: "x", mime: "image/png" })).error?.code).toBe("42501");
+    expect((await owner.client.rpc("add_brand_reference", { p_user_id: owner.id, p_brand_id: brand!.id, p_role: "urun", p_name: "Sahte", p_storage_path: "x", p_mime: "image/png", p_consent: true })).error?.code).toBe("42501");
+  });
+
+  it("the app's own path: start, run, save, charge, gallery, delete, references and cost rows on the real stack", async () => {
+    const { SupabaseAdminRepo } = await import("@/lib/data/supabase-repo");
+    const { genaiState, runGenaiJobs, startGenai } = await import("@/lib/genai/service");
+    const owner = await newUser();
+    const repo = new SupabaseAdminRepo().repoForUser({ id: owner.id, email: owner.email });
+    const png = new Uint8Array(readFileSync("tests/fixtures/ad.png"));
+    const { data: brand } = await owner.client.from("brands").insert({ user_id: owner.id, name: "Marka", sector: "genel" }).select("id").single();
+    const ref = await repo.addBrandReference({ brandId: brand!.id, role: "stil", name: "Sabah", bytes: png, mime: "image/png", ext: "png", consent: false });
+    if (ref.status !== "created") throw new Error(ref.status);
+    let calls = 0;
+    const provider = { name: "Google Gemini", imageModel: "img", videoModel: "vid", image: async () => (calls++, { ok: true as const, bytes: png, mime: "image/png" as const, model: "img" }) };
+    const requestId = randomUUID();
+    const input = { requestId, job: { op: "ai_image" as const, description: "Mermer tezgâhta şişe", aspect: "4:5" as const, size: "1K" as const, count: 2, from: 0 }, uploads: [{ role: "urun" as const, bytes: png, mime: "image/png" }], referenceIds: [ref.id], brandId: brand!.id as string };
+    const before = await repo.getBalance();
+    const started = await startGenai(repo, provider, input);
+    if (!started.ok) throw new Error(started.error);
+    expect(await genaiState(repo, requestId)).toMatchObject({ status: "queued", creditCost: 2 });
+    expect(await repo.listGenaiJobs()).toHaveLength(1);
+    await Promise.all([0, 1].map(() => runGenaiJobs({ jobId: started.jobId!, provider: provider as never })));
+    expect(calls).toBe(2);
+    const state = await genaiState(repo, requestId);
+    expect(state).toMatchObject({ status: "done", charged: 2, files: [{}, {}] });
+    expect(await repo.getBalance()).toBe(before - 2);
+    expect((await admin().from("provider_spend").select("status,usd,credits,model").eq("user_id", owner.id)).data).toEqual([{ status: "spent", usd: 0.0672, credits: 2, model: "img" }]);
+    // The upload that only served the job is gone; the saved brand photo and the results stay.
+    const paths = async (folder: string) => ((await admin().storage.from("creatives").list(folder, { limit: 100 })).data ?? []).map((f) => f.name);
+    expect((await admin().from("jobs").select("payload").eq("id", started.jobId!).single()).data!.payload.inputs).toHaveLength(2);
+    const upload = (await admin().from("jobs").select("payload").eq("id", started.jobId!).single()).data!.payload.inputs[0].path as string;
+    expect(await paths(upload.slice(0, upload.lastIndexOf("/")))).not.toContain(upload.slice(upload.lastIndexOf("/") + 1));
+    expect(await repo.readBrandReference(ref.id)).not.toBeNull();
+
+    const [item] = await repo.listGallery();
+    expect(item.output).toMatchObject({ op: "ai_image", aspect: "4:5" });
+    expect(await repo.updateGeneration(item.id, { title: "Bahar", favorite: true })).toBe(true);
+    expect((await repo.listGallery())[0]).toMatchObject({ title: "Bahar", favorite: true, folder: null });
+    const path = (item.output.files as { path: string }[])[0].path;
+    expect(await repo.readStoredFile(path)).not.toBeNull();
+    expect(await repo.deleteGeneration(item.id)).toBe(true);
+    expect(await repo.readStoredFile(path)).toBeNull();
+    expect(await repo.deleteBrandReference(ref.id)).toBe(true);
+    expect(await repo.listBrandReferences()).toEqual([]);
+  });
+});

@@ -56,9 +56,11 @@ import type { ApprovalDecisionView, ApprovalLinkView, ApprovalSubmission, Approv
 import type { PlanPeriod } from "./types";
 import { nextPeriod } from "@/lib/payments/plan";
 import { APPROVAL_KEY_RE } from "@/lib/approval";
+import type { AddReferenceResult, BrandReference, EnqueueGenaiInput, EnqueueGenaiResult, GenaiJobView, GenerationPatch, JobRecord as QueuedJob, ProviderSpendRow, ReferenceRole, SpendStatus } from "./types";
+import { genaiJobView, monthStartIso, OPEN_GENAI_LIMIT, REFERENCE_LIMIT } from "./genai-shared";
 import type { Audience, AudienceInput, BrandTemplate, CreateTemplateResult, GenerationKind, GenerationRecord, RecordGenerationInput, RecordGenerationResult } from "./types";
 
-import { generationFiles } from "./generation-files";
+import { gallerySummary, generationFiles } from "./generation-files";
 
 /**
  * In-memory backend used in demo mode when Supabase is not configured. It mirrors the
@@ -123,6 +125,9 @@ interface Store {
   audiences?: (Audience & { userId: string })[];
   brandTemplates?: (BrandTemplate & { userId: string })[];
   generations?: (GenerationRecord & { userId: string; clientRequestId: string; expiresAt: string; createdBy?: string | null })[];
+  brandReferences?: (BrandReference & { userId: string; path: string; consentAt: string | null })[];
+  spend?: (ProviderSpendRow & { userId: string; jobId: string | null })[];
+  monthlyLimitUsd?: number | null;
   purchases: (PurchaseRecord & { userId: string | null; eventKey: string; orderId?: string })[];
   consents: { userId: string; type: string; version: string; granted: boolean; createdAt: string }[];
   aiRuns: (AiRunRecord & { userId: string; createdAt: string })[];
@@ -154,14 +159,14 @@ interface Store {
   welcomeOptOut?: string[];
   passwordResets?: { userId: string; tokenHash: string; expiresAt: number }[];
   commissions?: (AdminCommissionRow & { inviteeId: string | null; purchaseRef: string })[];
-  jobs?: (JobRecord & { status: "queued" | "running" | "succeeded" | "failed"; runAfter: string; lockedUntil: string | null; dedupeKey: string | null; lastError: string | null; result: Record<string, unknown> | null; createdAt: string; finishedAt: string | null })[];
+  jobs?: (JobRecord & { creditCost?: number; status: "queued" | "running" | "succeeded" | "failed"; runAfter: string; lockedUntil: string | null; dedupeKey: string | null; lastError: string | null; result: Record<string, unknown> | null; createdAt: string; finishedAt: string | null })[];
   webhooks?: (WebhookView & { userId: string; secret: string })[];
   apiUsage?: { keyId: string; userId: string; day: string; count: number }[];
 }
 
 type StoredBrand = Store["brands"][number];
 function genView(g: NonNullable<Store["generations"]>[number]): GenerationRecord {
-  return { id: g.id, kind: g.kind, brandId: g.brandId, platform: g.platform, creditCost: g.creditCost, output: structuredClone(g.output), createdAt: g.createdAt };
+  return { id: g.id, kind: g.kind, brandId: g.brandId, platform: g.platform, creditCost: g.creditCost, output: structuredClone(g.output), createdAt: g.createdAt, expiresAt: g.expiresAt, title: g.title ?? null, favorite: g.favorite ?? false, folder: g.folder ?? null };
 }
 function brandView(b: StoredBrand): Brand {
   return {
@@ -181,6 +186,20 @@ function brandView(b: StoredBrand): Brand {
     requiredPhrases: b.requiredPhrases ?? [],
     website: b.website ?? null,
   };
+}
+
+type StoredJob = NonNullable<Store["jobs"]>[number];
+const openGenai = (userId: string) => (store().jobs ?? []).filter((j) => j.userId === userId && j.kind === "genai" && (j.status === "queued" || j.status === "running"));
+/** Credits open generation jobs will charge; other paid work may not spend them. */
+const heldCredits = (userId: string) => openGenai(userId).reduce((n, j) => n + (j.creditCost ?? 0), 0);
+const jobView = (j: StoredJob): GenaiJobView => genaiJobView({ payload: j.payload, status: j.status, creditCost: j.creditCost ?? 0, error: j.lastError, result: j.result, createdAt: j.createdAt });
+const refView = (r: NonNullable<Store["brandReferences"]>[number]): BrandReference => ({ id: r.id, brandId: r.brandId, role: r.role, name: r.name, mime: r.mime, createdAt: r.createdAt });
+function budgetFits(usd: number) {
+  const limit = store().monthlyLimitUsd ?? null;
+  if (limit === null) return true;
+  const since = monthStartIso();
+  const spent = (store().spend ?? []).filter((x) => x.status !== "released" && x.createdAt >= since).reduce((n, x) => n + x.usd, 0);
+  return spent + usd <= limit;
 }
 
 function isTeamViewer(ownerId: string, userId: string) {
@@ -499,6 +518,8 @@ export class MemoryRepo implements DataRepo {
     s.brands.splice(idx, 1);
     if (s.logos) delete s.logos[id];
     s.brandTemplates = (s.brandTemplates ?? []).filter((t) => t.brandId !== id);
+    for (const r of (s.brandReferences ?? []).filter((x) => x.brandId === id)) delete s.genFiles?.[r.path];
+    s.brandReferences = (s.brandReferences ?? []).filter((r) => r.brandId !== id);
     for (const a of s.analyses) if (a.brandId === id) a.brandId = null;
     persist();
     return true;
@@ -626,7 +647,8 @@ export class MemoryRepo implements DataRepo {
     const existing = s.generations.find((g) => g.userId === u.id && g.clientRequestId === p.clientRequestId);
     if (existing) return { status: "exists", generation: genView(existing) };
     if (p.brandId && !s.brands.some((b) => b.id === p.brandId && b.userId === u.id)) return { status: "brand_not_found" };
-    if (p.creditCost > 0 && balanceOf(u.id) < p.creditCost) return { status: "insufficient_credits" };
+    const ownJob = (s.jobs ?? []).some((j) => j.dedupeKey === `genai:${u.id}:${p.clientRequestId}`);
+    if (p.creditCost > 0 && balanceOf(u.id) - (ownJob ? 0 : heldCredits(u.id)) < p.creditCost) return { status: "insufficient_credits" };
     const now = new Date();
     const g = {
       id: randomUUID(),
@@ -640,6 +662,9 @@ export class MemoryRepo implements DataRepo {
       output: structuredClone(p.output),
       createdAt: now.toISOString(),
       expiresAt: new Date(now.getTime() + 90 * 864e5).toISOString(),
+      title: null,
+      favorite: false,
+      folder: null,
     };
     s.generations.push(g);
     if (p.creditCost > 0) {
@@ -692,6 +717,122 @@ export class MemoryRepo implements DataRepo {
       .slice(-limit)
       .reverse()
       .map(genView);
+  }
+
+  async listGallery(limit = 500) {
+    const u = await this.requireUser();
+    return (store().generations ?? [])
+      .filter((x) => x.userId === u.id)
+      .slice(-limit)
+      .reverse()
+      .map(genView)
+      .map(gallerySummary);
+  }
+
+  async updateGeneration(id: string, patch: GenerationPatch) {
+    const u = await this.requireUser();
+    const g = (store().generations ?? []).find((x) => x.userId === u.id && x.id === id);
+    if (!g) return false;
+    if (patch.title !== undefined) g.title = patch.title;
+    if (patch.favorite !== undefined) g.favorite = patch.favorite;
+    if (patch.folder !== undefined) g.folder = patch.folder;
+    persist();
+    return true;
+  }
+
+  async deleteGeneration(id: string) {
+    const u = await this.requireUser();
+    const s = store();
+    const g = (s.generations ?? []).find((x) => x.userId === u.id && x.id === id);
+    if (!g) return false;
+    for (const f of generationFiles(g.output)) delete s.genFiles?.[f];
+    s.generations = (s.generations ?? []).filter((x) => x !== g);
+    persist();
+    return true;
+  }
+
+  async readStoredFile(path: string) {
+    const u = await this.requireUser();
+    const f = path.startsWith(`${u.id}/`) ? store().genFiles?.[path] : undefined;
+    return f ? new Uint8Array(Buffer.from(f.dataB64, "base64")) : null;
+  }
+
+  async enqueueGenai(p: EnqueueGenaiInput): Promise<EnqueueGenaiResult> {
+    const u = await this.requireUser();
+    return withLock("jobs", () => {
+      const s = store();
+      s.jobs ??= [];
+      const dedupeKey = `genai:${u.id}:${p.requestId}`;
+      if (s.jobs.some((j) => j.dedupeKey === dedupeKey)) return { status: "exists" as const };
+      if ((s.generations ?? []).some((g) => g.userId === u.id && g.clientRequestId === p.requestId)) return { status: "exists" as const };
+      if (openGenai(u.id).length >= OPEN_GENAI_LIMIT) return { status: "too_many" as const };
+      if (balanceOf(u.id) - heldCredits(u.id) < p.creditCost) return { status: "insufficient_credits" as const };
+      if (!budgetFits(p.usd)) return { status: "budget" as const };
+      const id = randomUUID();
+      const now = new Date().toISOString();
+      const payload = { ...structuredClone(p.payload), op: p.op, requestId: p.requestId, actorId: this.actorId };
+      s.jobs.push({ id, userId: u.id, kind: "genai", attempts: 0, maxAttempts: 3, payload, dispatchedAt: null, creditCost: p.creditCost, status: "queued", runAfter: now, lockedUntil: null, dedupeKey, lastError: null, result: null, createdAt: now, finishedAt: null });
+      (s.spend ??= []).push({ userId: u.id, jobId: id, provider: "gemini", op: p.op, model: p.model, usd: p.usd, credits: p.creditCost, status: "reserved", createdAt: now });
+      persist();
+      return { status: "created" as const, jobId: id };
+    });
+  }
+
+  async getGenaiJob(requestId: string) {
+    const u = await this.requireUser();
+    const j = (store().jobs ?? []).find((x) => x.dedupeKey === `genai:${u.id}:${requestId}`);
+    return j ? jobView(j) : null;
+  }
+
+  async listGenaiJobs() {
+    const u = await this.requireUser();
+    const day = new Date(Date.now() - 86400_000).toISOString();
+    return (store().jobs ?? [])
+      .filter((j) => j.userId === u.id && j.kind === "genai" && (j.status === "queued" || j.status === "running" || (j.status === "failed" && j.createdAt > day)))
+      .map(jobView)
+      .reverse();
+  }
+
+  async listBrandReferences(brandId?: string) {
+    const u = await this.requireUser();
+    return (store().brandReferences ?? [])
+      .filter((r) => r.userId === u.id && (!brandId || r.brandId === brandId))
+      .map(refView)
+      .reverse();
+  }
+
+  async readBrandReference(id: string) {
+    const u = await this.requireUser();
+    const r = (store().brandReferences ?? []).find((x) => x.userId === u.id && x.id === id);
+    const bytes = r ? await this.readStoredFile(r.path) : null;
+    return r && bytes ? { ref: refView(r), path: r.path, bytes } : null;
+  }
+
+  async addBrandReference(p: { brandId: string; role: ReferenceRole; name: string; bytes: Uint8Array; mime: string; ext: string; consent: boolean }): Promise<AddReferenceResult> {
+    const u = await this.requireUser();
+    const s = store();
+    if (!s.brands.some((b) => b.id === p.brandId && b.userId === u.id)) return { status: "brand_not_found" };
+    if (p.role === "kisi" && !p.consent) return { status: "error" };
+    s.brandReferences ??= [];
+    if (s.brandReferences.filter((r) => r.brandId === p.brandId).length >= REFERENCE_LIMIT) return { status: "limit" };
+    const id = randomUUID();
+    const path = `${u.id}/brand-references/${id}.${p.ext}`;
+    (s.genFiles ??= {})[path] = { mime: p.mime, dataB64: Buffer.from(p.bytes).toString("base64") };
+    const now = new Date().toISOString();
+    s.brandReferences.push({ id, userId: u.id, brandId: p.brandId, role: p.role, name: p.name, mime: p.mime, path, consentAt: p.consent ? now : null, createdAt: now });
+    persist();
+    return { status: "created", id };
+  }
+
+  async deleteBrandReference(id: string) {
+    const u = await this.requireUser();
+    const s = store();
+    const r = (s.brandReferences ?? []).find((x) => x.userId === u.id && x.id === id);
+    if (!r) return false;
+    delete s.genFiles?.[r.path];
+    s.brandReferences = (s.brandReferences ?? []).filter((x) => x !== r);
+    persist();
+    return true;
   }
 
   async listPurchases() {
@@ -1236,6 +1377,10 @@ export class MemoryRepo implements DataRepo {
     s.brandTemplates = (s.brandTemplates ?? []).filter((x) => x.userId !== u.id);
     for (const g of (s.generations ?? []).filter((x) => x.userId === u.id)) for (const f of generationFiles(g.output)) delete s.genFiles?.[f];
     s.generations = (s.generations ?? []).filter((x) => x.userId !== u.id);
+    // Job inputs and saved references live in the same folder.
+    for (const path of Object.keys(s.genFiles ?? {})) if (path.startsWith(`${u.id}/`)) delete s.genFiles?.[path];
+    s.brandReferences = (s.brandReferences ?? []).filter((x) => x.userId !== u.id);
+    s.jobs = (s.jobs ?? []).filter((x) => x.userId !== u.id);
     s.analyses = s.analyses.filter((x) => x.userId !== u.id);
     s.ledger = s.ledger.filter((x) => x.userId !== u.id);
     s.consents = s.consents.filter((x) => x.userId !== u.id);
@@ -1924,7 +2069,7 @@ export class MemoryAdminRepo implements AdminRepo {
     if (j.dedupeKey && s.jobs.some((x) => x.dedupeKey === j.dedupeKey)) return null;
     const id = randomUUID();
     const now = new Date().toISOString();
-    s.jobs.push({ id, userId: j.userId, kind: j.kind, attempts: 0, maxAttempts: j.maxAttempts ?? 5, payload: structuredClone(j.payload), status: "queued", runAfter: now, lockedUntil: null, dedupeKey: j.dedupeKey ?? null, lastError: null, result: null, createdAt: now, finishedAt: null });
+    s.jobs.push({ id, userId: j.userId, kind: j.kind, attempts: 0, maxAttempts: j.maxAttempts ?? 5, payload: structuredClone(j.payload), dispatchedAt: null, status: "queued", runAfter: now, lockedUntil: null, dedupeKey: j.dedupeKey ?? null, lastError: null, result: null, createdAt: now, finishedAt: null });
     persist();
     return id;
   }
@@ -1934,6 +2079,7 @@ export class MemoryAdminRepo implements AdminRepo {
       const s = store();
       const now = new Date().toISOString();
       const due = (s.jobs ?? [])
+        .filter((j) => j.kind !== "genai")
         .filter((j) => (j.status === "queued" && j.runAfter <= now) || (j.status === "running" && j.lockedUntil !== null && j.lockedUntil < now))
         .sort((a, b) => a.runAfter.localeCompare(b.runAfter))
         .slice(0, limit);
@@ -1943,8 +2089,68 @@ export class MemoryAdminRepo implements AdminRepo {
         j.lockedUntil = new Date(Date.now() + lockSec * 1000).toISOString();
       }
       persist();
-      return due.map((j) => ({ id: j.id, userId: j.userId, kind: j.kind, attempts: j.attempts, maxAttempts: j.maxAttempts, payload: structuredClone(j.payload) }));
+      return due.map((j) => ({ id: j.id, userId: j.userId, kind: j.kind, attempts: j.attempts, maxAttempts: j.maxAttempts, payload: structuredClone(j.payload), dispatchedAt: j.dispatchedAt }));
     });
+  }
+
+  async claimGenaiJobs(limit: number, lockSec: number, jobId?: string): Promise<QueuedJob[]> {
+    return withLock("jobs", () => {
+      const now = new Date().toISOString();
+      const due = (store().jobs ?? [])
+        .filter((j) => j.kind === "genai" && (!jobId || j.id === jobId))
+        .filter((j) => (j.status === "queued" && j.runAfter <= now) || (j.status === "running" && j.lockedUntil !== null && j.lockedUntil < now))
+        .sort((a, b) => a.runAfter.localeCompare(b.runAfter))
+        .slice(0, limit);
+      for (const j of due) {
+        j.status = "running";
+        j.attempts += 1;
+        j.lockedUntil = new Date(Date.now() + lockSec * 1000).toISOString();
+      }
+      persist();
+      return due.map((j) => ({ id: j.id, userId: j.userId, kind: j.kind, attempts: j.attempts, maxAttempts: j.maxAttempts, payload: structuredClone(j.payload), dispatchedAt: j.dispatchedAt }));
+    });
+  }
+
+  async markJobDispatched(id: string) {
+    const j = (store().jobs ?? []).find((x) => x.id === id);
+    if (!j || j.status !== "running" || j.dispatchedAt) return false;
+    j.dispatchedAt = new Date().toISOString();
+    persist();
+    return true;
+  }
+
+  async settleJobSpend(jobId: string, p: { status: Exclude<SpendStatus, "reserved">; usd: number; model: string | null; credits: number }) {
+    const row = (store().spend ?? []).find((x) => x.jobId === jobId);
+    if (!row) return;
+    Object.assign(row, p);
+    persist();
+  }
+
+  async recordSpend(p: Omit<ProviderSpendRow, "createdAt"> & { userId: string }) {
+    (store().spend ??= []).push({ ...p, jobId: null, createdAt: new Date().toISOString() });
+    persist();
+  }
+
+  async budgetAllows(usd: number) {
+    return budgetFits(usd);
+  }
+
+  async getMonthlyLimit() {
+    return store().monthlyLimitUsd ?? null;
+  }
+
+  async setMonthlyLimit(p: { adminId: string; usd: number | null }) {
+    store().monthlyLimitUsd = p.usd;
+    await this.recordAudit({ adminId: p.adminId, action: "monthly_limit", targetUserId: null, details: { usd: p.usd } });
+    persist();
+    return true;
+  }
+
+  async listSpend(sinceIso: string): Promise<ProviderSpendRow[]> {
+    return (store().spend ?? [])
+      .filter((x) => x.createdAt >= sinceIso)
+      .map(({ userId: _u, jobId: _j, ...row }) => row)
+      .reverse();
   }
 
   async finishJob(id: string, r: JobFinish) {

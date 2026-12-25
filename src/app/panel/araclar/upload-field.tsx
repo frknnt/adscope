@@ -29,6 +29,8 @@ export function UploadField({ id, label, file, onFile, hint }: { id: string; lab
           className="sr-only"
           onChange={(e) => {
             const f = e.target.files?.[0] ?? null;
+            // The chosen file lives in state; an emptied field lets the same file be picked again later.
+            e.target.value = "";
             if (!f) return onFile(null, null);
             if (!ACCEPT.split(",").includes(f.type)) return onFile(null, "Yalnızca JPG, PNG ya da WebP seçebilirsin.");
             if (f.size > MAX_BYTES) return onFile(null, "Dosya 5 MB sınırını aşıyor.");

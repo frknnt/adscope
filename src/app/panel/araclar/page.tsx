@@ -6,16 +6,20 @@ import { SCENES } from "@/lib/image/scenes";
 import { getImageProvider, SCENE_SIZES } from "@/lib/image/service";
 import { ResizeTool, WatermarkTool } from "./local-tools";
 import { ProviderTool } from "./provider-tool";
-import { GenaiTool } from "./genai-tool";
-import { GENAI_OPS, IMAGE_ASPECTS, VIDEO_ASPECTS } from "@/lib/genai/costs";
-import { getGenaiProvider } from "@/lib/genai/service";
+import { AreaTool, type AreaSource } from "./area-tool";
+import { GenaiTool, type GenaiInitial } from "./genai-tool";
+import { GENAI_OPS, IMAGE_ASPECTS, VIDEO_ASPECTS, type GenaiOp } from "@/lib/genai/costs";
+import { getGenaiProvider, MAX_REFERENCES } from "@/lib/genai/service";
+import { panelPrefs } from "@/lib/panel/prefs";
 
 export const metadata = { title: "Görsel araçları" };
 
 const TOOLS = [
   { id: "yz-gorsel", label: "Yapay zekâ görseli", provider: "genai", price: `${GENAI_OPS.ai_image.creditsPerResult} kredi/görsel` },
   { id: "manken", label: "Mankende göster", provider: "genai", price: `${GENAI_OPS.ai_model.creditsPerResult} kredi/görsel` },
-  { id: "yz-video", label: "Yapay zekâ videosu", provider: "genai", price: `${GENAI_OPS.ai_video.creditsPerResult} kredi` },
+  { id: "yz-video", label: "Yapay zekâ videosu", provider: "genai", price: `${GENAI_OPS.ai_video.creditsPerResult} krediden` },
+  { id: "duzenle", label: "Bölgesel düzenleme", provider: "genai", price: `${GENAI_OPS.ai_edit.creditsPerResult} kredi` },
+  { id: "genislet", label: "Tuval genişletme", provider: "genai", price: `${GENAI_OPS.ai_expand.creditsPerResult} kredi` },
   { id: "sahne", label: "Ürün sahnesi", provider: "photoroom", price: `${IMAGE_OPS.product_scene.credits} kredi` },
   { id: "arka-plan", label: "Arka plan kaldır", provider: "photoroom", price: `${IMAGE_OPS.remove_background.credits} kredi` },
   { id: "buyut", label: "Büyüt", provider: "photoroom", price: `${IMAGE_OPS.upscale.credits} kredi` },
@@ -23,6 +27,8 @@ const TOOLS = [
   { id: "filigran", label: "Filigran ve logo", provider: null, price: "ücretsiz" },
 ] as const;
 type ToolId = (typeof TOOLS)[number]["id"];
+const OP_OF: Partial<Record<ToolId, GenaiOp>> = { "yz-gorsel": "ai_image", manken: "ai_model", "yz-video": "ai_video", duzenle: "ai_edit", genislet: "ai_expand" };
+const ID = /^[0-9a-f-]{36}$/i;
 
 /** Which setting turns a provider-backed tool on (shown to admins only). */
 const SETTING = { genai: "GEMINI_API_KEY", photoroom: "PHOTOROOM_API_KEY" } as const;
@@ -37,14 +43,40 @@ export default async function ToolsPage({ searchParams }: { searchParams: Promis
   const tool: ToolId = TOOLS.find((t) => t.id === sp.arac)?.id ?? TOOLS.find(available)!.id;
   const meta = TOOLS.find((t) => t.id === tool)!;
   const repo = getRepo();
-  const [balance, brands, role] = await Promise.all([repo.getBalance(), repo.listBrands(), getAdminRepo().getAppRole(user.id).catch(() => null)]);
+  const op = OP_OF[tool];
+  const id = (v: unknown) => (typeof v === "string" && ID.test(v) ? v : null);
+  const [againId, generationId, reportId] = [id(sp.yeniden), id(sp.uretim), id(sp.analiz)];
+  const [balance, brands, role, references, jobs, again, picked, report] = await Promise.all([
+    repo.getBalance(),
+    repo.listBrands(),
+    getAdminRepo().getAppRole(user.id).catch(() => null),
+    op === "ai_image" || op === "ai_video" ? repo.listBrandReferences() : [],
+    op ? repo.listGenaiJobs() : [],
+    againId ? repo.getGeneration(againId) : null,
+    generationId ? repo.getGeneration(generationId) : null,
+    reportId ? repo.getAnalysis(reportId) : null,
+  ]);
+  const { activeBrand } = await panelPrefs(brands);
   const connected = available(meta);
+  // A generation that is still running shows up again when its tool is opened.
+  const resume = jobs.find((j) => j.op === op && (j.status === "queued" || j.status === "running"))?.requestId ?? null;
+  const initial = again && again.output.op === op ? ({ ...(again.output as GenaiInitial), count: 1, brandId: again.brandId } satisfies GenaiInitial) : undefined;
+  const file = picked ? Number(sp.dosya ?? 0) : 0;
+  const pickedFile = (picked?.output.files as { name: string; mime: string }[] | undefined)?.[file];
+  const source: AreaSource =
+    picked && pickedFile?.mime.startsWith("image/")
+      ? { href: `/api/generations/${picked.id}/files/${file}`, name: pickedFile.name }
+      : report?.asset && report.mediaType !== "video"
+        ? { href: `/api/analyses/${report.id}/asset`, name: "reklam-gorseli" }
+        : null;
+  const pictureNotes = (source && report ? report.findings : []).filter((f) => f.field === "image").map((f) => ({ title: f.title, suggestion: f.suggestion }));
+  const shared = { balance, resume, brands: brands.map((b) => ({ id: b.id, name: b.name })), references, activeBrand, maxReferences: MAX_REFERENCES, initial };
 
   return (
     <div>
       <h1 className="font-display text-title">Görsel araçları</h1>
       <p className="mt-2 max-w-2xl text-ink-soft">
-        Yapay zekâyla sıfırdan görsel ve kısa video üret, fotoğrafını işle, indir. Boyutlandırma, kırpma ve filigran cihazında çalışır ve ücretsizdir; diğer araçlar kredi kullanır.
+        Yapay zekâyla sıfırdan görsel ve kısa video üret, fotoğrafının yalnızca bir bölümünü düzelt ya da çevresini genişlet. Boyutlandırma, kırpma ve filigran cihazında çalışır ve ücretsizdir; diğer araçlar kredi kullanır.
       </p>
       <div className="mt-6 grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[16.5rem_minmax(0,1fr)]">
       <nav aria-label="Araçlar" className="-mx-4 overflow-x-auto px-4 lg:mx-0 lg:overflow-visible lg:px-0">
@@ -80,11 +112,13 @@ export default async function ToolsPage({ searchParams }: { searchParams: Promis
             ) : null}
           </div>
         ) : tool === "yz-gorsel" ? (
-          <GenaiTool op="ai_image" perResult={GENAI_OPS.ai_image.creditsPerResult} maxResults={GENAI_OPS.ai_image.maxResults} balance={balance} aspects={[...IMAGE_ASPECTS]} />
+          <GenaiTool key={`${tool}-${againId}`} op="ai_image" {...shared} maxResults={GENAI_OPS.ai_image.maxResults} aspects={[...IMAGE_ASPECTS]} />
         ) : tool === "manken" ? (
-          <GenaiTool op="ai_model" perResult={GENAI_OPS.ai_model.creditsPerResult} maxResults={GENAI_OPS.ai_model.maxResults} balance={balance} aspects={[...IMAGE_ASPECTS].reverse()} />
+          <GenaiTool key={tool} op="ai_model" {...shared} maxResults={GENAI_OPS.ai_model.maxResults} aspects={IMAGE_ASPECTS.slice(0, 3).reverse()} />
         ) : tool === "yz-video" ? (
-          <GenaiTool op="ai_video" perResult={GENAI_OPS.ai_video.creditsPerResult} maxResults={1} balance={balance} aspects={[...VIDEO_ASPECTS]} />
+          <GenaiTool key={`${tool}-${againId}`} op="ai_video" {...shared} maxResults={1} aspects={[...VIDEO_ASPECTS]} />
+        ) : tool === "duzenle" || tool === "genislet" ? (
+          <AreaTool key={`${tool}-${source?.href}`} op={tool === "duzenle" ? "ai_edit" : "ai_expand"} balance={balance} source={source} findings={tool === "duzenle" ? pictureNotes : []} resume={resume} />
         ) : tool === "sahne" ? (
           <ProviderTool
             op="product_scene"

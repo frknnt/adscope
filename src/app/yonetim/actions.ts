@@ -120,3 +120,18 @@ export async function approveWeightsAction(_prev: GrowthState, form: FormData): 
   revalidatePath("/yonetim/kalibrasyon");
   return { error: null, ok: `Sürüm ${r.version} kaydedildi. Yeni raporlar bu ağırlıkları kullanır.` };
 }
+
+// Provider cost limit ------------------------------------------------------------------------------
+const monthlyLimit = z.preprocess(
+  (v) => (typeof v === "string" && v.trim() ? v.trim().replace(",", ".") : null),
+  z.coerce.number("Sınırı sayı olarak yaz.").min(0, "Sınır eksi olamaz.").max(100_000, "Sınır en fazla 100.000 dolar olabilir.").nullable(),
+);
+
+export async function setMonthlyLimitAction(_prev: GrowthState, form: FormData): Promise<GrowthState> {
+  const admin = await requireAdmin();
+  const parsed = monthlyLimit.safeParse(form.get("usd"));
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Sınırı sayı olarak yaz." };
+  if (!(await getAdminRepo().setMonthlyLimit({ adminId: admin.id, usd: parsed.data }))) return { error: "Kayıt yazılamadı. Tekrar dene." };
+  revalidatePath("/yonetim/harcama");
+  return { error: null, ok: parsed.data === null ? "Aylık sınır kaldırıldı." : "Aylık sınır kaydedildi." };
+}

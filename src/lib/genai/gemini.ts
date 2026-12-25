@@ -1,19 +1,23 @@
 import "server-only";
 import { appMode } from "@/lib/env";
+import type { ImageAspect, ImageSize } from "./costs";
 
 /**
  * Google Gemini API, Interactions endpoint (POST {base}/v1beta/interactions, header x-goog-api-key).
- * Images: Nano Banana (default gemini-nano-banana-2.1), one image per call, base64 in the response.
- * Video: Gemini Omni Flash (default gemini-omni-1.1-flash), 3–10 s with audio, 720p, 9:16 or 16:9,
- * synchronous; a long video may come back as a file URI on the same API host instead of base64.
+ * Images: Nano Banana (default gemini-nano-banana-2.1), one image per call, base64 in the response. When
+ * the model is closed (404) or busy (429, 503), the same request goes once to the fallback model; these
+ * answers are not billed, so nothing is paid twice.
+ * Video: Gemini Omni Flash (default gemini-omni-1.2-flash), with audio, 720p, 9:16 or 16:9, length in
+ * `duration`; synchronous. A long video may come back as a file URI on the same API host.
  * Every generated image carries Google's SynthID watermark. The prompt is the user's own product
  * input; nothing else about the user (name, e-mail, account) is sent.
  */
-export type GenAspect = "1:1" | "4:5" | "9:16" | "16:9";
 export type GenRef = { bytes: Uint8Array; mime: "image/jpeg" | "image/png" | "image/webp" };
 export type GenOutcome =
-  | { ok: true; bytes: Uint8Array; mime: "image/png" | "image/jpeg" | "image/webp" | "video/mp4" }
-  | { ok: false; reason: "rate_limited" | "rejected" | "unavailable" };
+  | { ok: true; bytes: Uint8Array; mime: "image/png" | "image/jpeg" | "image/webp" | "video/mp4"; model: string }
+  /** maybeBilled: the request reached the provider and we cannot tell whether it was charged. */
+  | { ok: false; reason: "rate_limited" | "rejected" | "unavailable"; maybeBilled?: true };
+type Failure = Extract<GenOutcome, { ok: false }> & { closed?: true };
 
 const IMAGE_TIMEOUT_MS = 90_000;
 const VIDEO_TIMEOUT_MS = 280_000;
@@ -46,9 +50,10 @@ export class GeminiProvider {
     private readonly base: string,
     readonly imageModel: string,
     readonly videoModel: string,
+    readonly imageFallback: string | null = null,
   ) {}
 
-  private async interact(body: Record<string, unknown>, timeoutMs: number): Promise<{ ok: true; json: unknown } | { ok: false; reason: "rate_limited" | "rejected" | "unavailable" }> {
+  private async interact(body: Record<string, unknown>, timeoutMs: number): Promise<{ ok: true; json: unknown } | Failure> {
     let res: Response;
     try {
       res = await fetch(`${this.base}/v1beta/interactions`, {
@@ -59,8 +64,9 @@ export class GeminiProvider {
         redirect: "error",
       });
     } catch {
+      // Timeout or dropped connection: the provider may still finish and bill it, so it is never resent.
       console.error("[genai] request_failed");
-      return { ok: false, reason: "unavailable" };
+      return { ok: false, reason: "unavailable", maybeBilled: true };
     }
     if (res.status === 429) return { ok: false, reason: "rate_limited" };
     if (res.status === 400 || res.status === 403 || res.status === 422) {
@@ -69,13 +75,14 @@ export class GeminiProvider {
     }
     if (!res.ok) {
       console.error("[genai] provider_error", { status: res.status });
-      return { ok: false, reason: "unavailable" };
+      if (res.status === 404) return { ok: false, reason: "unavailable", closed: true };
+      return res.status === 503 ? { ok: false, reason: "rate_limited" } : { ok: false, reason: "unavailable", maybeBilled: true };
     }
     let json: unknown;
     try {
       json = await res.json();
     } catch {
-      return { ok: false, reason: "unavailable" };
+      return { ok: false, reason: "unavailable", maybeBilled: true };
     }
     this.onResponse?.(json);
     return { ok: true, json };
@@ -101,32 +108,44 @@ export class GeminiProvider {
     }
   }
 
-  private async media(json: unknown, kind: "image" | "video"): Promise<GenOutcome> {
+  private async media(json: unknown, kind: "image" | "video", model: string): Promise<GenOutcome> {
     const block = findMedia(json, kind);
     // No media back usually means the request was blocked by the provider's safety filters.
-    if (!block) return { ok: false, reason: "rejected" };
+    if (!block) return { ok: false, reason: "rejected", maybeBilled: true };
     const bytes = block.data ? new Uint8Array(Buffer.from(block.data, "base64")) : block.uri ? await this.download(block.uri) : null;
-    if (!bytes || !bytes.byteLength) return { ok: false, reason: "unavailable" };
+    if (!bytes || !bytes.byteLength) return { ok: false, reason: "unavailable", maybeBilled: true };
     const mime = sniff(bytes);
-    if (!mime || (kind === "video") !== (mime === "video/mp4")) return { ok: false, reason: "unavailable" };
-    return { ok: true, bytes, mime };
+    if (!mime || (kind === "video") !== (mime === "video/mp4")) return { ok: false, reason: "unavailable", maybeBilled: true };
+    return { ok: true, bytes, mime, model };
   }
 
-  async image(p: { prompt: string; refs: GenRef[]; aspect: GenAspect }): Promise<GenOutcome> {
+  async image(p: { prompt: string; refs: GenRef[]; aspect: ImageAspect; size?: ImageSize }): Promise<GenOutcome> {
     const input = [
       ...p.refs.map((r) => ({ type: "image", mime_type: r.mime, data: Buffer.from(r.bytes).toString("base64") })),
       { type: "text", text: p.prompt },
     ];
-    const r = await this.interact({ model: this.imageModel, input, response_format: { type: "image", mime_type: "image/png", aspect_ratio: p.aspect, image_size: "1K" } }, IMAGE_TIMEOUT_MS);
-    return r.ok ? this.media(r.json, "image") : r;
+    const size = p.size ?? "1K";
+    // Large pictures come as JPEG: a 4K PNG would pass the 25 MB limit of our storage.
+    const response_format = { type: "image", mime_type: size === "1K" ? "image/png" : "image/jpeg", aspect_ratio: p.aspect, image_size: size };
+    let model = this.imageModel;
+    let r = await this.interact({ model, input, response_format }, IMAGE_TIMEOUT_MS);
+    if (!r.ok && !r.maybeBilled && (r.closed || r.reason === "rate_limited") && this.imageFallback && this.imageFallback !== model) {
+      console.warn("[genai] fallback_model");
+      model = this.imageFallback;
+      r = await this.interact({ model, input, response_format }, IMAGE_TIMEOUT_MS);
+    }
+    return r.ok ? this.media(r.json, "image", model) : failure(r);
   }
 
-  async video(p: { prompt: string; start: GenRef | null; aspect: "9:16" | "16:9" }): Promise<GenOutcome> {
+  async video(p: { prompt: string; start: GenRef | null; aspect: "9:16" | "16:9"; seconds?: number }): Promise<GenOutcome> {
     const input = [...(p.start ? [{ type: "image", mime_type: p.start.mime, data: Buffer.from(p.start.bytes).toString("base64") }] : []), { type: "text", text: p.prompt }];
-    const r = await this.interact({ model: this.videoModel, input, response_format: { type: "video", aspect_ratio: p.aspect, resolution: "720p" } }, VIDEO_TIMEOUT_MS);
-    return r.ok ? this.media(r.json, "video") : r;
+    const response_format = { type: "video", aspect_ratio: p.aspect, resolution: "720p", duration: `${p.seconds ?? 4}s` };
+    const r = await this.interact({ model: this.videoModel, input, response_format }, VIDEO_TIMEOUT_MS);
+    return r.ok ? this.media(r.json, "video", this.videoModel) : failure(r);
   }
 }
+
+const failure = (f: Failure): GenOutcome => ({ ok: false, reason: f.reason, ...(f.maybeBilled ? { maybeBilled: true } : {}) });
 
 function sniff(b: Uint8Array): "image/png" | "image/jpeg" | "image/webp" | "video/mp4" | null {
   if (b[0] === 0x89 && b[1] === 0x50 && b[2] === 0x4e && b[3] === 0x47) return "image/png";
@@ -142,5 +161,5 @@ export function geminiFromEnv(): GeminiProvider | null {
   // The endpoint override exists only for the test suite's fake server; production always uses Google.
   const base = ((appMode() !== "production" && process.env.GEMINI_API_BASE) || "https://generativelanguage.googleapis.com").replace(/\/$/, "");
   const model = (v: string | undefined, d: string) => (v && /^[a-z0-9.-]{3,60}$/.test(v) ? v : d);
-  return new GeminiProvider(key, base, model(process.env.GEMINI_IMAGE_MODEL, "gemini-nano-banana-2.1"), model(process.env.GEMINI_VIDEO_MODEL, "gemini-omni-1.1-flash"));
+  return new GeminiProvider(key, base, model(process.env.GEMINI_IMAGE_MODEL, "gemini-nano-banana-2.1"), model(process.env.GEMINI_VIDEO_MODEL, "gemini-omni-1.2-flash"), model(process.env.GEMINI_IMAGE_FALLBACK_MODEL, "gemini-nano-banana-3"));
 }

@@ -133,6 +133,9 @@ export const IconRadar = (p: SVGProps<SVGSVGElement>) => (
 export const IconShield = (p: SVGProps<SVGSVGElement>) => (
   <svg {...base(p)}><path d="M12 3.5 5 6v5.5c0 4.2 2.9 7.6 7 9 4.1-1.4 7-4.8 7-9V6l-7-2.5Z" /></svg>
 );
+export const IconStar = (p: SVGProps<SVGSVGElement>) => (
+  <svg {...base(p)}><path d="m12 4 2.5 5 5.5.8-4 3.9.95 5.5L12 16.6l-4.95 2.6.95-5.5-4-3.9L9.5 9Z" /></svg>
+);
 export const IconGift = (p: SVGProps<SVGSVGElement>) => (
   <svg {...base(p)}><rect x="4" y="9" width="16" height="11" rx="1.5" /><path d="M3.5 9h17M12 9v11M12 9c-2.5 0-4.5-1-4.5-2.75S9.5 3.5 12 9Zm0 0c2.5 0 4.5-1 4.5-2.75S14.5 3.5 12 9Z" /></svg>
 );

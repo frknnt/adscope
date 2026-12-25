@@ -6,6 +6,7 @@ import { BrandDialogButton } from "../agency-forms";
 import { EmptyState } from "@/components/ui";
 import { getAiProvider } from "@/lib/analysis/service";
 import { AudienceDialogButton } from "./audiences";
+import { ReferencesDialogButton } from "./references";
 
 export const metadata = { title: "Markalar" };
 
@@ -14,7 +15,7 @@ const TONE = { samimi: "Samimi", kurumsal: "Kurumsal", genc: "Genç" } as const;
 export default async function BrandsPage() {
   await requirePanelUser();
   const repo = getRepo();
-  const [brands, analyses, audiences] = await Promise.all([repo.listBrands(), repo.listAnalyses(200), repo.listAudiences()]);
+  const [brands, analyses, audiences, references] = await Promise.all([repo.listBrands(), repo.listAnalyses(200), repo.listAudiences(), repo.listBrandReferences()]);
   const aiOn = Boolean(getAiProvider()?.suggestAudiences);
   const count = (id: string) => analyses.filter((a) => a.brandId === id).length;
   return (
@@ -68,6 +69,7 @@ export default async function BrandsPage() {
                   <span className="flex flex-wrap gap-1">
                     <BrandDialogButton brand={b} />
                     <AudienceDialogButton brandId={b.id} brandName={b.name} hasWebsite={Boolean(b.website)} aiOn={aiOn} audiences={audiences.filter((a) => a.brandId === b.id)} />
+                    <ReferencesDialogButton brandId={b.id} brandName={b.name} references={references.filter((r) => r.brandId === b.id)} />
                   </span>
                   <form action={deleteBrandAction}>
                     <input type="hidden" name="id" value={b.id} />

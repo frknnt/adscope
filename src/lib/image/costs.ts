@@ -14,6 +14,9 @@ export const IMAGE_OPS = {
   product_scene: { credits: 5, providerCalls: 4, label: "Ürün sahnesi (4 sonuç)" },
 } as const;
 
+/** Our cost estimate of an operation (USD): 0.02 $ per Remove Background call, five times that per edit call. */
+export const IMAGE_OP_USD: Record<ImageOp, number> = { remove_background: 0.02, upscale: 0.1, product_scene: 0.4 };
+
 export type ImageOp = keyof typeof IMAGE_OPS;
 
 export function imageOpCost(op: ImageOp): number {
