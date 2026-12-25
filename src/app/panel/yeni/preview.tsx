@@ -34,12 +34,12 @@ export function AdPreview({
 
   if (platform === "tiktok") {
     return (
-      <div className="relative mx-auto aspect-[9/16] w-full max-w-[15rem] overflow-hidden rounded-2xl bg-ink">
+      <div className="relative mx-auto aspect-[9/16] w-full max-w-[15rem] overflow-hidden rounded-2xl bg-black">
         {media}
-        <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/90 to-transparent p-3 pt-10 text-paper">
+        <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/90 to-transparent p-3 pt-10 text-white">
           <p className="text-small font-bold">@{name.toLocaleLowerCase("tr-TR").replace(/\s+/g, "")}</p>
           <p className="mt-1 line-clamp-3 text-meta leading-snug">{text}</p>
-          <p className="mt-2 inline-flex rounded-md bg-paper/20 px-2 py-0.5 text-fine font-semibold">Sponsorlu</p>
+          <p className="mt-2 inline-flex rounded-md bg-white/20 px-2 py-0.5 text-fine font-semibold">Sponsorlu</p>
         </div>
       </div>
     );

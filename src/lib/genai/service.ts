@@ -2,7 +2,7 @@ import "server-only";
 import type { DataRepo, GenerationRecord } from "@/lib/data/types";
 import { stripImageMetadata } from "@/lib/image/metadata";
 import { validateImage } from "@/lib/security/file-validation";
-import { GENAI_OPS, type GenaiOp } from "./costs";
+import { GENAI_OPS } from "./costs";
 import { geminiFromEnv, type GenAspect, type GenOutcome, type GenRef, type GeminiProvider } from "./gemini";
 import { mannequinPrompt, type MannequinOptions } from "./mannequin";
 import { stampNotice } from "./notice";

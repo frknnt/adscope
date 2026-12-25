@@ -8,9 +8,9 @@ export function Announcement({ text, href, cta }: { text: string; href: string; 
   const [open, setOpen] = useState(true);
   if (!open) return null;
   return (
-    <div className="no-print relative bg-ink px-12 py-0 text-center text-meta text-paper/90">
+    <div className="no-print relative bg-ink px-12 py-3 leading-snug text-center text-meta text-paper/90">
       {text}{" "}
-      <Link href={href} className="inline-flex min-h-11 items-center font-bold text-paper underline underline-offset-2">
+      <Link href={href} className="relative font-bold after:absolute after:-inset-x-2 after:-inset-y-3 text-paper underline underline-offset-2">
         {cta}
       </Link>
       <button

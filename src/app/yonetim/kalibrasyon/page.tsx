@@ -38,7 +38,7 @@ export default async function CalibrationPage() {
         <ol className="grid gap-8">
           {runs.map((r) => (
             <li key={r.id} className="border-t border-line pt-6">
-              <h2 className="text-lead font-bold">{month(r.period)}</h2>
+              <h2 className="text-lg font-bold">{month(r.period)}</h2>
               <p className="mt-1 text-small text-ink-soft">
                 {r.adCount} eşleşmiş reklam, {r.accountCount} hesap.
                 {r.status === "insufficient" ? " Yeterli veri yok, hesap yapılmadı." : ""}

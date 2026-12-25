@@ -284,7 +284,10 @@ export function VideoMaker({ brands, creatives, defaultSector, voiceovers = [] }
           <select id="video-marka" value={brandId} onChange={(e) => {
             const b = brands.find((x) => x.id === e.target.value);
             setBrandId(e.target.value);
-            if (b) (setBrandName(b.name), setCta((c) => c || b.preferredCta || ""));
+            if (b) {
+              setBrandName(b.name);
+              setCta((c) => c || b.preferredCta || "");
+            }
           }} className={selectClass}>
             <option value="">Markasız</option>
             {brands.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}

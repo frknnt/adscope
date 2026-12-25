@@ -28,7 +28,7 @@ export function SaveLinkForm({ folders }: { folders: string[] }) {
   if (state.status === "saved" || state.status === "exists") {
     return (
       <div className="mt-8 rounded-2xl border border-line bg-card p-6" role="status">
-        <p className="text-lead font-bold">{state.status === "saved" ? "Panona kaydedildi." : "Bu bağlantı zaten panonda."}</p>
+        <p className="text-lg font-bold">{state.status === "saved" ? "Panona kaydedildi." : "Bu bağlantı zaten panonda."}</p>
         <Link href="/panel/ilham#panom" className={buttonClass("primary", "mt-4")}>Panoyu aç</Link>
       </div>
     );
