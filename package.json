@@ -11,6 +11,8 @@
     "test": "vitest run",
     "test:unit": "vitest run tests/unit",
     "test:integration": "vitest run tests/integration",
+    "scan:secrets": "tsx scripts/secret-scan.ts",
+    "test:db": "tsx scripts/db-test.ts",
     "test:e2e": "playwright test --trace off",
     "db:seed:generate": "tsx scripts/generate-seed.ts",
     "rules:review:export": "tsx scripts/rule-review.ts export",
@@ -35,6 +37,7 @@
     "react": "19.3.0",
     "react-dom": "19.3.0",
     "server-only": "0.0.1",
+    "sharp": "0.35.5",
     "zod": "4.6.7"
   },
   "devDependencies": {

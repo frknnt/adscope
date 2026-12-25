@@ -1,0 +1,77 @@
+anon select rule_cards
+anon select rule_versions
+authenticated delete analyses
+authenticated delete audiences
+authenticated delete brand_references
+authenticated delete brand_templates
+authenticated delete brands
+authenticated delete competitor_watches
+authenticated delete generations
+authenticated delete inspiration_pins
+authenticated delete performance_imports
+authenticated delete team_invites
+authenticated delete team_members
+authenticated execute get_credit_balance()
+authenticated insert api_keys
+authenticated insert approval_links
+authenticated insert audiences(age_max, age_min, brand_id, name, need, objections, tone, user_id)
+authenticated insert brand_templates(brand_id, doc, name, user_id)
+authenticated insert brands(audience_note, banned_words, font, name, preferred_cta, primary_color, required_phrases, secondary_color, sector, tagline, tone, user_id, voice_notes, website)
+authenticated insert competitor_watches(country, term, user_id)
+authenticated insert finding_feedback
+authenticated insert inspiration_pins
+authenticated insert performance_imports(ad_count, currency, label, period_end, period_start, share_consent, user_id)
+authenticated insert performance_rows(ad_name, analysis_id, clicks, conversions, import_id, impressions, revenue, spend, user_id)
+authenticated insert review_shares
+authenticated insert team_invites
+authenticated insert user_consents
+authenticated select affiliate_commissions(amount_minor, commission_bp, commission_minor, created_at, currency, id, is_demo, partner_id, purchase_ref, status)
+authenticated select ai_runs
+authenticated select analyses
+authenticated select analysis_assets
+authenticated select api_keys
+authenticated select api_usage
+authenticated select api_webhooks(active, created_at, id, last_delivery_at, last_status, url, user_id)
+authenticated select appeal_drafts
+authenticated select approval_decisions
+authenticated select approval_links
+authenticated select audiences
+authenticated select brand_references
+authenticated select brand_templates
+authenticated select brands
+authenticated select competitor_watches(country, created_at, id, last_checked_at, last_summary, term, user_id)
+authenticated select coupon_redemptions
+authenticated select credit_ledger
+authenticated select finding_feedback
+authenticated select findings
+authenticated select generated_variants
+authenticated select generations
+authenticated select inspiration_pins
+authenticated select invite_codes
+authenticated select jobs(attempts, created_at, finished_at, id, kind, last_error, progress, status, user_id)
+authenticated select newsletter_log
+authenticated select performance_imports
+authenticated select performance_rows
+authenticated select plan_periods
+authenticated select profiles
+authenticated select purchase_events
+authenticated select referrals
+authenticated select review_shares
+authenticated select rule_cards
+authenticated select rule_versions
+authenticated select season_reminder_log
+authenticated select team_invites
+authenticated select team_members
+authenticated select user_consents
+authenticated select welcome_email_log
+authenticated update api_keys(revoked_at)
+authenticated update approval_links(revoked_at)
+authenticated update audiences(age_max, age_min, name, need, objections, tone)
+authenticated update brands(audience_note, banned_words, font, name, preferred_cta, primary_color, required_phrases, secondary_color, sector, tagline, tone, voice_notes, website)
+authenticated update finding_feedback(note, reason, updated_at, verdict)
+authenticated update generations(favorite, folder, title)
+authenticated update inspiration_pins(folder, note, tags)
+authenticated update performance_imports(share_consent)
+authenticated update profiles(company_name, default_sector, display_name, onboarding_completed_at, panel_theme, retention_days, season_reminders, welcome_emails)
+authenticated update review_shares(revoked_at)
+authenticated update team_members(role)

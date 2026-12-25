@@ -1,0 +1,68 @@
+# Her push ve pull request'te çalışır. Hiçbir dış hizmet anahtarı kullanmaz.
+name: Kontrol
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: kontrol-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  kod:
+    name: Tip, lint, birim testleri, gizli anahtar taraması
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run scan:secrets
+      - run: npm run typecheck
+      - run: npm run lint
+      - run: npm run test:unit
+
+  veritabani:
+    name: Veritabanı yetki testleri (düz PostgreSQL)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      # Çalıştırıcıda PostgreSQL 16 hazır gelir; bir gün kaldırılırsa buradan kurulur.
+      - run: ls /usr/lib/postgresql/*/bin/initdb || (sudo apt-get update && sudo apt-get install -y postgresql postgresql-contrib)
+      - run: npm run test:db
+
+  derleme:
+    name: Üretim derlemesi
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+        env:
+          APP_MODE: demo
+          NEXT_TELEMETRY_DISABLED: "1"
