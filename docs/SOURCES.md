@@ -199,3 +199,13 @@ Shopier tekrarlayan ödeme (20.11.2026): "Shopier abonelik / tekrarlayan ödeme 
 - Yazı tipi: Cairo (SIL Open Font License 1.1, https://github.com/Gue3bara/Cairo; `@fontsource/cairo` 5.3.1 paketinden 400 ve 800 ağırlık). Latin, Türkçe ve Arapça alt kümeleri tek dosyada birleştirildi; yatay oklar Manrope'tan (OFL) eklendi, yalnız duran harflerin sunum biçimleri aynı çizimlere bağlandı. Lisans: `assets/fonts/creative/OFL-cairo.txt`.
 - Harf birleştirme Unicode "Arabic Presentation Forms-B" bloğuna, sağdan sola sıralama Unicode çift yönlü yazı kurallarının (UAX #9, https://www.unicode.org/reports/tr9/) reklam satırları için gereken kısmına göre `src/lib/creative/script.ts` içinde yapılır. Hareke işaretleri görselde çizilmez.
 - Çeviride karakter sınırları platformun Türkçe için kullanılan sınırlarıyla aynıdır; dört dilin hiçbirinde çift genişlikli karakter yoktur. Hedef ülke mevzuatı için hiçbir kaynak okunmadı ve kural yazılmadı; arayüz bunu açıkça söyler.
+
+## Yapay zekâ görseli ve videosu: Google Gemini (25.12.2026)
+
+- Görsel belgesi: https://ai.google.dev/gemini-api/docs/image-generation. `gemini-nano-banana-2.1`; `image_size` 1K, 2K, 4K; oranlar arasında 1:1, 4:5, 9:16, 3:4, 4:3 ve 16:9 var; bir istekte en fazla 14 referans görsel. AdScope en fazla 4 referans kullanır.
+- Video belgesi: https://ai.google.dev/gemini-api/docs/omni. 9:16 ve 16:9. Süre alanı (`duration: "6s"`, 3–15 sn) ve `gemini-omni-1.1-flash` modelinin 03.12.2026'dan beri 1.2'ye yönlendirildiği **ikincil kaynaklardan** alındı (https://dev.to/zforzain2000/gemini-omni-12-flash-in-nextjs-the-setup-and-the-real-cost-per-clip-kj5, https://dev.to/aifrontierpost/generate-and-edit-ai-video-with-gemini-omni-12-flash-20id); gerçek istekle denenmedi.
+- Arka planda çalıştırma: https://ai.google.dev/gemini-api/docs/background-execution yalnızca metin modellerini ve ajanları sayıyor. Bu yüzden Google'ın değil, AdScope'un kendi iş kuyruğu kullanılır.
+- Bölgesel düzenleme: belgede ayrı bir maske alanı doğrulanamadı. Maske ikinci görsel olarak gönderilir; işaretlenmeyen pikseller sonuçta kullanıcının kendi fotoğrafından geri konur (`src/lib/genai/pixels.ts`).
+- Fiyat (tahmin, liste): görsel 1K 0,0336 $, 2K 0,0504 $, 4K 0,113 $; video saniyesi yaklaşık 0,07 $. Canlıya geçmeden https://ai.google.dev/gemini-api/docs/pricing sayfasıyla karşılaştırılmalı.
+- Photoroom: https://docs.photoroom.com/getting-started/pricing. Başarısız çağrı ücretlenmez; düzenleme çağrısı arka plan kaldırmanın 5 katı sayılır. Çağrı başına 0,02 $ kendi varsayımımızdır.
+- Fikir kaynağı: açık kaynak Banana Studio (https://github.com/orkunisitmak/banana-studio, MIT) ile karşılaştırma. Kod, metin ya da tasarım alınmadı; özellikler AdScope için yeniden yazıldı.

@@ -37,7 +37,10 @@
 | Hata izleme (Sentry) | **Adaptör hazır, hesap yok.** `SENTRY_DSN` tanımlanınca temizlenmiş olay gönderilir; SDK kullanılmaz. Gerçek Sentry projesiyle denenmedi. |
 | Anonim ziyaret istatistiği | **Kapalı, sağlayıcı seçilmedi.** `ANALYTICS_SCRIPT_URL` ve `ANALYTICS_DOMAIN` tanımlanınca yalnızca herkese açık sayfalarda, onaydan sonra yüklenir. |
 | Kurulabilir uygulama (PWA) | **Gerçek.** Manifest, ikonlar, service worker (yalnızca derleme dosyalarını önbelleğe alır), çevrimdışı sayfa, telefondan paylaşma. Gerçek iOS ve Android cihazda denenmedi; adımlar aşağıda. |
-| Yapay zekâ görsel ve video üretimi (Google Gemini API) | **Adaptör hazır, anahtar yok.** `GEMINI_API_KEY` tanımlanınca Görsel araçları sayfasındaki iki sekme açılır. Sahte Gemini sunucusuyla birim ve uçtan uca test edildi; gerçek API ile denenmedi. |
+| Yapay zekâ görsel ve video üretimi (Google Gemini API) | **Adaptör hazır, anahtar yok.** `GEMINI_API_KEY` tanımlanınca Görsel araçları sayfasındaki beş sekme açılır (görsel, manken, video, bölgesel düzenleme, tuval genişletme). Sahte Gemini sunucusuyla birim ve uçtan uca test edildi; gerçek API ile denenmedi. |
+| Arka planda üretim ve Üretimlerim | **Gerçek.** Üretim iş kuyruğunda sürer, sayfa kapansa da kaybolmaz; aynı istek sağlayıcıya ikinci kez gönderilmez. Yerel Supabase'te ve bellek deposunda test edildi. |
+| Üretim maliyeti ve aylık sınır | **Gerçek, tutar tahmindir.** `/yonetim/harcama`; liste fiyatıyla hesaplanır, sağlayıcı faturasıyla karşılaştırılmadı. Sınır varsayılan olarak yoktur. |
+| GitHub'da otomatik kontrol | **Dosyalar hazır.** `.github/workflows/kontrol.yml` (tip, lint, birim test, gizli anahtar taraması, veritabanı yetki testi, derleme) ve `supabase.yml` (veritabanı değişince gerçek Supabase yığınında entegrasyon testi). Uçtan uca testler GitHub'da çalışmaz. |
 | Aylık mevzuat bülteni | **Adaptör hazır, hesap yok.** İçerik katalogdaki `lastVerifiedAt` tarihlerinden üretilir; Resend ve zamanlayıcı kurulmadı. |
 | Meta Reklam Kütüphanesi ilham panosu | **Adaptör hazır, anahtar yok.** Sahte Graph API sunucusuyla birim ve uçtan uca test edildi; gerçek API ile denenmedi. Ticari reklamlar API'de yalnızca AB için açık. |
 | Tarayıcı eklentisi | **Gerçek, mağazada değil.** Geliştirici modunda yüklenir; Chrome Web Mağazası hesabı gerekir. Yardımcı işlevleri birim testli; eklentinin kendisi tarayıcıda otomatik test edilmedi. |
@@ -140,19 +143,20 @@ Diğer panel sayfaları (P6.3 Oturum 4, 17.11.2026): Toplu kontrol iki bölme (g
 5. Ödeme sağlayıcısı seçilip hesap açılsın; webhook adresi `https://<alan-adı>/api/webhooks/lemonsqueezy` olarak tanımlansın; iade/cayma metni koşullara eklensin.
 6. Shopier kullanılacaksa resmî callback belgesine göre `src/lib/payments/shopier.ts` yeniden yazılsın.
 7. `ANTHROPIC_API_KEY`, `GEMINI_API_KEY` ve `PHOTOROOM_API_KEY` ortam değişkeni olarak eklenip `npm run ai:eval -- --confirm` çalıştırılsın (P8.1; ölçüm Türkçe dış sesi de kapsar); `docs/OLCUM.md`'deki kredi önerisine göre `src/lib/genai/costs.ts`, `src/lib/image/costs.ts` ve analiz/metin/senaryo kredileri güncellensin. Bulut ortamında `sdk.photoroom.com` ve `image-api.photoroom.com` ağ izinlerine eklenmeli.
-8. `CRON_SECRET` ayarlanıp günlük saklama temizliği zamanlansın.
-9. Bellek içi hız sınırlayıcı tek sunucu içindir; çok örnekli dağıtımda Postgres tabanlı saatlik sınır zaten devrede, dakikalık sınır için paylaşımlı bir depo (ör. Upstash) değerlendirilsin.
-10. Hata izleme (ör. Sentry) eklenirse reklam içeriği ve kişisel veri gönderilmeyecek şekilde filtrelensin.
-11. Alan adı, KVKK VERBİS yükümlülüğü ve fatura süreci netleşsin.
-12. Ramazan ve Kurban Bayramı tarihleri Diyanet'in resmî takviminden teyit edilsin, sonraki yıllar eklensin (`src/lib/calendar/season.ts` → `RELIGIOUS_HOLIDAYS`).
-13. Açılış sayfası taraması sunucunun ağından çıkar; üretimde çıkış trafiği bir egress proxy veya ayrı ağ üzerinden sınırlandırılabilir.
-14. Konuşma tanıma sağlayıcısı seçilip `SPEECH_TO_TEXT_API_KEY` girilsin; Türkçe doğruluğu örnek videolarla ölçülsün, veri işleme sözleşmesi KVKK metnine eklensin.
-15. Resend hesabı açılıp alan adı doğrulansın, `RESEND_API_KEY`/`EMAIL_FROM` girilsin ve `/api/cron/season-reminders` günlük zamanlansın.
-16. 17.11.2026'da eklenen kural kartlarının (genel 17, sektör paketleri 13, Google Ads 5, TikTok 5) resmî metinleri okunup doğrulananlar `active` yapılsın.
-17. `META_AD_LIBRARY_TOKEN` alınsın (Meta geliştirici uygulaması + kimlik doğrulaması); uzun ömürlü anahtar yaklaşık 60 günde yenilenmeli.
-18. `/api/cron/newsletter` ayda bir zamanlansın; bülten metni bir hukukçuya gösterilsin.
-19. Ücretsiz kontrol ve API hız sınırları bellek içidir; çok örnekli dağıtımda paylaşımlı depoya taşınsın. Ücretsiz kontrol için bot koruması (ör. Cloudflare Turnstile) değerlendirilsin.
-20. Tarayıcı eklentisi mağazada yayımlanacaksa geliştirici hesabı açılsın, gizlilik politikası bağlantısı eklensin.
+8. `GEMINI_API_KEY` eklenmeden önce `/yonetim/harcama` sayfasından aylık dolar sınırı konsun.
+9. `CRON_SECRET` ayarlanıp günlük saklama temizliği zamanlansın.
+10. Bellek içi hız sınırlayıcı tek sunucu içindir; çok örnekli dağıtımda Postgres tabanlı saatlik sınır zaten devrede, dakikalık sınır için paylaşımlı bir depo (ör. Upstash) değerlendirilsin.
+11. Hata izleme (ör. Sentry) eklenirse reklam içeriği ve kişisel veri gönderilmeyecek şekilde filtrelensin.
+12. Alan adı, KVKK VERBİS yükümlülüğü ve fatura süreci netleşsin.
+13. Ramazan ve Kurban Bayramı tarihleri Diyanet'in resmî takviminden teyit edilsin, sonraki yıllar eklensin (`src/lib/calendar/season.ts` → `RELIGIOUS_HOLIDAYS`).
+14. Açılış sayfası taraması sunucunun ağından çıkar; üretimde çıkış trafiği bir egress proxy veya ayrı ağ üzerinden sınırlandırılabilir.
+15. Konuşma tanıma sağlayıcısı seçilip `SPEECH_TO_TEXT_API_KEY` girilsin; Türkçe doğruluğu örnek videolarla ölçülsün, veri işleme sözleşmesi KVKK metnine eklensin.
+16. Resend hesabı açılıp alan adı doğrulansın, `RESEND_API_KEY`/`EMAIL_FROM` girilsin ve `/api/cron/season-reminders` günlük zamanlansın.
+17. 17.11.2026'da eklenen kural kartlarının (genel 17, sektör paketleri 13, Google Ads 5, TikTok 5) resmî metinleri okunup doğrulananlar `active` yapılsın.
+18. `META_AD_LIBRARY_TOKEN` alınsın (Meta geliştirici uygulaması + kimlik doğrulaması); uzun ömürlü anahtar yaklaşık 60 günde yenilenmeli.
+19. `/api/cron/newsletter` ayda bir zamanlansın; bülten metni bir hukukçuya gösterilsin.
+20. Ücretsiz kontrol ve API hız sınırları bellek içidir; çok örnekli dağıtımda paylaşımlı depoya taşınsın. Ücretsiz kontrol için bot koruması (ör. Cloudflare Turnstile) değerlendirilsin.
+21. Tarayıcı eklentisi mağazada yayımlanacaksa geliştirici hesabı açılsın, gizlilik politikası bağlantısı eklensin.
 
 Kural kartı inceleme akışı (P0.4, 17.11.2026): `npm run rules:review:export` tüm kartları `docs/KURAL_INCELEME.md` tablosuna yazar (kimlik, başlık, durum, kaynak bağlantısı, dayanak, karar, not). Uzman "Karar" sütununa onay / düzeltme / kaldır yazar; `npm run rules:review:apply` tabloyu okur, kararları `src/lib/rules/review-decisions.json`'a yazar ve `supabase/seed.sql`'i yeniden üretir. Onaylanan kart `active` olur, son doğrulama tarihi bugün olur ve sürümü bir artar (seed eski sürümü önce `retired` yapar; Supabase deposu da kart başına yalnızca en yeni sürümü okur). Kaynak bağlantısı https olmayan kart hiçbir yoldan aktif olamaz; anlaşılmayan karar ya da bilinmeyen kimlik raporlanır, tahmin edilmez. Katalog tek kaynak olarak kalıyor; kararlar üstüne uygulanıyor. Birim testi: `tests/unit/rule-review.test.ts`. Betik geçici bir kopyada uçtan uca denendi. Şu an 63 karttan 46'sı doğrulama bekliyor.
 
@@ -217,11 +221,25 @@ Yapay zekâ görsel ve video üretimi (18.11.2026, kullanıcı kararı: Google G
 
 - Belgeler 18.11.2026'da okundu. Veo 3.1 önizleme modelleri 22.10.2026'da kapatılmış; Gemini API'de video artık Gemini Omni Flash (`gemini-omni-1.1-flash`) ile üretiliyor. Görsel için Nano Banana 2.1 (`gemini-nano-banana-2.1`). İkisi de Interactions uç noktasıyla (`POST /v1beta/interactions`, `x-goog-api-key` başlığı) eşzamanlı çalışır. Model adları `GEMINI_IMAGE_MODEL` ve `GEMINI_VIDEO_MODEL` ile değiştirilebilir.
 - Görsel: 1–4 sonuç, 1:1, 4:5 veya 9:16, 1K, ürün fotoğrafı isteğe bağlı referans (ürün olduğu gibi korunur). Görsel başına 1 kredi; yalnızca gelen sonuçlar için kredi düşer.
-- Video: 3–10 sn, 720p, 9:16 veya 16:9, sesli (yalnızca müzik/ortam sesi istenir), isteğe bağlı başlangıç görseli. 8 kredi. Yanıt 280 sn içinde gelmezse kredi düşmez; uç noktanın süresi 300 sn (Vercel Pro).
+- Video: 3–10 sn, 720p, 9:16 veya 16:9, sesli (yalnızca müzik/ortam sesi istenir), isteğe bağlı başlangıç görseli. 8 kredi (25.12.2026'dan beri süreye göre 8–20 kredi, model 1.2). Yanıt 280 sn içinde gelmezse kredi düşmez; uç noktanın süresi 300 sn (Vercel Pro).
 - Sabit talimatlar görsele yazı, fiyat, indirim, sağlık/sonuç iddiası, ünlü kişi, çocuk ve resmî amblem eklenmesini engeller; kullanıcının açıklaması e-posta, telefon ve bağlantıdan temizlenip tırnak içinde eklenir.
 - Doğrulanacaklar: Nano Banana 2.1 ve Omni Flash fiyatları resmî fiyat sayfasında henüz yoktu; kredi tablosu (`src/lib/genai/costs.ts`) ikincil kaynaklardaki ~0,034 $/görsel ve ~0,07 $/sn ile 45 TL/$ varsayımına dayanır. Gemini ücretli API koşullarındaki veri kullanımı ve saklama maddeleri yayından önce okunmalı. Gerçek anahtarla ilk denemede yanıtın `steps[].content[]` yapısı ve uzun videolarda dosya bağlantısıyla (`uri`) indirme doğrulanmalı.
 
 ## Bitti
+
+25.12.2026 (üretim stüdyosu): Banana Studio karşılaştırmasında geride kaldığımız 8 konu, AdScope'a uyarlanarak eklendi. Kod alınmadı.
+
+- **Üretimlerim (`/panel/uretimlerim`):** bütün ücretli çıktılar tek yerde; tür, favori, klasör ve arama; 2–4 görseli yan yana karşılaştırma; aynı ayarlarla yeniden üretme; tek tıkla Yeni analize gönderme; silme (düzenleyici silemez).
+- **Arka planda üretim:** istek hemen 202 döner, iş `jobs` tablosunda (`kind = genai`) sürer. Önce `after()`, o yarıda kalırsa 5 dakikalık cron alır. Sağlayıcıya gönderilmeden önce iş işaretlenir (`dispatched_at`); işaretli iş yarıda kaldıysa yeniden gönderilmez, "belirsiz" olarak kapanır ve kredi düşmez. Süren işlerin kredisi ayrılır, aynı anda en fazla 5 iş.
+- **Bölgesel düzenleme ve tuval genişletme:** işaretlenmeyen pikseller kullanıcının fotoğrafından birebir geri konur (birim testi piksel piksel karşılaştırır). Raporda "Görselin bir bölümünü düzelt" bağlantısı görseli ve raporun görsel notlarını araca taşır. 1K 1, 2K 2 kredi.
+- **Maliyet ve sınır (`/yonetim/harcama`):** her ücretli çağrının tahmini tutarı `provider_spend` tablosunda; aylık dolar sınırı aşılacaksa üretim başlamaz. Photoroom araçları da dahildir. Metin ve rapor (Anthropic) ile dış ses bu sınıra dahil **değildir**.
+- **Fikir ve güçlendirme:** "3 fikir öner" ve "Açıklamamı güçlendir". Anthropic anahtarı yoksa hazır çekim kalıpları kullanılır ve bu yazılır. Her öneri önce kural motorundan ve markanın yasaklı kelimelerinden geçer. Varsayılan 1 görsel; beğenilirse aynı tarzda 3 tane daha.
+- **Marka fotoğrafları:** markaya ürün, kişi, stil ve sahne rolüyle en fazla 20 fotoğraf. Kişi için açık rıza beyanı zorunlu.
+- **Seçenekler:** 6 oran; 1K / 2K / 4K (1 / 2 / 4 kredi); video 4, 6, 8 ya da 10 saniye, **saniyesi 2 kredi** (kullanıcı kararı, 25.12.2026). İlk görsel modeli yoğunsa yedek model bir kez denenir; ücret çıkmış olabilecek bir hatadan sonra denenmez.
+- **Otomatik kontrol:** `npm run test:db` Docker olmadan düz PostgreSQL'de bütün migration'ları kurar; RLS, sahiplik, eşzamanlı kuyruk ve istemci yetkilerinin tam listesini (`tests/db/grants.txt`) denetler. `npm run scan:secrets` gizli anahtar arar.
+- **Migration:** `20261226080000_generation_studio.sql`. Canlıya geçerken koddan **önce** uygulanmalı.
+- **Düzeltilen eski hatalar:** Supabase'te süresi dolan üretimler, o gün süresi dolan analiz yoksa silinmiyordu; aynı dosya ikinci kez seçilemiyordu.
+- **Denenemeyenler:** gerçek Gemini, Photoroom ve Anthropic çağrısı; gerçek modelin bölge sınırında ne kadar doğal sonuç verdiği; 4K dosya boyutu; GitHub iş akışlarının kendisi (PR açılınca ilk kez çalışır); gerçek telefonda parmakla işaretleme (Playwright mobil öykünmesiyle denendi).
 
 25.12.2026 (Faz 13, 14 ve 15–19): yeni görünüm, puan kalibrasyonu, ilham panosu, pazaryeri boyutları, manken ve çeviri.
 
